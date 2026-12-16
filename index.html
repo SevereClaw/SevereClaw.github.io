@@ -567,7 +567,8 @@ const GH_USER = "SevereClaw";
 const GAME_ART = {
   "osu!":       { background: "art/osu.jpg",        header: "art/osu-s.jpg" },
   "NekoBoxP3R": { background: "art/nekoboxp3r.jpg", header: "art/nekoboxp3r-s.jpg" },
-  "Shinri Trial": { background: "art/shinri.jpg", header: "art/shinri-s.jpg" },
+  "Shinri Trial":   { background: "art/shinri.jpg", header: "art/shinri-s.jpg", bar: "art/shinri-bar.png", icon: "art/shinri-icon.png" },
+  "Shinri Tracker": { background: "art/shinri.jpg", header: "art/shinri-s.jpg", bar: "art/shinri-bar.png", icon: "art/shinri-icon.png" },
 };
 const ownArt = name => GAME_ART[Object.keys(GAME_ART).find(k => k.toLowerCase() === String(name || "").toLowerCase())];
 const NTFY_TOPIC = "sc-site-u1bacv0rngvi2x";   // этот же топик стоит в config.json бота
@@ -857,7 +858,8 @@ function shinriParse(a){
 }
 function shinriImg(a){
   const big = asset(a, a.assets && a.assets.large_image), small = asset(a, a.assets && a.assets.small_image);
-  return { big: big || small || SHINRI_URL + "/rpc/tracker.png", badge: big && small ? small : "" };
+  const icon = (ownArt("Shinri Trial") || {}).icon || "";
+  return { big: big || small || icon, badge: big ? (small || icon) : "" };
 }
 const SH_STAGE_CLS = { "подготовка к суду":"prep", "подготовка":"prep", "preparation":"prep", "расследование":"inv", "investigation":"inv",
   "классный суд":"trial", "class trial":"trial", "голосование":"vote", "voting":"vote", "казнь":"exec", "execution":"exec",
@@ -1190,7 +1192,10 @@ function renderMusic(){
 }
 function renderGames(){
   const box = $('games'); if (!box || !ACT || !ACT.games) return;
-  const days = ACT.games.days || [], art = ACT.games.art || {};
+  const alias = g => /^shinri\s*(tracker|trial)$/i.test(g) ? "Shinri Trial" : g;   // статус трекера называется «Shinri Tracker»
+  const days = (ACT.games.days || []).map(d => { const games = {};
+    Object.entries(d.games || {}).forEach(([g, m]) => { const k = alias(g); games[k] = Math.round(((games[k] || 0) + m) * 10) / 10; });
+    return Object.assign({}, d, { games }); }), art = ACT.games.art || {};
   const tot = {}; let all = 0;
   days.forEach(d => Object.entries(d.games).forEach(([g, m]) => { tot[g] = (tot[g]||0) + m; all += m; }));
   if (all < 1){ box.innerHTML = ''; return; }
@@ -1205,7 +1210,7 @@ function renderGames(){
   const bars = shown.map(([g, m]) => {
     const pd = g === 'Другие игры' ? [] : perDay(g);
     const tip = `<b>${esc(g)}</b><br>${hm(m)} за 7 дней${pd.length ? `<br>сегодня: ${hm(pd[6])}` : ''}`;
-    return `<div class="gb" data-tip-html="${esc(tip)}"><div class="nm">${(ownArt(g)?.header || art[g]) ? `<img src="${esc(ownArt(g)?.header || art[g])}" alt="" onerror="this.remove()">` : ''}<span>${esc(g)}</span></div>
+    return `<div class="gb" data-tip-html="${esc(tip)}"><div class="nm">${(ownArt(g)?.bar || ownArt(g)?.header || art[g]) ? `<img src="${esc(ownArt(g)?.bar || ownArt(g)?.header || art[g])}" alt="" onerror="this.remove()">` : ''}<span>${esc(g)}</span></div>
       <div class="tr"><div class="fl" style="width:${Math.max(1.5, m/max*100)}%"></div></div><div class="v">${hrs(m)}</div></div>`;
   }).join('');
   const dayTot = days.map(d => Object.values(d.games).reduce((a,b) => a+b, 0));
