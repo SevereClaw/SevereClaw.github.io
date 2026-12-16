@@ -112,6 +112,40 @@ h2::after{content:"";flex:1;height:1px;background:var(--line)}
 .act .pic img{display:block}
 .act .pic .bd{position:absolute;right:-5px;bottom:-5px;width:22px;height:22px;border-radius:50%;border:2px solid var(--card);background:#111827}
 .act .qt{display:block;font-size:13px;font-style:italic;color:var(--dim);margin-top:2px;quotes:"«" "»"}
+/* ===== обои при наведении на аватарку: Комаэда со спиральными глазами ===== */
+.ava{cursor:pointer}
+.ava img{transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .5s}
+body.nagi .now{position:relative;z-index:41}
+body.nagi .ava img{transform:scale(1.12);box-shadow:0 0 0 2px #2a8fb0,0 0 34px 4px rgba(42,143,176,.7)}
+body.nagi .now .who b,body.nagi .now .who small{text-shadow:0 2px 10px #000,0 0 2px #000}
+#nagi{position:fixed;inset:0;z-index:40;pointer-events:none;opacity:0;visibility:hidden;overflow:hidden;background:#0a3346;
+  transition:opacity .7s ease,visibility 0s linear .7s}
+#nagi.on{opacity:1;visibility:visible;transition:opacity .45s ease,visibility 0s}
+#nagi .stage{--W:max(100vw,177.78vh);position:absolute;width:var(--W);height:calc(var(--W) * .5625);font-size:calc(var(--W) / 100);
+  top:50%;left:clamp(calc(100vw - var(--W)),calc(58vw - .8 * var(--W)),0px);transform:translateY(-50%) scale(1.1) rotate(-1.5deg);
+  filter:blur(6px) saturate(.6);transition:transform 1.4s cubic-bezier(.16,.84,.2,1),filter .9s ease}
+#nagi.on .stage{transform:translateY(-50%) scale(1) rotate(0);filter:none}
+#nagi .kb{position:absolute;inset:0;animation:nagiKb 16s ease-in-out infinite alternate;transform-origin:80% 28%}
+#nagi .img{position:absolute;inset:0;background:url(art/nagito.jpg) 0 0/100% 100% no-repeat}
+#nagi .eye{position:absolute;transform:translate(-50%,-50%);border-radius:50%;overflow:hidden}
+#nagi .eye i{position:absolute;left:50%;top:50%;width:7em;height:7em;margin:-3.5em 0 0 -3.5em;
+  background:url(art/nagito.jpg) no-repeat;background-size:100em 56.25em;animation:nagiSpin 5s linear infinite}
+#nagi .eye b{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(160,240,255,.55),transparent 62%);mix-blend-mode:screen;animation:nagiGlow 2.2s ease-in-out infinite}
+#nagi .e1{left:78.49em;top:13.39em;width:3.05em;height:2.6em}
+#nagi .e1 i{background-position:-74.99em -9.89em}
+#nagi .e2{left:85.52em;top:17.08em;width:2.6em;height:1.55em;transform:translate(-50%,-50%) rotate(-8deg)}
+#nagi .e2 i{background-position:-82.02em -13.58em;animation-duration:4.2s}
+#nagi .swirl{position:absolute;inset:-20%;background:repeating-conic-gradient(from 0deg at 80% 30%,rgba(120,220,255,.07) 0 6deg,transparent 6deg 18deg);
+  mix-blend-mode:soft-light;animation:nagiSwirl 30s linear infinite;transform-origin:80% 30%}
+#nagi .vig{position:absolute;inset:0;background:radial-gradient(120% 90% at 70% 35%,transparent 45%,rgba(2,10,16,.75)),linear-gradient(90deg,rgba(2,8,14,.55),transparent 45%)}
+#nagi q{position:absolute;left:max(24px,calc(50vw - 416px));bottom:9vh;max-width:min(560px,80vw);font:500 clamp(18px,2.4vw,28px)/1.3 Oswald,sans-serif;
+  letter-spacing:.02em;color:#e9f6fb;text-shadow:0 2px 18px #000,0 0 3px #000;quotes:"«" "»";opacity:0;transform:translateY(14px);transition:.8s .35s}
+#nagi.on q{opacity:1;transform:none}
+@keyframes nagiSpin{to{transform:rotate(-360deg)}}
+@keyframes nagiGlow{0%,100%{opacity:.15}50%{opacity:.75}}
+@keyframes nagiKb{from{transform:scale(1)}to{transform:scale(1.06)}}
+@keyframes nagiSwirl{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#nagi .eye i,#nagi .kb,#nagi .swirl,#nagi .eye b{animation:none}#nagi .stage{transition:none}}
 /* Shinri Trial: большая карточка матча, цвет — по стадии */
 .shm{--k:#66e0ff;position:relative;display:flex;min-width:0;color:inherit;border:1px solid color-mix(in srgb,var(--k) 45%,var(--line));background:linear-gradient(90deg,color-mix(in srgb,var(--k) 14%,var(--card)),var(--card) 60%);overflow:hidden;transition:border-color .4s,background .4s}
 a.shm:hover{border-color:var(--k)}
@@ -511,6 +545,9 @@ footer b{color:var(--dim);font-weight:500}
     <span>© <span id="yr"></span> SevereClaw</span>
   </footer>
 </main>
+<div id="nagi" aria-hidden="true"><div class="stage"><div class="kb"><div class="img"></div>
+  <div class="eye e1"><i></i><b></b></div><div class="eye e2"><i></i><b></b></div><div class="swirl"></div></div></div>
+  <div class="vig"></div><q>Чем глубже отчаяние, тем ярче надежда.</q></div>
 <div class="ask" id="ask" role="dialog" aria-modal="true" aria-labelledby="askT">
   <div class="box">
     <h3 id="askT">Кто ты <i>мне</i>?</h3>
@@ -1627,6 +1664,26 @@ async function loadGist(){
   BOXES.forEach(([id]) => { const el = $(id); if (el) new MutationObserver(later).observe(el, { childList: true, subtree: true }); });
   mq.addEventListener ? mq.addEventListener('change', later) : mq.addListener(later);
   addEventListener('load', later); later();
+})();
+
+
+/* ===== обои при наведении на аватарку ===== */
+(() => {
+  const ava = document.querySelector('.now .ava'), box = $('nagi'); if (!ava || !box) return;
+  let t = null, loaded = false;
+  const preload = () => { if (loaded) return; loaded = true; const i = new Image(); i.src = 'art/nagito.jpg'; };
+  const q = box.querySelector('q');
+  const show = on => { clearTimeout(t); t = setTimeout(() => {
+    if (on && q){ const r = ava.getBoundingClientRect(); const low = r.bottom > innerHeight * .55;   // фраза — подальше от аватарки
+      q.style.top = low ? '14vh' : ''; q.style.bottom = low ? 'auto' : ''; }
+    box.classList.toggle('on', on); document.body.classList.toggle('nagi', on); }, on ? 120 : 60); };
+  ava.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse'){ preload(); show(true); } });
+  ava.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') show(false); });
+  // телефон: нажатие на аватарку включает, любое нажатие — выключает
+  ava.addEventListener('click', e => { if (matchMedia('(hover:none)').matches){ e.stopPropagation(); preload(); show(!box.classList.contains('on')); } });
+  document.addEventListener('click', () => { if (box.classList.contains('on') && matchMedia('(hover:none)').matches) show(false); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') show(false); });
+  addEventListener('load', () => setTimeout(preload, 4000));
 })();
 
 loadGist();
