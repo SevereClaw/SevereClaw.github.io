@@ -94,6 +94,7 @@ h2::after{content:"";flex:1;height:1px;background:var(--line)}
 .act .pic{position:relative;flex:none;width:56px;height:56px}
 .act .pic img{display:block}
 .act .pic .bd{position:absolute;right:-5px;bottom:-5px;width:22px;height:22px;border-radius:50%;border:2px solid var(--card);background:#111827}
+.act .qt{display:block;font-size:13px;font-style:italic;color:var(--dim);margin-top:2px;quotes:"«" "»"}
 .act .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .act .chips span{font-size:11px;padding:2px 7px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
 .act .chips .hot{border-color:var(--k,var(--acc));color:var(--k,var(--acc))}
@@ -666,6 +667,87 @@ const isGmod = a => !!a && /garry'?s\s*mod|^gmod$/i.test(String(a.name || ""));
 const SH_STAGES = ["Подготовка к суду","Подготовка","Расследование","Классный суд","Голосование","Казнь","Конец раунда","Конец игры","День","Ночь","Игра",
   "Preparation","Investigation","Class trial","Voting","Execution","End of round","End of game","Day","Night","Game"];
 const SH_STATUS = /^(В матче|In a match|Итоги матча|Match results|Ищет игру|Looking for a game|В хабе|In the hub|Игра найдена|Match found|Принимает матч|Accepting the match|Матч начинается|Match starting|Все приняли, загрузка|Everyone accepted, loading|В Shinri Trial|In Shinri Trial|В главном меню|In the main menu)$/i;
+/* персонажи Shinri Trial (id и имена — как в самом трекере) и фраза для карточки, когда играю за него.
+   Фразы короткие и в духе персонажа; поменять — просто перепиши текст в кавычках. */
+const SHINRI_CHARS = [
+  ["character1_1","Макото Наэги","Makoto Naegi","Даже в самой безнадёжной ситуации я выберу надежду."],
+  ["character1_2","Бьякуя Тогами","Byakuya Togami","Побеждает тот, кто рождён побеждать. То есть я."],
+  ["character1_3","Киётака Ишимару","Kiyotaka Ishimaru","Порядок и дисциплина — основа любого расследования! И не бегать по коридорам!"],
+  ["character1_4","Мондо Овада","Mondo Owada","Мужик держит своё слово. Точка."],
+  ["character1_5","Чихиро Фуджисаки","Chihiro Fujisaki","Я тоже хочу стать сильнее… по-настоящему."],
+  ["character1_6","Кёко Киригири","Kyoko Kirigiri","Улики не лгут. Лгут только люди."],
+  ["character1_7","Саяка Майзоно","Sayaka Maizono","Я немного экстрасенс. Шучу — просто интуиция."],
+  ["character1_8","Селестия Люденберг","Celestia Ludenberg","Жизнь — это ставка. А я не проигрываю."],
+  ["character1_9","Джунко Эношима","Junko Enoshima","Надежда? Как скучно. Отчаяние куда интереснее!"],
+  ["character1_10","Токо Фукава","Toko Fukawa","Н-не смотри на меня так… я всё запишу в роман."],
+  ["character1_11","Аой Асахина","Aoi Asahina","После суда — пончики! Это не обсуждается!"],
+  ["character1_12","Сакура Огами","Sakura Ogami","Сила без чести ничего не стоит."],
+  ["character1_13","Хифуми Ямада","Hifumi Yamada","Это не картинки, это высокое искусство!"],
+  ["character1_14","Леон Кувата","Leon Kuwata","Бейсбол? Не, я вообще-то в музыканты собирался."],
+  ["character1_15","Ясухиро Хагакурэ","Yasuhiro Hagakure","Мои предсказания сбываются на тридцать процентов. Гарантированно!"],
+  ["character1_16","Мукуро Икусаба","Mukuro Ikusaba","Солдат не задаёт вопросов. Солдат выполняет задачу."],
+  ["character1_17","Джунко Эношима","Junko Enoshima","Надежда? Как скучно. Отчаяние куда интереснее!"],
+  ["character2_1","Хаджимэ Хината","Hajime Hinata","Кто я на самом деле? Разберусь после суда."],
+  ["character2_2","Нагито Комаэда","Nagito Komaeda","Чем глубже отчаяние, тем ярче надежда, правда ведь?"],
+  ["character2_3","Гандам Танака","Gundham Tanaka","Мои Четыре Тёмных Дэва чуют ложь за версту!"],
+  ["character2_4","Фуюхико Кузурю","Fuyuhiko Kuzuryu","Ещё раз назовёшь меня мелким — пожалеешь."],
+  ["character2_5","Ибуки Миода","Ibuki Mioda","Ибуки сейчас зажжёт так, что стены задрожат!"],
+  ["character2_6","Сония Невермайнд","Sonia Nevermind","Как принцесса, я обязана докопаться до истины!"],
+  ["character2_7","Чиаки Нанами","Chiaki Nanami","Давай пройдём это вместе. Как в кооперативе."],
+  ["character2_8","Микан Цумики","Mikan Tsumiki","П-простите! Я сейчас всё перевяжу!"],
+  ["character2_9","Пеко Пекояма","Peko Pekoyama","Я лишь клинок. Решать не мне."],
+  ["character2_10","Махиру Коизуми","Mahiru Koizumi","Улыбнитесь! Хотя бы для фото."],
+  ["character2_11","Аканэ Овари","Akane Owari","Сначала поесть, потом драться. Или наоборот!"],
+  ["character2_12","Хиёко Сайонджи","Hiyoko Saionji","Ну и кто тут самый глупый? Сейчас узнаем!"],
+  ["character2_13","Бьякуя Тогами","Byakuya Togami","Кем бы я ни был — сегодня я ваш лидер."],
+  ["character2_14","Нэкомару Нидай","Nekomaru Nidai","Тренируешь тело — тренируешь дух! ВПЕРЁД!"],
+  ["character2_15","Тэрутэру Ханамура","Teruteru Hanamura","Подаю блюдо дня — улики под соусом!"],
+  ["character2_16","Казуичи Сода","Kazuichi Soda","Дайте гаечный ключ — починю что угодно. Кроме этого суда."],
+  ["character3_1","Шуичи Сайхара","Shuichi Saihara","Правда может ранить. Но я всё равно её найду."],
+  ["character3_2","Кокичи Ома","Kokichi Oma","Это была ложь! …Или нет? Нишиши."],
+  ["character3_3","K1-B0","K1-B0","Я не робот-пылесос! Это роботофобия!"],
+  ["character3_4","Кайто Момота","Kaito Momota","Я — Лучистый Космонавт! Смотрите на звёзды!"],
+  ["character3_5","Рантаро Амами","Rantaro Amami","Я просто путешествую. Не обращайте внимания."],
+  ["character3_6","Корекиё Шингуджи","Korekiyo Shinguji","Люди так прекрасны… особенно когда лгут."],
+  ["character3_7","Гонта Гокухара","Gonta Gokuhara","Гонта хочет быть настоящим джентльменом!"],
+  ["character3_8","Каэде Акамацу","Kaede Akamatsu","Сыграем это вместе — с первой ноты до последней."],
+  ["character3_9","Маки Харукава","Maki Harukawa","Ещё слово — и я тебя… просто проигнорирую."],
+  ["character3_10","Тенко Чабашира","Tenko Chabashira","Мальчишки, держитесь подальше! Ня-ха!"],
+  ["character3_11","Миу Ирума","Miu Iruma","Гений-изобретатель на связи! Можете аплодировать."],
+  ["character3_12","Химико Юмено","Himiko Yumeno","Магия отнимает много сил… Посплю после суда."],
+  ["character3_13","Кируми Тоджо","Kirumi Tojo","Позвольте мне позаботиться об этом. Это моя работа."],
+  ["character3_14","Цумуги Широганэ","Tsumugi Shirogane","Я совершенно обычная. Просто очень, очень обычная."],
+  ["character3_15","Анджи Ёнага","Angie Yonaga","Атуа видит всё — и он подсказывает мне ответ!"],
+  ["character3_16","Рёма Хоши","Ryoma Hoshi","Мне нечего терять. Поэтому я и не боюсь."],
+  ["character4_1","Комару Наэги","Komaru Naegi","Я не героиня… но сдаваться не собираюсь!"],
+  ["character4_2","Джатаро Кемури","Jataro Kemuri","Не смотрите на меня, я не достоин даже взгляда…"],
+  ["character4_3","Масару Даймон","Masaru Daimon","Кто тут главный? Я, конечно!"],
+  ["character4_4","Нагиса Шингецу","Nagisa Shingetsu","Всё просчитано. Почти всё."],
+  ["character4_5","Котоко Уцуги","Kotoko Utsugi","Взрослые такие скучные. Давайте играть!"],
+  ["character4_6","Монака Това","Monaca Towa","Отчаяние — это просто ещё одна игра."],
+  ["character5_1","Рёко Отонаши","Ryoko Otonashi","Запишу это, чтобы не забыть."],
+  ["character10_1","Монокума","Monokuma","Упупупу! Начинаем классный суд!"],
+  ["character10_2","Монотаро","Monotaro","Я старший брат! Наверное."],
+  ["character10_3","Моноске","Monosuke","Тут я самый ответственный, ясно?"],
+  ["character10_4","Монодам","Monodam","…Монодам. Наблюдает. Молча."],
+  ["character10_5","Монокид","Monokid","Хей-хей! Рок-н-ролл, детка!"],
+  ["character10_6","Монофани","Monophanie","Ах, у меня от вас голова кружится!"],
+  ["character10_7","Мономи","Monomi","Давайте жить дружно и любить друг друга!"],
+  ["skin_1_2_2","Кагуя Тогами","Kaguya Togami","Побеждает та, кто рождена побеждать. То есть я."],
+  ["skin2_4_1","Фуюко Кузурю","Fuyuko Kuzuryu","Ещё раз назовёшь меня мелкой — пожалеешь."],
+  ["skin2_9_1","Рэй Пекояма","Rei Pekoyama","Я лишь клинок. Решать не мне."],
+];
+const shNorm = t => String(t || "").toLowerCase().replace(/ё/g, "е").replace(/[^a-zа-я0-9]+/g, " ").trim();
+function shinriChar(key){
+  const k = shNorm(key); if (!k) return null;
+  const id = String(key).trim().toLowerCase();
+  let c = SHINRI_CHARS.find(c => c[0] === id) || SHINRI_CHARS.find(c => shNorm(c[1]) === k || shNorm(c[2]) === k);
+  if (!c){                                        // одно имя или фамилия («Комаэда», «Kirigiri»), если оно не общее у двоих
+    const hit = SHINRI_CHARS.filter(c => (shNorm(c[1]) + " " + shNorm(c[2])).split(" ").includes(k));
+    if (new Set(hit.map(c => c[1])).size === 1) c = hit[0];
+  }
+  return c ? { id: c[0], name: c[1], en: c[2], quote: c[3] } : null;
+}
 function shinriParse(a){
   const o = { phase: null, stage: null, round: null, server: null, char: null, uid: null, lvl: null, party: null, queue: null,
               chapter: null, chapterName: null, hub: null, status: null, players: null, extra: [] };
@@ -698,7 +780,11 @@ function shinriParse(a){
   const img = String((a.assets && a.assets.large_image) || "");
   const fm = img.match(/\/rpc\/avatar\/([^/?#]+?)(?:\.png)?(?:[?#]|$)/i);
   let charFromImg = false;
-  if (!o.char && fm && !/^skin_/i.test(fm[1])){ o.char = decodeURIComponent(fm[1]).replace(/[_-]+/g, " "); charFromImg = true; }
+  const fromImg = fm ? shinriChar(decodeURIComponent(fm[1])) : null;
+  if (!o.char && fromImg){ o.char = fromImg.name; charFromImg = true; }
+  else if (!o.char && fm && !/^(skin|character)/i.test(fm[1])){ o.char = decodeURIComponent(fm[1]).replace(/[_-]+/g, " "); charFromImg = true; }
+  else if (o.char && /^(character|skin)\d|^skin_/i.test(o.char) && shinriChar(o.char)) o.char = shinriChar(o.char).name;
+  o.info = shinriChar(o.char) || fromImg;
   if (o.stage || o.round || o.chapter || o.char && o.server) o.phase = "match";
   else if (/матч|match|загрузка|loading/i.test(o.status || "")) o.phase = "match";
   else if (o.queue != null || /ищет|looking|найдена|found|принимает|accepting/i.test(o.status || "")) o.phase = o.phase || "queue";
@@ -714,9 +800,10 @@ function shinriImg(a){
 function shinriCard(a){
   const s = shinriParse(a), im = shinriImg(a);
   const label = { match: "В матче", queue: "Ищет игру", hub: "В хабе", menu: "В игре" }[s.phase];
-  let title, chips = [];
+  let title, chips = [], quote = "";
   if (s.phase === "match"){
     title = s.char ? "Играет за " + s.char : (s.status || "Идёт матч");
+    if (s.char && s.info) quote = s.info.quote;
     if (s.stage) chips.push(["hot", s.stage]);
     if (s.round) chips.push(["", "раунд " + s.round]);
     if (s.chapter) chips.push(["", "глава " + s.chapter + (s.chapterName ? ". " + s.chapterName : "")]);
@@ -732,7 +819,7 @@ function shinriCard(a){
   if (s.party && +s.party > 1) chips.push(["", "пати из " + s.party]);
   s.extra.forEach(t => chips.push(["", t]));
   const url = s.uid ? `${SHINRI_URL}/p/${encodeURIComponent(s.uid)}` : `${SHINRI_URL}/`;
-  return { kind: 0, app: "Shinri Trial · " + label, title, chips, img: im.big, badge: im.badge, fb: (ownArt("Shinri Trial") || {}).header, ts: a.timestamps, url,
+  return { kind: 0, app: "Shinri Trial · " + label, title, chips, quote, img: im.big, badge: im.badge, fb: (ownArt("Shinri Trial") || {}).header, ts: a.timestamps, url,
            linkTitle: s.uid ? "Профиль на Shinri Reviews" : "Shinri Reviews", shinri: s };
 }
 
@@ -775,7 +862,7 @@ function renderNow(){
     const tm = !a.paused && a.ts && a.ts.start ? `<div class="tm" data-s="${a.ts.start}" ${a.ts.end?`data-e="${a.ts.end}"`:""}></div>` : "";
     const tag = a.url ? `a href="${esc(a.url)}" target="_blank" rel="noopener" title="${esc(a.linkTitle || "Открыть видео")}"` : 'div';
     return `<${tag} class="act rv in" style="--k:${color}">${img}<div class="t"><em>${label} · ${esc(a.app)}${a.url ? ' ↗' : ''}</em>
-      <strong>${esc(a.title)}</strong>${a.sub?`<p>${esc(a.sub)}</p>`:""}${chips}${bar}${tm}</div></${a.url ? 'a' : 'div'}>`;
+      <strong>${esc(a.title)}</strong>${a.quote?`<q class="qt">${esc(a.quote)}</q>`:""}${a.sub?`<p>${esc(a.sub)}</p>`:""}${chips}${bar}${tm}</div></${a.url ? 'a' : 'div'}>`;
   }).join('');
   tickNow();
 }
