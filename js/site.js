@@ -478,6 +478,10 @@ function renderNow(){
   const games = (P.activities||[]).filter(isGame);
   setGameBg(shinri ? { name: "Shinri Trial", art: Object.assign({}, ownArt("Shinri Trial"), { hero: null, appid: "own:Shinri Trial" }) }
                    : games.find(g => g.art) || games[0]);
+  // не играю, но слушаю музыку или что-то смотрю — на фоне тихо крутятся ролики
+  const acts0 = (P.activities || []).filter(a => a.type !== 4 && !isVpn(a));
+  setChillBg(!shinri && !games.length && P.discord_status !== 'offline' &&
+    acts0.some(a => (a.type === 2 || a.type === 3) && !isPaused(a)));
   const shCard = shinri ? shinriCard(shinri) : null;
   if (shCard){
     const s = shCard.shinri;
@@ -571,6 +575,37 @@ async function setTheme(game){
   if (accKey !== key) return;
   document.documentElement.style.setProperty('--acc', c || ACC_DEFAULT);
 }
+
+/* ===== фон-видео (без звука), пока я слушаю музыку или смотрю что-то, но не играю ===== */
+const BG_CLIPS = ["art/bg/bg1", "art/bg/bg2", "art/bg/bg3", "art/bg/bg4"];
+let chillOn = false, chillIdx = Math.floor(Math.random() * BG_CLIPS.length);
+function chillLoad(v, c, play){
+  v.poster = c + ".jpg";
+  const lite = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData);
+  if (lite){ v.removeAttribute('src'); v.load(); return; }            // экономия трафика / без движения — только картинка
+  v.src = c + ".mp4"; if (play) v.play().catch(() => {});
+}
+function setChillBg(on){
+  const w = $('bgvw'), v = $('bgv'); if (!w || !v || on === chillOn) return;
+  chillOn = on;
+  if (on){
+    const c = BG_CLIPS[chillIdx];
+    chillLoad(v, c, true); w.classList.add('on');
+    setTheme({ name: "", art: { header: c + ".jpg" } });                 // акцент сайта — под ролик
+  } else {
+    w.classList.remove('on');
+    setTimeout(() => { if (!chillOn){ v.pause(); v.removeAttribute('src'); v.load(); } }, 1700);
+  }
+}
+// ролик кончился — плавно следующий
+$('bgv') && $('bgv').addEventListener('ended', () => {
+  const v = $('bgv'); if (!chillOn) return;
+  chillIdx = (chillIdx + 1) % BG_CLIPS.length;
+  v.classList.add('sw');
+  setTimeout(() => { chillLoad(v, BG_CLIPS[chillIdx], true); setTheme({ name: "", art: { header: BG_CLIPS[chillIdx] + ".jpg" } });
+    v.addEventListener('playing', () => v.classList.remove('sw'), { once: true }); setTimeout(() => v.classList.remove('sw'), 1500); }, 450);
+});
+document.addEventListener('visibilitychange', () => { const v = $('bgv'); if (v && chillOn && v.src) document.hidden ? v.pause() : v.play().catch(() => {}); });
 
 async function setGameBg(game){
   setTheme(game);

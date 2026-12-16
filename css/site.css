@@ -21,6 +21,10 @@ a{color:inherit;text-decoration:none}
 .glow{position:fixed;inset:0;z-index:-3;background:radial-gradient(900px 500px at 50% -10%,color-mix(in srgb,var(--acc) 22%,transparent),transparent 70%)}
 .gamebg{position:fixed;inset:0;z-index:-2;background:center/cover no-repeat;opacity:0;transition:opacity 1.6s ease;pointer-events:none;filter:saturate(.9)}
 .gamebg.on{opacity:.38}
+/* фон-видео, когда я не играю, а слушаю музыку или смотрю что-то: без звука */
+.vbg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .45s}
+.vbg video.sw{opacity:0}
+.vbg.on{opacity:.42}
 .gamebg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,7,13,.2),rgba(5,7,13,.85) 55%,var(--bg))}
 
 .wrap{max-width:880px;margin:0 auto;padding:0 24px}
