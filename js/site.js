@@ -51,6 +51,7 @@ const GAME_ART = {
   "NekoBoxP3R": { background: "art/nekoboxp3r.jpg", header: "art/nekoboxp3r-s.jpg" },
   "Shinri Trial":   { background: "art/shinri.jpg", header: "art/shinri-s.jpg", bar: "art/shinri-bar.png", icon: "art/shinri-icon.png" },
   "Shinri Tracker": { background: "art/shinri.jpg", header: "art/shinri-s.jpg", bar: "art/shinri-bar.png", icon: "art/shinri-icon.png" },
+  "Roblox":         { bar: "art/roblox-bar.png" },   // режим не узнан — своя картинка; узнанные режимы берут обложку от бота
 };
 const ownArt = name => GAME_ART[Object.keys(GAME_ART).find(k => k.toLowerCase() === String(name || "").toLowerCase())];
 const NTFY_TOPIC = "sc-site-u1bacv0rngvi2x";   // этот же топик стоит в config.json бота
@@ -798,6 +799,12 @@ function renderMusic(){
 }
 function renderGames(){
   const box = $('games'); if (!box || !ACT || !ACT.games) return;
+  const rbxSet = new Set(ACT.games.roblox || []);    // режимы Roblox (их название вместо «Roblox»)
+  const gImg = g => {                                // картинка игры: своя → от бота (Steam, обложка режима Roblox) → запасная Roblox
+    const fb = rbxSet.has(g) || /^roblox$/i.test(g) ? "art/roblox-bar.png" : "";
+    const src = ownArt(g)?.bar || ownArt(g)?.header || art[g] || fb;
+    return src ? `<img src="${esc(src)}" alt=""${fb && src !== fb ? ` data-fb="${fb}"` : ""} onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute('data-fb')}else this.remove()">` : "";
+  };
   const alias = g => /^shinri\s*(tracker|trial)$/i.test(g) ? "Shinri Trial" : g;   // статус трекера называется «Shinri Tracker»
   const days = (ACT.games.days || []).map(d => { const games = {};
     Object.entries(d.games || {}).forEach(([g, m]) => { const k = alias(g); games[k] = Math.round(((games[k] || 0) + m) * 10) / 10; });
@@ -816,7 +823,7 @@ function renderGames(){
   const bars = shown.map(([g, m]) => {
     const pd = g === 'Другие игры' ? [] : perDay(g);
     const tip = `<b>${esc(g)}</b><br>${hm(m)} за 7 дней${pd.length ? `<br>сегодня: ${hm(pd[6])}` : ''}`;
-    return `<div class="gb" data-tip-html="${esc(tip)}"><div class="nm">${(ownArt(g)?.bar || ownArt(g)?.header || art[g]) ? `<img src="${esc(ownArt(g)?.bar || ownArt(g)?.header || art[g])}" alt="" onerror="this.remove()">` : ''}<span>${esc(g)}</span></div>
+    return `<div class="gb" data-tip-html="${esc(tip)}"><div class="nm">${gImg(g)}<span>${esc(g)}</span></div>
       <div class="tr"><div class="fl" style="width:${Math.max(1.5, m/max*100)}%"></div></div><div class="v">${hrs(m)}</div></div>`;
   }).join('');
   const dayTot = days.map(d => Object.values(d.games).reduce((a,b) => a+b, 0));
@@ -1338,6 +1345,39 @@ function closeClip(){ const v = $('vidV'); v.pause(); v.removeAttribute('src'); 
 $('vidX').onclick = closeClip;
 $('vidm').addEventListener('click', e => { if (e.target === $('vidm')) closeClip(); });
 addEventListener('keydown', e => { if (e.key === 'Escape'){ if ($('vidm').classList.contains('on')) closeClip(); if ($('askm').classList.contains('on')) closeAsk(); } });
+
+
+/* ===== пасхалка: набери «upupu» (или «упупу»), на телефоне — 5 раз нажми «Memento mori» внизу ===== */
+(() => {
+  const SPIRAL = (cx, cy, r, cls) => { let d = ""; for (let a = 0; a <= 4.5 * Math.PI * 2; a += .25){ const rr = r * a / (4.5 * Math.PI * 2);
+    d += (a ? "L" : "M") + (cx + Math.cos(a) * rr).toFixed(1) + " " + (cy + Math.sin(a) * rr).toFixed(1); }
+    return `<g class="sp ${cls}"><circle cx="${cx}" cy="${cy}" r="${r}" fill="#cfe9ee"/><path d="${d}" fill="none" stroke="#163039" stroke-width="2.4" stroke-linecap="round"/><circle cx="${cx - r * .35}" cy="${cy - r * .4}" r="${r * .14}" fill="#fff"/></g>`; };
+  const el = document.createElement('div'); el.id = 'peek'; el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = `<div class="say"></div><svg viewBox="0 0 200 200">
+    <path d="M100 18C52 18 22 58 22 104c0 30 10 56 26 78 10-8 18-6 26 2 8-9 17-9 26 0 9-9 18-9 26 0 8-8 16-10 26-2 16-22 26-48 26-78 0-46-30-86-78-86z" fill="#070b14" stroke="#1d3a4a" stroke-width="2"/>
+    ${SPIRAL(74, 92, 20, "")}${SPIRAL(128, 92, 20, "sp2")}
+    <path d="M66 132q34 22 68 0" fill="none" stroke="#cfe9ee" stroke-width="3" stroke-linecap="round"/>
+    <path d="M74 136l5 9 6-7 6 8 6-8 6 8 6-8 6 7 5-9" fill="none" stroke="#cfe9ee" stroke-width="2" stroke-linejoin="round"/></svg>`;
+  document.body.appendChild(el);
+  const LINES = ["у-пу-пу… нашёл меня?", "у-пу-пу… а ты упорный", "тише… я тут живу", "у-пу-пу! снова ты?"];
+  let busy = false, n = +store.get('peekN') || 0;
+  function peek(){
+    if (busy) return; busy = true;
+    el.querySelector('.say').textContent = LINES[n++ % LINES.length]; store.set('peekN', n);
+    el.classList.remove('go'); el.classList.add('on');
+    setTimeout(() => { el.classList.add('go'); el.classList.remove('on'); setTimeout(() => { el.classList.remove('go'); busy = false; }, 400); }, 3200);
+  }
+  // по буквам: латиница и та же клавиша в русской раскладке (u = г, p = з) и «упупу»
+  let buf = "";
+  addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || "")) return;
+    if (e.key.length !== 1) return;
+    buf = (buf + e.key.toLowerCase()).slice(-6);
+    if (/upupu$|гзгзг$|упупу$/.test(buf)){ buf = ""; peek(); }
+  });
+  const mm = document.querySelector('footer b'); let taps = 0, tt = null;
+  if (mm) mm.addEventListener('click', () => { taps++; clearTimeout(tt); tt = setTimeout(() => taps = 0, 1500); if (taps >= 5){ taps = 0; peek(); } });
+})();
 
 loadGist();
 setInterval(loadGist, 30000);

@@ -513,3 +513,15 @@ footer b{color:var(--dim);font-weight:500}
 .shach small{display:block;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .shach .pg{display:block;height:3px;margin-top:6px;background:var(--line)}
 .shach .pg u{display:block;height:100%;background:var(--dim)}
+/* ===== пасхалка: набери «upupu» — из угла выглядывает тень ===== */
+#peek{position:fixed;right:-10px;bottom:-10px;z-index:60;width:190px;height:190px;pointer-events:none;transform:translate(120%,60%) rotate(25deg);transition:transform .55s cubic-bezier(.3,1.5,.5,1)}
+#peek.on{transform:translate(18%,22%) rotate(-12deg)}
+#peek.go{transition:transform .35s cubic-bezier(.6,0,.9,.4);transform:translate(130%,70%) rotate(30deg)}
+#peek svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 22px rgba(102,224,255,.35))}
+#peek .sp{transform-box:fill-box;transform-origin:center;animation:peekSpin 1.6s linear infinite}
+#peek .sp2{animation-duration:1.2s;animation-direction:reverse}
+#peek .say{position:absolute;right:150px;top:10px;white-space:nowrap;font:500 18px/1.2 Oswald,sans-serif;letter-spacing:.04em;color:#e9f6fb;background:#0a0f1c;border:1px solid #2a8fb0;padding:8px 12px;opacity:0;transform:translateY(8px) rotate(12deg);transition:.3s .35s}
+#peek.on .say{opacity:1;transform:rotate(12deg)}
+#peek .say::after{content:"";position:absolute;right:-7px;top:50%;width:12px;height:12px;background:#0a0f1c;border:solid #2a8fb0;border-width:1px 1px 0 0;transform:translateY(-50%) rotate(45deg)}
+@keyframes peekSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#peek,#peek.on,#peek.go{transition:opacity .3s}#peek .sp{animation:none}}
