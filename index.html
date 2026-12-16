@@ -504,6 +504,7 @@ const GH_USER = "SevereClaw";
 const GAME_ART = {
   "osu!":       { background: "art/osu.jpg",        header: "art/osu-s.jpg" },
   "NekoBoxP3R": { background: "art/nekoboxp3r.jpg", header: "art/nekoboxp3r-s.jpg" },
+  "Shinri Trial": { background: "art/shinri.jpg", header: "art/shinri-s.jpg" },
 };
 const ownArt = name => GAME_ART[Object.keys(GAME_ART).find(k => k.toLowerCase() === String(name || "").toLowerCase())];
 const NTFY_TOPIC = "sc-site-u1bacv0rngvi2x";   // этот же топик стоит в config.json бота
@@ -731,7 +732,7 @@ function shinriCard(a){
   if (s.party && +s.party > 1) chips.push(["", "пати из " + s.party]);
   s.extra.forEach(t => chips.push(["", t]));
   const url = s.uid ? `${SHINRI_URL}/p/${encodeURIComponent(s.uid)}` : `${SHINRI_URL}/`;
-  return { kind: 0, app: "Shinri Trial · " + label, title, chips, img: im.big, badge: im.badge, ts: a.timestamps, url,
+  return { kind: 0, app: "Shinri Trial · " + label, title, chips, img: im.big, badge: im.badge, fb: (ownArt("Shinri Trial") || {}).header, ts: a.timestamps, url,
            linkTitle: s.uid ? "Профиль на Shinri Reviews" : "Shinri Reviews", shinri: s };
 }
 
@@ -747,7 +748,7 @@ function renderNow(){
   (P.activities||[]).forEach(a => { if (isGame(a) && ownArt(a.name)) a.art = Object.assign({}, a.art, ownArt(a.name), { hero: null, appid: "own:" + a.name }); });
   const shinri = (P.activities||[]).find(a => a.type !== 4 && isShinri(a));
   const games = (P.activities||[]).filter(isGame);
-  setGameBg(shinri ? Object.assign({}, games.find(g => g.art) || {}, { name: "Shinri Trial", art: (games.find(g => g.art) || {}).art || null })
+  setGameBg(shinri ? { name: "Shinri Trial", art: Object.assign({}, ownArt("Shinri Trial"), { hero: null, appid: "own:Shinri Trial" }) }
                    : games.find(g => g.art) || games[0]);
   const shCard = shinri ? shinriCard(shinri) : null;
   if (shCard){
@@ -767,7 +768,7 @@ function renderNow(){
   box.innerHTML = acts.map(a => {
     let [label,color] = KIND[a.kind] || ["Занят","#66e0ff"];
     if (a.paused) label = ({3:"⏸ Смотрел", 2:"⏸ Слушал", 1:"⏸ Стримил"})[a.kind] || label;
-    let img = a.img ? `<img src="${esc(a.img)}" alt="" onerror="this.remove()">` : "";
+    let img = a.img ? `<img src="${esc(a.img)}" alt=""${a.fb ? ` data-fb="${esc(a.fb)}"` : ""} onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute('data-fb')}else this.remove()">` : "";
     if (a.badge) img = `<div class="pic">${img}<img class="bd" src="${esc(a.badge)}" alt="" onerror="this.remove()"></div>`;
     const chips = a.chips && a.chips.length ? `<div class="chips">${a.chips.map(([c,t]) => `<span${c?` class="${c}"`:""}>${esc(t)}</span>`).join("")}</div>` : "";
     const bar = !a.paused && a.ts && a.ts.start && a.ts.end ? `<div class="bar"><u data-s="${a.ts.start}" data-e="${a.ts.end}"></u></div>` : "";
