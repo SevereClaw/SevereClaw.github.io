@@ -96,6 +96,12 @@ h2::after{content:"";flex:1;height:1px;background:var(--line)}
 .ava i.online{background:#23a55a}.ava i.idle{background:#f0b232}.ava i.dnd{background:#f23f43}.ava i.unknown{display:none}
 .who b{display:block;font:500 20px/1.2 Oswald,sans-serif;letter-spacing:.02em}
 .who small{color:var(--dim);font-size:13px}
+.talk{display:flex;width:fit-content;align-items:center;gap:7px;margin-top:6px;font-size:12px;padding:3px 10px 3px 8px;border:1px solid color-mix(in srgb,var(--tk) 40%,var(--line));
+  color:var(--tk);background:color-mix(in srgb,var(--tk) 8%,transparent);border-radius:999px;transition:border-color .2s}
+.talk[hidden]{display:none}
+.talk::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--tk)}
+.talk.live::before{animation:pulse 1.6s infinite}
+a.talk:hover{border-color:var(--tk)}
 .acts{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:18px}
 .act{color:inherit;transition:border-color .2s}
 .act{display:flex;min-width:0;gap:14px;align-items:center;padding:12px;border:1px solid var(--line);background:var(--card)}
@@ -445,6 +451,9 @@ a.shp:hover{border-color:var(--acc)}
 .rwm .avg{color:var(--dim);font-size:14px;margin:6px 0 16px}
 .rwm .avg b{color:#ffd36b;font-weight:500;letter-spacing:1px}
 .rwi{border-top:1px solid var(--line);padding:12px 0}
+.rwr{margin:8px 0 0 10px;padding:8px 12px;border-left:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 6%,transparent)}
+.rwr b{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);font-weight:500}
+.rwr p{font-size:14px;color:var(--fg);margin-top:3px;white-space:pre-line}
 .rwi .top{display:flex;gap:10px;align-items:baseline;font-size:13px}
 .rwi .top .s{color:#ffd36b;letter-spacing:1px}
 .rwi .top b{font-weight:500}
@@ -500,7 +509,7 @@ footer b{color:var(--dim);font-weight:500}
     <h2><span>01</span>Сейчас</h2>
     <div class="now rv">
       <div class="ava"><img id="av" alt="" src="https://cdn.discordapp.com/embed/avatars/0.png"><i id="st" class="unknown"></i></div>
-      <div class="who"><b id="nm">SevereClaw</b><small id="stt">загрузка…</small></div>
+      <div class="who"><b id="nm">SevereClaw</b><small id="stt">загрузка…</small><a class="talk" id="talk" hidden target="_blank" rel="noopener"></a></div>
     </div>
     <div class="acts" id="acts"></div>
     <div id="voice"></div>
@@ -977,8 +986,38 @@ function shinriCard(a){
            linkTitle: s.uid ? "Профиль на Shinri Reviews" : "Shinri Reviews", shinri: s };
 }
 
+
+/* ===== «Могу ли я поговорить»: по Discord-статусу, игре и голосовому ===== */
+function talkState(){
+  if (!P) return null;
+  const st = P.discord_status || "offline", acts = P.activities || [];
+  const sh = acts.find(a => a.type !== 4 && isShinri(a)), shs = sh ? shinriParse(sh) : null;
+  const game = acts.find(isGame), voice = VOICE && VOICE.people && VOICE.people.some(p => p.me);
+  const stream = acts.some(a => a.type === 1) || (VOICE && VOICE.people && VOICE.people.some(p => p.me && p.stream));
+  const DM = `https://discord.com/users/${DISCORD_ID}`;
+  if (st === "offline") return { t: "не в сети — напиши, отвечу позже", c: "#8492a6", url: DM };
+  if (st === "dnd") return { t: "не беспокоить — отвечу позже", c: "#f23f43" };
+  if (stream) return { t: "стримлю — отвечу после", c: "#a78bfa", live: true };
+  if (shs && shs.phase === "match"){
+    const hot = /суд|trial|голосов|voting|казнь|execution/i.test(shs.stage || "");
+    return { t: hot ? "в разгаре суда — не отвечу" : "в матче — не отвечу", c: hot ? "#ff4d6d" : "#ffb020", live: true };
+  }
+  if (shs && (shs.phase === "queue" || shs.phase === "hub")) return { t: "между матчами — отвечу быстро", c: "#ffd36b", url: DM };
+  if (game) return { t: `играю в ${game.roblox && game.roblox.name ? game.roblox.name : game.name} — отвечу позже`, c: "#ffb020", live: true };
+  if (voice) return { t: "в голосовом — можно позвать", c: "#66e0ff", url: DM };
+  if (st === "idle") return { t: "отошёл — отвечу, когда вернусь", c: "#f0b232", url: DM };
+  return { t: "свободен — пиши", c: "#23a55a", url: DM, live: true };
+}
+function renderTalk(){
+  const el = $('talk'); if (!el) return;
+  const s = talkState();
+  if (!s){ el.hidden = true; return; }
+  el.hidden = false; el.textContent = s.t; el.style.setProperty('--tk', s.c); el.classList.toggle('live', !!s.live);
+  if (s.url){ el.href = s.url; el.title = "Написать в Discord"; } else { el.removeAttribute('href'); el.title = ""; }
+}
 function renderNow(){
   if (!P) return;
+  try { renderTalk(); } catch(e){}
   const u = P.discord_user || {};
   $('nm').textContent = u.global_name || u.username || "SevereClaw";
   $('av').src = userAv(u, 256);
@@ -1549,7 +1588,7 @@ function openReviews(repo){
   const list = revOf(repo);
   const avg = list.length ? list.reduce((a, r) => a + r.stars, 0) / list.length : 0;
   $('rwAvg').innerHTML = list.length ? `<b>${starStr(avg)}</b> ${avg.toFixed(1).replace('.', ',')} из 5 · ${list.length} ${pl(list.length, 'отзыв', 'отзыва', 'отзывов')}` : 'Отзывов пока нет. Будь первым.';
-  $('rwList').innerHTML = list.map(r => `<div class="rwi"><div class="top"><span class="s">${starStr(r.stars)}</span><b>${esc(r.name)}</b><time>${new Date(r.time).toLocaleDateString('ru-RU', {day:'numeric', month:'long', year:'numeric'})}</time></div><p>${esc(r.text)}</p></div>`).join('');
+  $('rwList').innerHTML = list.map(r => `<div class="rwi"><div class="top"><span class="s">${starStr(r.stars)}</span><b>${esc(r.name)}</b><time>${new Date(r.time).toLocaleDateString('ru-RU', {day:'numeric', month:'long', year:'numeric'})}</time></div><p>${esc(r.text)}</p>${r.reply && r.reply.text ? `<div class="rwr"><b>SevereClaw ответил</b><p>${esc(r.reply.text)}</p></div>` : ''}</div>`).join('');
   const sent = store.get('rw:' + repo.toLowerCase());
   $('rwF').innerHTML = sent ? '<div class="done">Ты уже оставил отзыв на эту программу. Он появится здесь после проверки.</div>' : `
     <div class="lb">Твой отзыв</div>
