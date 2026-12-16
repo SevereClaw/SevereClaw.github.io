@@ -180,6 +180,15 @@ a.hi:hover{background:#0b1020}
 .hi time{font-size:11px;color:var(--faint);flex:none}
 
 /* игры за неделю */
+.shc{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1px;padding:1px;margin-top:10px}
+.shc .c{position:relative;display:flex;gap:12px;align-items:center;padding:10px 12px;background:var(--bg);box-shadow:0 0 0 1px var(--line);min-width:0;overflow:hidden}
+.shc .c img{width:44px;height:44px;object-fit:cover;flex:none;background:#111827}
+.shc .c .t{min-width:0;flex:1;position:relative;padding-right:20px}
+.shc .c b{display:block;font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shc .c small{display:block;font-size:12px;color:var(--dim)}
+.shc .c i{position:absolute;left:0;bottom:0;height:2px;background:#ff6b7d;opacity:.8}
+.shc .c em{position:absolute;right:10px;top:8px;font:500 12px Oswald,sans-serif;color:var(--faint);font-style:normal}
+.track .qt{display:block;font-size:13px;font-style:italic;color:var(--dim);margin-top:4px;quotes:"«" "»";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gtot{display:flex;gap:28px;flex-wrap:wrap;margin-bottom:16px}
 .gtot div b{display:block;font:500 30px/1 Oswald,sans-serif}
 .gtot div small{color:var(--dim);font-size:12px}
@@ -380,6 +389,7 @@ footer b{color:var(--dim);font-weight:500}
     <div id="voice"></div>
     <div id="music"></div>
     <div id="games"></div>
+    <div id="shinri"></div>
     <div id="steam"></div>
   </section>
 
@@ -1135,6 +1145,34 @@ function renderGames(){
     <div class="gdays">${cols}</div><div class="glab">${days.map(d => `<span>${wd(d.date)}</span>`).join('')}</div>`;
 }
 
+/* Shinri Trial: последний матч и мои персонажи (бот считает матчи по статусу Shinri Tracker) */
+const shAvatar = id => id ? `${SHINRI_URL}/rpc/avatar/${encodeURIComponent(id)}.png` : "";
+const shFb = () => (ownArt("Shinri Trial") || {}).header || "";
+const shImg = (id, cls="") => `<img${cls} src="${esc(shAvatar(id) || shFb())}" alt="" data-fb="${esc(shFb())}" onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute('data-fb')}else this.remove()">`;
+const nMatch = n => n + " " + (n%10===1 && n%100!==11 ? "матч" : [2,3,4].includes(n%10) && ![12,13,14].includes(n%100) ? "матча" : "матчей");
+function renderShinri(){
+  const box = $('shinri'); if (!box) return;
+  const S = ACT && ACT.shinri;
+  if (!S || !(S.matches || []).length){ box.innerHTML = ''; return; }
+  const [m, ...prev] = S.matches;
+  const info = m.char ? shinriChar(m.charId || m.char) || shinriChar(m.char) : null;
+  const dur = Math.max(1, Math.round((m.end - m.start) / 60000));
+  const facts = [m.round ? "дошёл до " + m.round + " раунда" : "", m.chapter ? "глава " + m.chapter + (m.chapterName ? ". " + m.chapterName : "") : "", hm(dur),
+                 m.chars && m.chars.length > 1 ? "ещё за: " + m.chars.slice(1).join(", ") : ""].filter(Boolean).join(" · ");
+  const url = m.uid ? `${SHINRI_URL}/p/${encodeURIComponent(m.uid)}` : SHINRI_URL + "/";
+  const last = `<a class="track" href="${esc(url)}" target="_blank" rel="noopener" title="${m.uid ? "Профиль на Shinri Reviews" : "Shinri Reviews"}">
+    <div>${shImg(m.charId || (info && info.id))}</div><div class="t"><em class="past">Последний матч · ${esc(ago(m.end))}</em>
+    <strong>${esc(m.char || "Матч в Shinri Trial")}</strong>${info ? `<q class="qt">${esc(info.quote)}</q>` : ""}${facts ? `<p>${esc(facts)}</p>` : ""}</div></a>`;
+  const hist = prev.length ? `<div class="hist">${prev.slice(0, 4).map(x => `<a class="hi" href="${esc(x.uid ? `${SHINRI_URL}/p/${encodeURIComponent(x.uid)}` : SHINRI_URL + "/")}" target="_blank" rel="noopener">${shImg(x.charId)}<div class="t"><b>${esc(x.char || "персонаж неизвестен")}</b><small>${esc([x.round ? "раунд " + x.round : "", hm(Math.max(1, Math.round((x.end - x.start) / 60000)))].filter(Boolean).join(" · "))}</small></div><time>${esc(ago(x.end))}</time></a>`).join("")}</div>` : "";
+  const chars = (S.chars || []).filter(c => c.matches > 0 || c.min >= 5);
+  const max = Math.max(...chars.map(c => c.matches), 1);
+  const grid = chars.length ? `<div class="sub" style="margin-top:26px">Мои персонажи<small>за ${S.days || 30} дней</small></div>
+    <div class="shc">${chars.slice(0, 9).map((c, i) => `<div class="c" title="${esc((shinriChar(c.id || c.name) || {}).quote || "")}">${shImg(c.id || (shinriChar(c.name) || {}).id)}
+      <div class="t"><b>${esc(c.name)}</b><small>${esc(nMatch(c.matches) + " · " + hm(c.min))}</small></div><em>#${i + 1}</em><i style="width:${c.matches / max * 100}%"></i></div>`).join("")}</div>` : "";
+  const tot = S.total || {};
+  box.innerHTML = `<div class="sub">Shinri Trial${tot.matches ? `<small>${nMatch(tot.matches)} · ${hrs(tot.min || 0)} за ${S.days || 30} дней</small>` : ""}</div>${last}${hist}${grid}`;
+}
+
 
 /* YouTube: последние ролики канала (их приносит бот) */
 function renderYouTube(){
@@ -1372,7 +1410,7 @@ async function loadGist(){
     FRIENDS.forEach((f,i) => renderFriend(f, i, users[f.id] ? (alive ? users[f.id] : off(users[f.id])) : null));
     if (vTxt) renderGuests(JSON.parse(vTxt));
     if (rTxt){ try { REVIEWS = (JSON.parse(rTxt).reviews || []).filter(r => r && r.repo && r.stars >= 1 && r.stars <= 5); } catch(e){} renderRatings(); }
-    if (aTxt){ ACT = JSON.parse(aTxt); renderMusic(); renderGames(); renderYouTube(); renderTelegram(); renderSteam(); renderCommits(); }
+    if (aTxt){ ACT = JSON.parse(aTxt); renderMusic(); renderGames(); renderShinri(); renderYouTube(); renderTelegram(); renderSteam(); renderCommits(); }
   } catch(e){ console.warn('loadGist', e); }
 }
 loadGist();
