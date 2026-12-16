@@ -91,6 +91,12 @@ h2::after{content:"";flex:1;height:1px;background:var(--line)}
 .bar u{display:block;height:100%;width:0;background:var(--k,var(--acc))}
 .tm{font-size:12px;color:var(--faint);margin-top:3px}
 .idle-msg{font-size:14px;color:var(--faint);margin-top:14px}
+.act .pic{position:relative;flex:none;width:56px;height:56px}
+.act .pic img{display:block}
+.act .pic .bd{position:absolute;right:-5px;bottom:-5px;width:22px;height:22px;border-radius:50%;border:2px solid var(--card);background:#111827}
+.act .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.act .chips span{font-size:11px;padding:2px 7px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+.act .chips .hot{border-color:var(--k,var(--acc));color:var(--k,var(--acc))}
 
 /* списки */
 .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1px;padding:1px}
@@ -642,6 +648,93 @@ const fmt = ms => { ms = Math.max(0, ms/1000|0); const h=ms/3600|0, m=(ms%3600)/
 const defAv = id => `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(id) >> 22n) % 6n)}.png`;
 const userAv = (u, size=128) => u && u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=${size}` : defAv(u ? u.id : "0");
 
+/* ===== Shinri Trial: статус из Shinri Tracker (shinrireviews.com/tracker) =====
+   Трекер сам ставит Discord-статус (своё приложение Discord), бот кладёт его в presence.json как обычную активность.
+   Шаблоны трекера по умолчанию:
+     матч:   details «{стадия} · раунд {раунд} · сервер {сервер}», state «{персонаж} · UID {uid}» (или «{персонаж} · {стадия}»)
+     глава:  «Глава {глава}. {название_главы}»
+     хаб:    details «{хаб}», state «UID {uid} · ур. {ур} · пати из {пати}»
+     поиск:  «В очереди {очередь} · пати из {пати}», «Ищет игру», «Игра найдена», «Принимает матч»…
+     картинка: large_image — портрет персонажа (shinrireviews.com/rpc/avatar/…png), small_image — значок трекера.
+   В настройках трекера должен быть включён «Discord-статус», иначе он ничего не шлёт.
+   Сам Shinri Trial — режим Garry's Mod, поэтому карточку «Garry's Mod» на время Shinri прячем. */
+const SHINRI_APP = "1580218962858483734";
+const SHINRI_URL = "https://shinrireviews.com";
+const isShinri = a => !!a && (a.application_id === SHINRI_APP || /shinri/i.test(String(a.name || "")));
+const isGmod = a => !!a && /garry'?s\s*mod|^gmod$/i.test(String(a.name || ""));
+const SH_STAGES = ["Подготовка к суду","Подготовка","Расследование","Классный суд","Голосование","Казнь","Конец раунда","Конец игры","День","Ночь","Игра",
+  "Preparation","Investigation","Class trial","Voting","Execution","End of round","End of game","Day","Night","Game"];
+const SH_STATUS = /^(В матче|In a match|Итоги матча|Match results|Ищет игру|Looking for a game|В хабе|In the hub|Игра найдена|Match found|Принимает матч|Accepting the match|Матч начинается|Match starting|Все приняли, загрузка|Everyone accepted, loading|В Shinri Trial|In Shinri Trial|В главном меню|In the main menu)$/i;
+function shinriParse(a){
+  const o = { phase: null, stage: null, round: null, server: null, char: null, uid: null, lvl: null, party: null, queue: null,
+              chapter: null, chapterName: null, hub: null, status: null, players: null, extra: [] };
+  const lines = [a.details, a.state, a.assets && a.assets.large_text, a.assets && a.assets.small_text]
+    .filter(t => typeof t === "string" && t.trim());
+  const take = (k, v) => { if (v != null && v !== "" && o[k] == null) o[k] = String(v).trim(); };
+  const seen = new Set();
+  lines.forEach((line, li) => line.split(/\s+[·•|]\s+/).forEach(raw => {
+    const p = raw.trim(); if (!p || seen.has(p.toLowerCase())) return; seen.add(p.toLowerCase());
+    let m;
+    if ((m = p.match(/^(?:раунд|round)\s*(\d+)/i))) return take("round", m[1]);
+    if ((m = p.match(/^(?:сервер|server)\s+(.+)/i))) return take("server", m[1]);
+    if ((m = p.match(/^UID\s*:?\s*(\S+)/i))) return take("uid", m[1]);
+    if ((m = p.match(/^(?:ур\.?|уровень|lvl|level)\s*(\d+)/i))) return take("lvl", m[1]);
+    if ((m = p.match(/^(?:пати из|party of)\s*(\d+)/i))) return take("party", m[1]);
+    if ((m = p.match(/^(?:в очереди|in queue)\s*(.*)$/i))){ o.phase = o.phase || "queue"; return take("queue", m[1] || "…"); }
+    if ((m = p.match(/^(?:игроков|players)\s*:?\s*(\d+)/i))) return take("players", m[1]);
+    if ((m = p.match(/^(?:глава|chapter)\s*(\d+)\.?\s*(.*)$/i))){ take("chapter", m[1]); return take("chapterName", m[2]); }
+    if (SH_STATUS.test(p)) return take("status", p);
+    const st = SH_STAGES.find(s => s.toLowerCase() === p.toLowerCase());
+    if (st) return take("stage", st);
+    if (/shinri\s*(tracker|reviews)/i.test(p)) return;          // подпись значка трекера
+    // остальное: в строке матча (state) первым идёт персонаж, в хабе — название хаба
+    if (li === 0 && !o.stage && /(раунд|round)\s*\d/i.test(a.details || "")) return take("stage", p);   // незнакомое название стадии
+    if (li === 0 && !o.hub && a.state && /UID/i.test(a.state) && /(ур\.|lvl)/i.test(a.state)) return take("hub", p);
+    if (!o.char && li <= 2) return take("char", p);
+    o.extra.push(p);
+  }));
+  // имя персонажа из адреса портрета, если в тексте его нет
+  const img = String((a.assets && a.assets.large_image) || "");
+  const fm = img.match(/\/rpc\/avatar\/([^/?#]+?)(?:\.png)?(?:[?#]|$)/i);
+  let charFromImg = false;
+  if (!o.char && fm && !/^skin_/i.test(fm[1])){ o.char = decodeURIComponent(fm[1]).replace(/[_-]+/g, " "); charFromImg = true; }
+  if (o.stage || o.round || o.chapter || o.char && o.server) o.phase = "match";
+  else if (/матч|match|загрузка|loading/i.test(o.status || "")) o.phase = "match";
+  else if (o.queue != null || /ищет|looking|найдена|found|принимает|accepting/i.test(o.status || "")) o.phase = o.phase || "queue";
+  else if (o.hub || /хаб|hub/i.test(o.status || "")) o.phase = "hub";
+  else o.phase = o.phase || "menu";
+  if (o.phase !== "match" && o.char){ if (!charFromImg) o.extra.unshift(o.char); o.char = null; }   // в хабе/меню это не персонаж
+  return o;
+}
+function shinriImg(a){
+  const big = asset(a, a.assets && a.assets.large_image), small = asset(a, a.assets && a.assets.small_image);
+  return { big: big || small || SHINRI_URL + "/rpc/tracker.png", badge: big && small ? small : "" };
+}
+function shinriCard(a){
+  const s = shinriParse(a), im = shinriImg(a);
+  const label = { match: "В матче", queue: "Ищет игру", hub: "В хабе", menu: "В игре" }[s.phase];
+  let title, chips = [];
+  if (s.phase === "match"){
+    title = s.char ? "Играет за " + s.char : (s.status || "Идёт матч");
+    if (s.stage) chips.push(["hot", s.stage]);
+    if (s.round) chips.push(["", "раунд " + s.round]);
+    if (s.chapter) chips.push(["", "глава " + s.chapter + (s.chapterName ? ". " + s.chapterName : "")]);
+    if (s.players) chips.push(["", s.players + " игроков"]);
+    if (s.server) chips.push(["", "сервер " + s.server]);
+  } else if (s.phase === "queue"){
+    title = s.queue && s.queue !== "…" ? "В очереди " + s.queue : (s.status || "Ищет игру");
+  } else if (s.phase === "hub"){
+    title = s.hub || s.status || "В хабе";
+  } else title = s.status || a.details || "В главном меню";
+  if (s.phase !== "match" && s.status && s.status !== title) chips.push(["hot", s.status]);
+  if (s.lvl) chips.push(["", "ур. " + s.lvl]);
+  if (s.party && +s.party > 1) chips.push(["", "пати из " + s.party]);
+  s.extra.forEach(t => chips.push(["", t]));
+  const url = s.uid ? `${SHINRI_URL}/p/${encodeURIComponent(s.uid)}` : `${SHINRI_URL}/`;
+  return { kind: 0, app: "Shinri Trial · " + label, title, chips, img: im.big, badge: im.badge, ts: a.timestamps, url,
+           linkTitle: s.uid ? "Профиль на Shinri Reviews" : "Shinri Reviews", shinri: s };
+}
+
 function renderNow(){
   if (!P) return;
   const u = P.discord_user || {};
@@ -652,24 +745,36 @@ function renderNow(){
   const custom = (P.activities||[]).find(a => a.type === 4);
   $('stt').textContent = ST_NAME[st] + (custom && custom.state ? " · " + custom.state : "");
   (P.activities||[]).forEach(a => { if (isGame(a) && ownArt(a.name)) a.art = Object.assign({}, a.art, ownArt(a.name), { hero: null, appid: "own:" + a.name }); });
-  setGameBg((P.activities||[]).find(isGame));
-  const acts = (P.activities||[]).filter(a => a.type !== 4 && a.type !== 2).sort((x,y) => isVpn(x) - isVpn(y)).map(a => ({
+  const shinri = (P.activities||[]).find(a => a.type !== 4 && isShinri(a));
+  const games = (P.activities||[]).filter(isGame);
+  setGameBg(shinri ? Object.assign({}, games.find(g => g.art) || {}, { name: "Shinri Trial", art: (games.find(g => g.art) || {}).art || null })
+                   : games.find(g => g.art) || games[0]);
+  const shCard = shinri ? shinriCard(shinri) : null;
+  if (shCard){
+    const s = shCard.shinri;
+    $('playing').textContent = "Сейчас играет в Shinri Trial" + (s.phase === "match" && s.char ? " за " + s.char : "");
+  }
+  const acts = (P.activities||[]).filter(a => a.type !== 4 && a.type !== 2 && !(shinri && (a === shinri || isGmod(a))))
+    .sort((x,y) => isVpn(x) - isVpn(y)).map(a => ({
     kind:isVpn(a) ? "vpn" : a.type, title:a.details || a.name,
     sub:[a.details ? a.state : "", a.details ? "" : a.state].filter(Boolean).join(" · ") || (a.details ? a.name : (a.source === 'steam' ? "в Steam" : "")),
     img: asset(a, a.assets && a.assets.large_image) || (a.art && a.art.header) || "", ts:a.timestamps, app:a.name,
     url: a.type === 3 && (a.details || a.state) ? videoUrl(a) : null, paused: isPaused(a) })).map(x => x.paused ? Object.assign(x, { title: unpause(x.title) || x.title, sub: unpause(x.sub) }) : x);
+  if (shCard) acts.unshift(shCard);
   const box = $('acts');
   renderMusic();
   if (!acts.length){ box.innerHTML = (P.activities||[]).some(a => a.type === 2) ? "" : `<div class="idle-msg">${st === "offline" ? "Сейчас не в сети." : "Сейчас ничего не запущено."}</div>`; return; }
   box.innerHTML = acts.map(a => {
     let [label,color] = KIND[a.kind] || ["Занят","#66e0ff"];
     if (a.paused) label = ({3:"⏸ Смотрел", 2:"⏸ Слушал", 1:"⏸ Стримил"})[a.kind] || label;
-    const img = a.img ? `<img src="${esc(a.img)}" alt="" onerror="this.remove()">` : "";
+    let img = a.img ? `<img src="${esc(a.img)}" alt="" onerror="this.remove()">` : "";
+    if (a.badge) img = `<div class="pic">${img}<img class="bd" src="${esc(a.badge)}" alt="" onerror="this.remove()"></div>`;
+    const chips = a.chips && a.chips.length ? `<div class="chips">${a.chips.map(([c,t]) => `<span${c?` class="${c}"`:""}>${esc(t)}</span>`).join("")}</div>` : "";
     const bar = !a.paused && a.ts && a.ts.start && a.ts.end ? `<div class="bar"><u data-s="${a.ts.start}" data-e="${a.ts.end}"></u></div>` : "";
     const tm = !a.paused && a.ts && a.ts.start ? `<div class="tm" data-s="${a.ts.start}" ${a.ts.end?`data-e="${a.ts.end}"`:""}></div>` : "";
-    const tag = a.url ? `a href="${esc(a.url)}" target="_blank" rel="noopener" title="Открыть видео"` : 'div';
+    const tag = a.url ? `a href="${esc(a.url)}" target="_blank" rel="noopener" title="${esc(a.linkTitle || "Открыть видео")}"` : 'div';
     return `<${tag} class="act rv in" style="--k:${color}">${img}<div class="t"><em>${label} · ${esc(a.app)}${a.url ? ' ↗' : ''}</em>
-      <strong>${esc(a.title)}</strong>${a.sub?`<p>${esc(a.sub)}</p>`:""}${bar}${tm}</div></${a.url ? 'a' : 'div'}>`;
+      <strong>${esc(a.title)}</strong>${a.sub?`<p>${esc(a.sub)}</p>`:""}${chips}${bar}${tm}</div></${a.url ? 'a' : 'div'}>`;
   }).join('');
   tickNow();
 }
@@ -704,6 +809,10 @@ async function setGameBg(game){
 
 /* друзья */
 function friendLine(d){
+  const sh = (d.activities||[]).find(x => x.type !== 4 && isShinri(x));
+  if (sh){ const s = shinriParse(sh);
+    return [KIND[0], "Shinri Trial" + (s.phase === "match" ? (s.char ? " · за " + s.char : " · в матче") + (s.stage ? " · " + s.stage : "")
+                                       : s.phase === "queue" ? " · ищет игру" : s.phase === "hub" ? " · в хабе" : "")]; }
   const a = (d.activities||[]).find(x => x.type !== 4 && !isVpn(x)) || (d.activities||[]).find(x => x.type !== 4);
   if (a) return [KIND[isVpn(a) ? "vpn" : a.type] || ["Занят","#66e0ff"], a.name + (a.details ? " · " + a.details : "")];
   const c = (d.activities||[]).find(x => x.type === 4);
