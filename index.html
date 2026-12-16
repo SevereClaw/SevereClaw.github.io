@@ -118,34 +118,48 @@ h2::after{content:"";flex:1;height:1px;background:var(--line)}
 body.nagi .now{position:relative;z-index:41}
 body.nagi .ava img{transform:scale(1.12);box-shadow:0 0 0 2px #2a8fb0,0 0 34px 4px rgba(42,143,176,.7)}
 body.nagi .now .who b,body.nagi .now .who small{text-shadow:0 2px 10px #000,0 0 2px #000}
-#nagi{position:fixed;inset:0;z-index:40;pointer-events:none;opacity:0;visibility:hidden;overflow:hidden;background:#0a3346;
-  transition:opacity .7s ease,visibility 0s linear .7s}
-#nagi.on{opacity:1;visibility:visible;transition:opacity .45s ease,visibility 0s}
+#nagi{position:fixed;inset:0;z-index:40;pointer-events:none;visibility:hidden;opacity:0;overflow:hidden;background:#05131b}
+#nagi.on{visibility:visible;opacity:1}
+#nagi.out{visibility:visible;opacity:0;transition:opacity .35s ease}
 #nagi .stage{--W:max(100vw,177.78vh);position:absolute;width:var(--W);height:calc(var(--W) * .5625);font-size:calc(var(--W) / 100);
-  top:50%;left:clamp(calc(100vw - var(--W)),calc(58vw - .8 * var(--W)),0px);transform:translateY(-50%) scale(1.1) rotate(-1.5deg);
-  filter:blur(6px) saturate(.6);transition:transform 1.4s cubic-bezier(.16,.84,.2,1),filter .9s ease}
-#nagi.on .stage{transform:translateY(-50%) scale(1) rotate(0);filter:none}
-#nagi .kb{position:absolute;inset:0;animation:nagiKb 16s ease-in-out infinite alternate;transform-origin:80% 28%}
-#nagi .img{position:absolute;inset:0;background:url(art/nagito.jpg) 0 0/100% 100% no-repeat}
-#nagi .eye{position:absolute;transform:translate(-50%,-50%);border-radius:50%;overflow:hidden}
-#nagi .eye i{position:absolute;left:50%;top:50%;width:7em;height:7em;margin:-3.5em 0 0 -3.5em;
-  background:url(art/nagito.jpg) no-repeat;background-size:100em 56.25em;animation:nagiSpin 5s linear infinite}
-#nagi .eye b{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(160,240,255,.55),transparent 62%);mix-blend-mode:screen;animation:nagiGlow 2.2s ease-in-out infinite}
-#nagi .e1{left:78.49em;top:13.39em;width:3.05em;height:2.6em}
-#nagi .e1 i{background-position:-74.99em -9.89em}
-#nagi .e2{left:85.52em;top:17.08em;width:2.6em;height:1.55em;transform:translate(-50%,-50%) rotate(-8deg)}
-#nagi .e2 i{background-position:-82.02em -13.58em;animation-duration:4.2s}
+  top:50%;left:clamp(calc(100vw - var(--W)),calc(58vw - .8 * var(--W)),0px);transform:translateY(-50%)}
+/* появление: сначала тишина, потом резко — помехи, вспышка, взгляд в упор и рывок назад */
+#nagi .zm{position:absolute;inset:0;transform-origin:81.5% 28%}
+#nagi.on .zm{animation:nagiSnap 1.25s cubic-bezier(.08,.9,.12,1) both}
+#nagi .shk{position:absolute;inset:0}
+#nagi.on .shk{animation:nagiShake .5s .05s steps(2,end) both}
+#nagi .kb{position:absolute;inset:0;animation:nagiKb 16s 1.2s ease-in-out infinite alternate;transform-origin:80% 28%}
+#nagi .img,#nagi .gl{position:absolute;inset:0;background:url(art/nagito.jpg) 0 0/100% 100% no-repeat}
+#nagi .gl{opacity:0;mix-blend-mode:screen}
+#nagi .g1{filter:sepia(1) saturate(8) hue-rotate(-50deg)}
+#nagi .g2{filter:sepia(1) saturate(8) hue-rotate(150deg)}
+#nagi.on .g1{animation:nagiGl1 .42s steps(1,end) both}
+#nagi.on .g2{animation:nagiGl2 .42s steps(1,end) both}
+#nagi .fl{position:absolute;inset:0;background:#dff6ff;opacity:0;mix-blend-mode:overlay}
+#nagi.on .fl{animation:nagiFlash .5s ease-out both}
+#nagi .scan{position:absolute;inset:0;opacity:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.35) 0 2px,transparent 2px 4px)}
+#nagi.on .scan{animation:nagiScan .6s ease-out both}
+#nagi canvas.eye{position:absolute;transform:translate(-50%,-50%)}
+#nagi .e1{left:78.49em;top:13.39em;width:3.3em;height:2.85em}
+#nagi .e2{left:85.52em;top:17.08em;width:2.85em;height:1.75em;transform:translate(-50%,-50%) rotate(-8deg)}
 #nagi .swirl{position:absolute;inset:-20%;background:repeating-conic-gradient(from 0deg at 80% 30%,rgba(120,220,255,.07) 0 6deg,transparent 6deg 18deg);
   mix-blend-mode:soft-light;animation:nagiSwirl 30s linear infinite;transform-origin:80% 30%}
 #nagi .vig{position:absolute;inset:0;background:radial-gradient(120% 90% at 70% 35%,transparent 45%,rgba(2,10,16,.75)),linear-gradient(90deg,rgba(2,8,14,.55),transparent 45%)}
 #nagi q{position:absolute;left:max(24px,calc(50vw - 416px));bottom:9vh;max-width:min(560px,80vw);font:500 clamp(18px,2.4vw,28px)/1.3 Oswald,sans-serif;
-  letter-spacing:.02em;color:#e9f6fb;text-shadow:0 2px 18px #000,0 0 3px #000;quotes:"«" "»";opacity:0;transform:translateY(14px);transition:.8s .35s}
-#nagi.on q{opacity:1;transform:none}
-@keyframes nagiSpin{to{transform:rotate(-360deg)}}
-@keyframes nagiGlow{0%,100%{opacity:.15}50%{opacity:.75}}
+  letter-spacing:.02em;color:#e9f6fb;text-shadow:0 2px 18px #000,0 0 3px #000;quotes:"«" "»";opacity:0;transform:translateY(14px)}
+#nagi.on q{opacity:1;transform:none;transition:opacity .8s 1s,transform .8s 1s}
+@keyframes nagiSnap{0%{transform:scale(3.4) rotate(4deg);filter:brightness(1.8) contrast(1.4)}9%{transform:scale(3.1) rotate(3deg);filter:brightness(1.3) contrast(1.3)}
+  22%{transform:scale(3.1) rotate(3deg);filter:none}100%{transform:none}}
+@keyframes nagiShake{0%{transform:translate(0,0)}20%{transform:translate(-9px,5px)}40%{transform:translate(8px,-6px)}60%{transform:translate(-5px,-3px)}80%{transform:translate(4px,3px)}100%{transform:none}}
+@keyframes nagiGl1{0%{opacity:.9;transform:translate(-1.4%,0);clip-path:inset(12% 0 70% 0)}25%{transform:translate(1.1%,0);clip-path:inset(55% 0 25% 0)}
+  50%{transform:translate(-.6%,0);clip-path:inset(30% 0 48% 0)}75%{opacity:.6;transform:translate(.8%,0);clip-path:inset(76% 0 8% 0)}100%{opacity:0}}
+@keyframes nagiGl2{0%{opacity:.9;transform:translate(1.3%,0);clip-path:inset(40% 0 35% 0)}25%{transform:translate(-1.2%,0);clip-path:inset(8% 0 80% 0)}
+  50%{transform:translate(.9%,0);clip-path:inset(62% 0 14% 0)}75%{opacity:.6;transform:translate(-.7%,0);clip-path:inset(20% 0 66% 0)}100%{opacity:0}}
+@keyframes nagiFlash{0%{opacity:1}100%{opacity:0}}
+@keyframes nagiScan{0%{opacity:1}100%{opacity:0}}
 @keyframes nagiKb{from{transform:scale(1)}to{transform:scale(1.06)}}
 @keyframes nagiSwirl{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){#nagi .eye i,#nagi .kb,#nagi .swirl,#nagi .eye b{animation:none}#nagi .stage{transition:none}}
+@media (prefers-reduced-motion:reduce){#nagi .zm,#nagi .shk,#nagi .gl,#nagi .kb,#nagi .swirl,#nagi .scan,#nagi .fl{animation:none!important}}
 /* Shinri Trial: большая карточка матча, цвет — по стадии */
 .shm{--k:#66e0ff;position:relative;display:flex;min-width:0;color:inherit;border:1px solid color-mix(in srgb,var(--k) 45%,var(--line));background:linear-gradient(90deg,color-mix(in srgb,var(--k) 14%,var(--card)),var(--card) 60%);overflow:hidden;transition:border-color .4s,background .4s}
 a.shm:hover{border-color:var(--k)}
@@ -545,9 +559,10 @@ footer b{color:var(--dim);font-weight:500}
     <span>© <span id="yr"></span> SevereClaw</span>
   </footer>
 </main>
-<div id="nagi" aria-hidden="true"><div class="stage"><div class="kb"><div class="img"></div>
-  <div class="eye e1"><i></i><b></b></div><div class="eye e2"><i></i><b></b></div><div class="swirl"></div></div></div>
-  <div class="vig"></div><q>Чем глубже отчаяние, тем ярче надежда.</q></div>
+<div id="nagi" aria-hidden="true"><div class="stage"><div class="zm"><div class="shk"><div class="kb"><div class="img"></div>
+  <canvas class="eye e1"></canvas><canvas class="eye e2"></canvas><div class="swirl"></div></div>
+  <div class="gl g1"></div><div class="gl g2"></div></div></div></div>
+  <div class="vig"></div><div class="scan"></div><div class="fl"></div><q>Чем глубже отчаяние, тем ярче надежда.</q></div>
 <div class="ask" id="ask" role="dialog" aria-modal="true" aria-labelledby="askT">
   <div class="box">
     <h3 id="askT">Кто ты <i>мне</i>?</h3>
@@ -1670,19 +1685,86 @@ async function loadGist(){
 /* ===== обои при наведении на аватарку ===== */
 (() => {
   const ava = document.querySelector('.now .ava'), box = $('nagi'); if (!ava || !box) return;
-  let t = null, loaded = false;
+  const q = box.querySelector('q'), eyes = [...box.querySelectorAll('canvas.eye')];
+  const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let t = null, loaded = false, raf = 0, t0 = 0;
   const preload = () => { if (loaded) return; loaded = true; const i = new Image(); i.src = 'art/nagito.jpg'; };
-  const q = box.querySelector('q');
-  const show = on => { clearTimeout(t); t = setTimeout(() => {
-    if (on && q){ const r = ava.getBoundingClientRect(); const low = r.bottom > innerHeight * .55;   // фраза — подальше от аватарки
-      q.style.top = low ? '14vh' : ''; q.style.bottom = low ? 'auto' : ''; }
-    box.classList.toggle('on', on); document.body.classList.toggle('nagi', on); }, on ? 120 : 60); };
-  ava.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse'){ preload(); show(true); } });
-  ava.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') show(false); });
-  // телефон: нажатие на аватарку включает, любое нажатие — выключает
-  ava.addEventListener('click', e => { if (matchMedia('(hover:none)').matches){ e.stopPropagation(); preload(); show(!box.classList.contains('on')); } });
-  document.addEventListener('click', () => { if (box.classList.contains('on') && matchMedia('(hover:none)').matches) show(false); });
-  addEventListener('keydown', e => { if (e.key === 'Escape') show(false); });
+
+  // Глаза: настоящая гипно-спираль поверх радужки. Две спирали (светлая и тёмная) крутятся,
+  // кольца «втягиваются» внутрь, блик стоит на месте, края растушёваны в рисунок.
+  function drawEye(cv, time, k){
+    const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+    const w = Math.max(8, Math.round(r.width * dpr)), h = Math.max(8, Math.round(r.height * dpr));
+    if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
+    const x = cv.getContext('2d'), cx = w / 2, cy = h / 2, R = Math.hypot(cx, cy);
+    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h);
+    x.save(); x.translate(cx, cy); x.scale(1, h / w);              // круг в эллипс радужки
+    const rr = w / 2;
+    // основа радужки
+    let g = x.createRadialGradient(0, 0, 0, 0, 0, rr);
+    g.addColorStop(0, '#0d1a1f'); g.addColorStop(.18, '#40585e'); g.addColorStop(.6, '#8ea8ad'); g.addColorStop(1, '#2f4247');
+    x.fillStyle = g; x.beginPath(); x.arc(0, 0, rr, 0, Math.PI * 2); x.fill();
+    // скорость: рывок в начале, потом гипнотически ровно, с лёгким «дыханием»
+    const since = (time - t0) / 1000;
+    const speed = 1.1 + 5 * Math.exp(-since * 1.8) + .35 * Math.sin(time / 900);
+    const ph = (time / 1000) * speed * k;
+    const turns = 5.2, step = .06;
+    const spiral = (off, col, lw) => {
+      x.beginPath();
+      for (let a = 0; a <= turns * Math.PI * 2; a += step){
+        const rad = rr * (a / (turns * Math.PI * 2)) ;
+        const ang = a + ph + off;
+        const px = Math.cos(ang) * rad, py = Math.sin(ang) * rad;
+        a === 0 ? x.moveTo(px, py) : x.lineTo(px, py);
+      }
+      x.strokeStyle = col; x.lineWidth = lw; x.lineCap = 'round'; x.stroke();
+    };
+    spiral(0, 'rgba(214,236,240,.9)', rr * .085);
+    spiral(Math.PI, 'rgba(18,34,40,.75)', rr * .07);
+    // зрачок-точка с отливом
+    g = x.createRadialGradient(0, 0, 0, 0, 0, rr * .2);
+    g.addColorStop(0, 'rgba(230,250,255,.9)'); g.addColorStop(.35, 'rgba(120,150,156,.6)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(0, 0, rr * .2, 0, Math.PI * 2); x.fill();
+    // холодное свечение, пульсирует
+    const pulse = .25 + .2 * Math.sin(time / 520 * k);
+    g = x.createRadialGradient(0, 0, rr * .2, 0, 0, rr);
+    g.addColorStop(0, `rgba(150,235,255,${pulse})`); g.addColorStop(1, 'rgba(150,235,255,0)');
+    x.globalCompositeOperation = 'screen'; x.fillStyle = g; x.beginPath(); x.arc(0, 0, rr, 0, Math.PI * 2); x.fill();
+    // неподвижный блик
+    x.globalCompositeOperation = 'source-over';
+    x.fillStyle = 'rgba(255,255,255,.85)'; x.beginPath(); x.ellipse(-rr * .38, -rr * .4, rr * .13, rr * .09, -.5, 0, Math.PI * 2); x.fill();
+    // растушёвка края: тёмное веко сверху, мягкое исчезновение по контуру
+    g = x.createRadialGradient(0, 0, rr * .62, 0, 0, rr);
+    g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.globalCompositeOperation = 'destination-in'; x.fillStyle = g; x.fillRect(-rr, -rr, rr * 2, rr * 2);
+    x.restore();
+  }
+  function loop(time){
+    eyes.forEach((cv, i) => drawEye(cv, time, i ? 1.18 : 1));
+    raf = box.classList.contains('on') && !still ? requestAnimationFrame(loop) : 0;
+  }
+
+  // «Неожиданно»: при наведении ничего не происходит — случайные 0.5–1.5 с тишины, и только потом рывок.
+  const open = () => {
+    if (q){ const r = ava.getBoundingClientRect(), low = r.bottom > innerHeight * .55; q.style.top = low ? '14vh' : ''; q.style.bottom = low ? 'auto' : ''; }
+    box.classList.remove('out'); void box.offsetWidth;            // перезапуск анимаций появления
+    box.classList.add('on'); document.body.classList.add('nagi');
+    t0 = performance.now(); if (!raf) raf = requestAnimationFrame(loop);
+    if (navigator.vibrate) try { navigator.vibrate(30); } catch(e){}
+  };
+  const close = () => {
+    clearTimeout(t);
+    if (!box.classList.contains('on')) return;
+    box.classList.remove('on'); box.classList.add('out'); document.body.classList.remove('nagi');
+    setTimeout(() => box.classList.remove('out'), 400);
+  };
+  const arm = () => { clearTimeout(t); preload(); t = setTimeout(open, still ? 150 : 500 + Math.random() * 1000); };
+  ava.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') arm(); });
+  ava.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') close(); });
+  // телефон: нажатие на аватарку — ждём и показываем, любое нажатие — убираем
+  ava.addEventListener('click', e => { if (matchMedia('(hover:none)').matches){ e.stopPropagation(); box.classList.contains('on') ? close() : arm(); } });
+  document.addEventListener('click', () => { if (matchMedia('(hover:none)').matches) close(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
   addEventListener('load', () => setTimeout(preload, 4000));
 })();
 
