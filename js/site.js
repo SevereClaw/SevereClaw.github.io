@@ -1118,8 +1118,8 @@ async function loadGist(){
     } else STALE_P = null;
     FRIENDS.forEach((f,i) => renderFriend(f, i, users[f.id] ? (alive ? users[f.id] : off(users[f.id])) : null));
     if (vTxt) renderGuests(JSON.parse(vTxt));
-    if (rTxt){ try { REVIEWS = (JSON.parse(rTxt).reviews || []).filter(r => r && r.repo && r.stars >= 1 && r.stars <= 5); } catch(e){} renderRatings(); }
-    if (aTxt){ ACT = JSON.parse(aTxt); renderMusic(); renderGames(); renderShinri(); renderYouTube(); renderTelegram(); renderSteam(); renderCommits(); }
+    if (rTxt){ try { const rj = JSON.parse(rTxt); REVIEWS = (rj.reviews || []).filter(r => r && r.repo && r.stars >= 1 && r.stars <= 5); ASKS = rj.asks || []; } catch(e){} renderRatings(); renderQA(); }
+    if (aTxt){ ACT = JSON.parse(aTxt); renderMusic(); renderGames(); renderShinri(); renderMoments(); renderYouTube(); renderTelegram(); renderSteam(); renderCommits(); }
     if (STALE_P) renderLastSeen();
   } catch(e){ console.warn('loadGist', e); }
 }
@@ -1128,7 +1128,11 @@ async function loadGist(){
 (() => {
   const links = [...document.querySelectorAll('nav a[href^="#"]')];
   const secs = links.map(a => document.getElementById(a.getAttribute('href').slice(1)));
-  const sync = () => links.forEach((a, i) => { a.hidden = !secs[i] || secs[i].style.display === 'none'; });
+  const sync = () => {
+    links.forEach((a, i) => { a.hidden = !secs[i] || secs[i].style.display === 'none'; });
+    let n = 0;                                   // номера разделов — подряд, без дыр от скрытых
+    document.querySelectorAll('main > section').forEach(sec => { const sp = sec.querySelector('h2 > span'); if (sp && sec.style.display !== 'none') sp.textContent = String(++n).padStart(2, '0'); });
+  };
   sync(); new MutationObserver(sync).observe(document.querySelector('main'), { attributes: true, subtree: true, attributeFilter: ['style'] });
   let cur = null;
   const io2 = new IntersectionObserver(es => {
@@ -1144,7 +1148,7 @@ async function loadGist(){
 
 /* ===== телефоны: длинные блоки свёрнуты, «Показать всё» ===== */
 (() => {
-  const BOXES = [['grid', 620, 'проекты'], ['gl', 360, 'гостей'], ['cm', 480, 'изменения'], ['tgl', 520, 'посты'], ['fr', 300, 'друзей']];
+  const BOXES = [['grid', 620, 'проекты'], ['gl', 360, 'гостей'], ['cm', 480, 'изменения'], ['tgl', 520, 'посты'], ['fr', 300, 'друзей'], ['qaList', 520, 'вопросы'], ['mom', 640, 'моменты']];
   const mq = matchMedia('(max-width:640px)'), opened = new Set();
   function apply(){
     BOXES.forEach(([id, max, what]) => {
@@ -1253,6 +1257,66 @@ async function loadGist(){
   addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
   addEventListener('load', () => setTimeout(preload, 4000));
 })();
+
+
+/* ===== «Спросить анонимно»: вопрос уходит боту через ntfy, на сайте — только вместе с ответом ===== */
+function openAsk(){
+  const sentAt = +store.get('askAt') || 0, wait = 10 * 60000 - (Date.now() - sentAt);
+  $('askF').innerHTML = wait > 0 ? `<div class="done">Вопрос отправлен. Следующий можно задать через ${Math.ceil(wait / 60000)} мин.</div>` : `
+    <textarea id="askText" maxlength="500" placeholder="О чём хочешь спросить? Имя не нужно"></textarea>
+    <div class="row2"><small>Без имени и ника. Ответ появится в «Вопросах и ответах».</small><button class="send" id="askSend" disabled>Отправить</button></div>`;
+  if (wait <= 0){
+    const t = $('askText'); t.oninput = () => { $('askSend').disabled = t.value.trim().length < 3; };
+    $('askSend').onclick = () => {
+      let vid = store.get('vid'); if (!vid){ vid = Math.random().toString(36).slice(2, 12); store.set('vid', vid); }
+      ntfy({ t: "ask", text: t.value.trim(), vid });
+      store.set('askAt', Date.now());
+      $('askF').innerHTML = '<div class="done">Спасибо! Вопрос у меня. Если отвечу — он появится на сайте.</div>';
+    };
+    setTimeout(() => t.focus(), 50);
+  }
+  $('askm').classList.add('on');
+}
+const closeAsk = () => $('askm').classList.remove('on');
+$('askBtn').onclick = openAsk; $('qaAsk').onclick = openAsk; $('askX').onclick = closeAsk;
+$('askm').addEventListener('click', e => { if (e.target === $('askm')) closeAsk(); });
+let ASKS = [];
+function renderQA(){
+  const list = (ASKS || []).filter(a => a && a.q && a.a);
+  $('qa').style.display = list.length ? '' : 'none';
+  $('qaList').innerHTML = list.slice(0, 12).map(a => `<div class="qai"><div class="q">${esc(a.q)}</div><div class="a"><b>Ответ</b>${esc(a.a)}</div><time>${esc(ago(a.at || a.qt))}</time></div>`).join('');
+}
+
+/* ===== «Моменты»: клипы MidnightClips из канала Discord (их приносит бот) ===== */
+// ссылки Discord подписаны и живут ~сутки: просроченные не показываем
+const clipAlive = c => { try { const ex = new URL(c.url, location.href).searchParams.get('ex'); return !ex || parseInt(ex, 16) * 1000 > Date.now() + 5 * 60000; } catch(e){ return false; } };
+function clipTitle(c){ return c.kind === 'montage' ? 'Монтаж' : c.game || 'Клип'; }
+function clipSub(c){
+  return [c.char ? 'за ' + c.char : '', c.stage, c.round ? 'раунд ' + c.round : '', c.time ? ago(c.time) : ''].filter(Boolean).join(' · ');
+}
+function renderMoments(){
+  const list = ((ACT && ACT.clips) || []).filter(c => c && c.url && clipAlive(c));
+  $('moments').style.display = list.length ? '' : 'none';
+  $('mom').innerHTML = list.slice(0, 9).map((c, i) => {
+    const info = c.char ? shinriChar(c.charId || c.char) || shinriChar(c.char) : null;
+    const face = c.char ? shImg(c.charId || (info && info.id)) : "";
+    return `<button class="mc" type="button" data-clip="${i}"><div class="pv"><video src="${esc(c.url)}#t=1" muted playsinline preload="metadata"></video><span class="play"></span>
+      ${face ? `<span class="chr">${face}</span>` : ""}</div><div class="t"><b>${esc(clipTitle(c))}</b><small>${esc(clipSub(c))}</small></div></button>`;
+  }).join('');
+  $('mom').onclick = e => { const b = e.target.closest('[data-clip]'); if (b) openClip(list[+b.dataset.clip]); };
+}
+function openClip(c){
+  if (!c) return;
+  $('vidT').textContent = clipTitle(c);
+  const info = c.char ? shinriChar(c.charId || c.char) || shinriChar(c.char) : null;
+  $('vidS').textContent = clipSub(c) + (info ? ' — «' + info.quote + '»' : '');
+  const v = $('vidV'); v.src = c.url; v.currentTime = 0; v.play().catch(() => {});
+  $('vidm').classList.add('on');
+}
+function closeClip(){ const v = $('vidV'); v.pause(); v.removeAttribute('src'); v.load(); $('vidm').classList.remove('on'); }
+$('vidX').onclick = closeClip;
+$('vidm').addEventListener('click', e => { if (e.target === $('vidm')) closeClip(); });
+addEventListener('keydown', e => { if (e.key === 'Escape'){ if ($('vidm').classList.contains('on')) closeClip(); if ($('askm').classList.contains('on')) closeAsk(); } });
 
 loadGist();
 setInterval(loadGist, 30000);

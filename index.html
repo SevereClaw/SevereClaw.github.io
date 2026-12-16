@@ -28,7 +28,7 @@
 <link rel="preload" href="fonts/oswald-600.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="fonts/rubik-400.woff" as="font" type="font/woff" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%2305070d'/%3E%3Ctext x='32' y='46' font-family='Arial' font-weight='700' font-size='38' text-anchor='middle' fill='%2366e0ff'%3ES%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/site.css?v=e712671a">
+<link rel="stylesheet" href="css/site.css?v=a121d1c2">
 </head>
 <body>
 <div class="glow"></div>
@@ -48,7 +48,7 @@
 </div>
 
 <nav><div class="wrap">
-  <a href="#now">Сейчас</a><a href="#links">Связь</a><a href="#youtube">YouTube</a><a href="#tiktok">TikTok</a><a href="#telegram">Telegram</a><a href="#friends">Друзья</a><a href="#guests">Гости</a><a href="#changes">Изменения</a><a href="#projects">Проекты</a>
+  <a href="#now">Сейчас</a><a href="#moments">Моменты</a><a href="#links">Связь</a><a href="#qa">Вопросы</a><a href="#youtube">YouTube</a><a href="#tiktok">TikTok</a><a href="#telegram">Telegram</a><a href="#friends">Друзья</a><a href="#guests">Гости</a><a href="#changes">Изменения</a><a href="#projects">Проекты</a>
 </div></nav>
 
 <main class="wrap">
@@ -56,7 +56,7 @@
     <h2><span aria-hidden="true">01</span>Чем я занят сейчас</h2>
     <div class="now rv">
       <div class="ava"><img id="av" alt="" src="https://cdn.discordapp.com/embed/avatars/0.png"><i id="st" class="unknown"></i></div>
-      <div class="who"><b id="nm">SevereClaw</b><small id="stt">загрузка…</small><a class="talk" id="talk" hidden target="_blank" rel="noopener"></a></div>
+      <div class="who"><b id="nm">SevereClaw</b><small id="stt">загрузка…</small><div class="whorow"><a class="talk" id="talk" hidden target="_blank" rel="noopener"></a><button class="askbtn" id="askBtn" type="button">Спросить анонимно</button></div></div>
     </div>
     <div class="acts" id="acts"></div>
     <div id="voice"></div>
@@ -66,34 +66,46 @@
     <div id="steam"></div>
   </section>
 
+  <section id="moments" style="display:none">
+    <h2><span aria-hidden="true">02</span>Моменты из игр</h2>
+    <div class="mom rv" id="mom"></div>
+    <p class="note">Клипы записаны моей программой <a href="https://github.com/SevereClaw/MidnightClips" target="_blank" rel="noopener">MidnightClips</a>.</p>
+  </section>
+
   <section id="links">
-    <h2><span aria-hidden="true">02</span>Где меня найти</h2>
+    <h2><span aria-hidden="true">03</span>Где меня найти</h2>
     <div class="list rv" id="social"></div>
   </section>
 
+  <section id="qa" style="display:none">
+    <h2><span aria-hidden="true">04</span>Вопросы и ответы</h2>
+    <div class="qa rv" id="qaList"></div>
+    <button class="btn" id="qaAsk" type="button">Задать свой вопрос анонимно</button>
+  </section>
+
   <section id="youtube" style="display:none">
-    <h2><span aria-hidden="true">03</span>Новое на YouTube</h2>
+    <h2><span aria-hidden="true">05</span>Новое на YouTube</h2>
     <div class="yt rv" id="yt"></div>
   </section>
 
   <section id="tiktok">
-    <h2><span aria-hidden="true">04</span>Ролики в TikTok</h2>
+    <h2><span aria-hidden="true">06</span>Ролики в TikTok</h2>
     <div class="tt rv" id="ttBox"><div class="ph">Загружаю ролики из TikTok…<a href="https://www.tiktok.com/@severeclaw3" target="_blank" rel="noopener">Открыть @severeclaw3 в TikTok ↗</a></div></div>
   </section>
 
   <section id="telegram" style="display:none">
-    <h2><span aria-hidden="true">05</span>Новое в Telegram</h2>
+    <h2><span aria-hidden="true">07</span>Новое в Telegram</h2>
     <div class="tgl rv" id="tgl"></div>
     <button class="btn tgm" id="tgMore" hidden>Показать ещё</button>
   </section>
 
   <section id="friends">
-    <h2><span aria-hidden="true">06</span>Друзья</h2>
+    <h2><span aria-hidden="true">08</span>Друзья</h2>
     <div class="list rv" id="fr"></div>
   </section>
 
   <section id="guests">
-    <h2><span aria-hidden="true">07</span>Гости сайта</h2>
+    <h2><span aria-hidden="true">09</span>Гости сайта</h2>
     <div class="guests rv" id="gl"></div>
     <div class="gstat" id="gs"></div>
     <div class="sign" id="sign"></div>
@@ -101,12 +113,12 @@
   </section>
 
   <section id="changes" style="display:none">
-    <h2><span aria-hidden="true">08</span>Что я делал на GitHub</h2>
+    <h2><span aria-hidden="true">10</span>Что я делал на GitHub</h2>
     <div class="cm rv" id="cm"></div>
   </section>
 
   <section id="projects">
-    <h2><span aria-hidden="true">09</span>Мои программы</h2>
+    <h2><span aria-hidden="true">11</span>Мои программы</h2>
     <div class="proj rv" id="grid"><article class="pj p4" data-repo="MidnightClips"><h3>MidnightClips</h3><p>Запись игровых клипов в жёлто-чёрном стиле Persona 4: держит в памяти последние секунды экрана и по Alt+F10 сохраняет клип. Галерея, обрезка, сжатие под Discord и отправка в канал.</p><div class="tags">Windows · запись · Persona 4</div><div class="lk"><a href="https://github.com/SevereClaw/MidnightClips/releases/latest">Скачать</a><a href="https://github.com/SevereClaw/MidnightClips">Код</a></div></article><article class="pj cyber" data-repo="CyberCall"><h3>CyberCall</h3><p>Входящий звонок Discord в киберпанк-стиле: панель с глитч-анимацией поверх игр, свой рингтон, кнопки «Принять / Отклонить» и горячие клавиши. Плагин для Vencord.</p><div class="tags">Discord · Vencord · киберпанк</div><div class="lk"><a href="https://github.com/SevereClaw/CyberCall/releases/latest">Скачать</a><a href="https://github.com/SevereClaw/CyberCall">Код</a></div></article><article class="pj p3" data-repo="NekoBoxP3R"><h3>NekoBox P3R</h3><p>Сборка VPN-клиента NekoBox в стиле Persona 3: своя тема, значок, большая кнопка «Подключиться» и упрощённый режим.</p><div class="tags">Windows · VPN · Persona 3</div><div class="lk"><a href="https://github.com/SevereClaw/NekoBoxP3R/releases/latest">Скачать</a><a href="https://github.com/SevereClaw/NekoBoxP3R">Код</a></div></article><article class="pj p5" data-repo="StealYourVoice"><h3>Steal Your Voice</h3><p>Панель управления Voicemeeter в стиле Persona 5 Royal: микрофон, шумодав, компрессор, индикаторы уровня и то, что уходит в запись.</p><div class="tags">Windows · звук · Persona 5</div><div class="lk"><a href="https://github.com/SevereClaw/StealYourVoice/releases/latest">Скачать</a><a href="https://github.com/SevereClaw/StealYourVoice">Код</a></div></article><article class="pj p3" data-repo="AttackOnShadow"><h3>Attack On Shadow</h3><p>Приложение для клавиатуры Attack Shark K85 без официального драйвера: слои, Rapid Trigger, калибровка, картинки на клавишах и автопрофили для игр.</p><div class="tags">Windows · клавиатура · Persona 3</div><div class="lk"><a href="https://github.com/SevereClaw/AttackOnShadow/releases/latest">Скачать</a><a href="https://github.com/SevereClaw/AttackOnShadow">Код</a></div></article><article class="pj p5" data-repo="Doulander"><h3>Doulander</h3><p>Скачивание видео и музыки с YouTube, VK, TikTok и ещё 1000+ сайтов. Тема «Phantom» в духе Persona 5, галерея скачанного и обрезка.</p><div class="tags">Windows · Android · загрузчик</div><div class="lk"><a href="https://github.com/SevereClaw/Doulander/releases/latest">Скачать</a><a href="https://github.com/SevereClaw/Doulander">Код</a></div></article><article class="pj p3" data-repo="MP3-Player"><h3>MP3 Плеер</h3><p>Плеер-виджет для рабочего стола в виде MP3-плеера: скины (и 3D), тексты песен, радио, статус в Discord.</p><div class="tags">Windows · Android · музыка</div><div class="lk"><a href="https://github.com/SevereClaw/MP3-Player/releases/latest">Скачать</a><a href="https://github.com/SevereClaw/MP3-Player">Код</a></div></article><article class="pj p3" data-repo="DiscordMonitror"><h3>Music → Discord</h3><p>Показывает в статусе Discord, что ты слушаешь: VLC, MP3 Плеер, YouTube в браузере. Обложки, текст песни строчками, свои шаблоны.</p><div class="tags">Windows · Discord</div><div class="lk"><a href="https://github.com/SevereClaw/DiscordMonitror/releases/latest">Скачать</a><a href="https://github.com/SevereClaw/DiscordMonitror">Код</a></div></article><article class="pj p3" data-repo="TVPhone"><h3>TVPhone</h3><p>Экран Android-телефона в окне на ПК по Wi-Fi, без проводов и командной строки. Обновляется сама.</p><div class="tags">Windows · Android · scrcpy</div><div class="lk"><a href="https://github.com/SevereClaw/TVPhone/releases/latest">Скачать</a><a href="https://github.com/SevereClaw/TVPhone">Код</a></div></article><article class="pj cyber" data-repo="CyberDirStart"><h3>CyberDirStat</h3><p>Форк WinDirStat с неоновой темой «Киберпанк»: светящаяся карта занятого места, неоновая диаграмма и сканер вместо Pac-Man.</p><div class="tags">Windows · диск · киберпанк</div><div class="lk"><a href="https://github.com/SevereClaw/CyberDirStart/releases/latest">Скачать</a><a href="https://github.com/SevereClaw/CyberDirStart">Код</a></div></article></div>
   </section>
 
@@ -137,9 +149,19 @@
   <div id="rwList"></div>
   <div class="rwf" id="rwF"></div>
 </div></div>
+<div class="rwm" id="askm" role="dialog" aria-modal="true"><div class="box">
+  <h3><span>Спросить анонимно</span><button class="x" id="askX" aria-label="Закрыть">×</button></h3>
+  <div class="avg">Вопрос придёт мне в Discord без твоего имени. На сайте он появится только вместе с моим ответом.</div>
+  <div class="rwf" id="askF"></div>
+</div></div>
+<div class="rwm vidm" id="vidm" role="dialog" aria-modal="true"><div class="box">
+  <h3><span id="vidT"></span><button class="x" id="vidX" aria-label="Закрыть">×</button></h3>
+  <video id="vidV" controls playsinline preload="metadata"></video>
+  <div class="avg" id="vidS"></div>
+</div></div>
 <div class="toast" id="toast"></div>
 <div class="tip" id="tip"></div>
 
-<script src="js/site.js?v=387b825b"></script>
+<script src="js/site.js?v=082b835d"></script>
 </body>
 </html>
