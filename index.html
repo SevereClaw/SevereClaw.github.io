@@ -95,6 +95,36 @@ h2::after{content:"";flex:1;height:1px;background:var(--line)}
 .act .pic img{display:block}
 .act .pic .bd{position:absolute;right:-5px;bottom:-5px;width:22px;height:22px;border-radius:50%;border:2px solid var(--card);background:#111827}
 .act .qt{display:block;font-size:13px;font-style:italic;color:var(--dim);margin-top:2px;quotes:"«" "»"}
+/* Shinri Trial: большая карточка матча, цвет — по стадии */
+.shm{--k:#66e0ff;position:relative;display:flex;min-width:0;color:inherit;border:1px solid color-mix(in srgb,var(--k) 45%,var(--line));background:linear-gradient(90deg,color-mix(in srgb,var(--k) 14%,var(--card)),var(--card) 60%);overflow:hidden;transition:border-color .4s,background .4s}
+a.shm:hover{border-color:var(--k)}
+.shm .por{position:relative;flex:none;width:132px;align-self:stretch;min-height:150px;background:#111827}
+.shm .por img.p{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top}
+.shm .por::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 60%,color-mix(in srgb,var(--k) 18%,var(--card)))}
+.shm .por .bd{position:absolute;right:6px;bottom:6px;width:24px;height:24px;border-radius:50%;border:2px solid var(--card);z-index:1;background:#111827}
+.shm .t{min-width:0;flex:1;padding:14px 16px;display:flex;flex-direction:column;justify-content:center}
+.shm em{display:block;font-style:normal;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--k)}
+.shm strong{display:block;font:500 24px/1.2 Oswald,sans-serif;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shm .qt{display:block;font-size:14px;font-style:italic;color:var(--dim);margin-top:4px;quotes:"«" "»"}
+.shm .stg{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:10px}
+.shm .stg b{font:600 15px Oswald,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--k)}
+.shm .stg .clk{font:500 15px Oswald,sans-serif;font-variant-numeric:tabular-nums;color:var(--fg,#e6edf3)}
+.shm .stg small{font-size:12px;color:var(--faint)}
+.shm .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.shm .chips span{font-size:11px;padding:2px 7px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+.shm.s-prep{--k:#66e0ff}
+.shm.s-inv{--k:#4ade80}
+.shm.s-day{--k:#ffd36b}
+.shm.s-night{--k:#a78bfa}
+.shm.s-trial{--k:#ff4d6d;animation:shTrial 1.6s ease-in-out infinite}
+.shm.s-vote{--k:#ffb020;animation:shTrial 2.4s ease-in-out infinite}
+.shm.s-exec{--k:#b3132f;background:linear-gradient(90deg,#1a0207,#07070b 70%);border-color:#3b0a14}
+.shm.s-exec .por img.p{filter:grayscale(.85) contrast(1.15) brightness(.75)}
+.shm.s-exec strong,.shm.s-exec .qt{color:#c9a3aa}
+.shm.s-end{--k:#8b95a7}
+@keyframes shTrial{50%{border-color:var(--k);box-shadow:0 0 22px -6px var(--k)}}
+@media (prefers-reduced-motion:reduce){.shm{animation:none!important}}
+@media (max-width:520px){.shm .por{width:96px;min-height:128px}.shm strong{font-size:20px}}
 .act .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .act .chips span{font-size:11px;padding:2px 7px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
 .act .chips .hot{border-color:var(--k,var(--acc));color:var(--k,var(--acc))}
@@ -807,6 +837,27 @@ function shinriImg(a){
   const big = asset(a, a.assets && a.assets.large_image), small = asset(a, a.assets && a.assets.small_image);
   return { big: big || small || SHINRI_URL + "/rpc/tracker.png", badge: big && small ? small : "" };
 }
+const SH_STAGE_CLS = { "подготовка к суду":"prep", "подготовка":"prep", "preparation":"prep", "расследование":"inv", "investigation":"inv",
+  "классный суд":"trial", "class trial":"trial", "голосование":"vote", "voting":"vote", "казнь":"exec", "execution":"exec",
+  "конец раунда":"end", "end of round":"end", "конец игры":"end", "end of game":"end", "день":"day", "day":"day", "ночь":"night", "night":"night" };
+function shinriHTML(a){
+  const s = a.shinri, cls = s.phase === "match" ? (SH_STAGE_CLS[String(s.stage || "").toLowerCase()] || "inv") : "end";
+  const live = a.live || {};
+  const tag = a.url ? `a href="${esc(a.url)}" target="_blank" rel="noopener" title="${esc(a.linkTitle || "")}"` : "div";
+  const por = `<div class="por">${a.img ? `<img class="p" src="${esc(a.img)}" alt=""${a.fb ? ` data-fb="${esc(a.fb)}"` : ""} onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute('data-fb')}else this.remove()">` : ""}${a.badge ? `<img class="bd" src="${esc(a.badge)}" alt="" onerror="this.remove()">` : ""}</div>`;
+  const stageSince = live.stage_since || null, matchSince = live.match_since || (a.ts && a.ts.start) || null;
+  let stg = "";
+  if (s.phase === "match"){
+    const name = s.stage || "Матч";
+    stg = `<div class="stg"><b>${esc(name)}${s.round ? " · раунд " + esc(s.round) : ""}</b>`
+      + (stageSince ? `<span class="clk" data-since="${stageSince}"></span>` : "")
+      + (matchSince ? `<small class="tm2" data-since="${matchSince}" data-pre="матч идёт "></small>` : "") + `</div>`;
+  } else if (matchSince) stg = `<div class="stg"><small class="tm2" data-since="${matchSince}" data-pre="уже "></small></div>`;
+  const chips = a.chips.filter(([c, t]) => !(s.phase === "match" && (t === s.stage || /^раунд /.test(t))));
+  return `<${tag} class="shm s-${cls} rv in">${por}<div class="t"><em>Shinri Trial · ${esc(a.label)}${a.url ? " ↗" : ""}</em>
+    <strong>${esc(a.title)}</strong>${a.quote ? `<q class="qt">${esc(a.quote)}</q>` : ""}${stg}
+    ${chips.length ? `<div class="chips">${chips.map(([c,t]) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}</div></${a.url ? "a" : "div"}>`;
+}
 function shinriCard(a){
   const s = shinriParse(a), im = shinriImg(a);
   const label = { match: "В матче", queue: "Ищет игру", hub: "В хабе", menu: "В игре" }[s.phase];
@@ -829,7 +880,7 @@ function shinriCard(a){
   if (s.party && +s.party > 1) chips.push(["", "пати из " + s.party]);
   s.extra.forEach(t => chips.push(["", t]));
   const url = s.uid ? `${SHINRI_URL}/p/${encodeURIComponent(s.uid)}` : `${SHINRI_URL}/`;
-  return { kind: 0, app: "Shinri Trial · " + label, title, chips, quote, img: im.big, badge: im.badge, fb: (ownArt("Shinri Trial") || {}).header, ts: a.timestamps, url,
+  return { kind: 0, app: "Shinri Trial · " + label, label, live: a.shinri || null, title, chips, quote, img: im.big, badge: im.badge, fb: (ownArt("Shinri Trial") || {}).header, ts: a.timestamps, url,
            linkTitle: s.uid ? "Профиль на Shinri Reviews" : "Shinri Reviews", shinri: s };
 }
 
@@ -863,6 +914,7 @@ function renderNow(){
   renderMusic();
   if (!acts.length){ box.innerHTML = (P.activities||[]).some(a => a.type === 2) ? "" : `<div class="idle-msg">${st === "offline" ? "Сейчас не в сети." : "Сейчас ничего не запущено."}</div>`; return; }
   box.innerHTML = acts.map(a => {
+    if (a.shinri) return shinriHTML(a);
     let [label,color] = KIND[a.kind] || ["Занят","#66e0ff"];
     if (a.paused) label = ({3:"⏸ Смотрел", 2:"⏸ Слушал", 1:"⏸ Стримил"})[a.kind] || label;
     let img = a.img ? `<img src="${esc(a.img)}" alt=""${a.fb ? ` data-fb="${esc(a.fb)}"` : ""} onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute('data-fb')}else this.remove()">` : "";
@@ -881,6 +933,8 @@ function tickNow(){
   document.querySelectorAll('.bar u').forEach(b => b.style.width = Math.min(100,(now-b.dataset.s)/(b.dataset.e-b.dataset.s)*100)+"%");
   document.querySelectorAll('.tm').forEach(t => t.textContent = t.dataset.e
     ? fmt(now - t.dataset.s) + " / " + fmt(t.dataset.e - t.dataset.s) : "уже " + fmt(now - t.dataset.s));
+  document.querySelectorAll('.shm .clk').forEach(t => t.textContent = fmt(now - t.dataset.since));
+  document.querySelectorAll('.shm .tm2').forEach(t => t.textContent = (t.dataset.pre || "") + fmt(now - t.dataset.since));
 }
 setInterval(tickNow, 1000);
 
