@@ -929,8 +929,9 @@ function renderNow(){
     .sort((x,y) => isVpn(x) - isVpn(y)).map(a => ({
     kind:isVpn(a) ? "vpn" : a.type, title:a.details || a.name,
     sub:[a.details ? a.state : "", a.details ? "" : a.state].filter(Boolean).join(" · ") || (a.details ? a.name : (a.source === 'steam' ? "в Steam" : "")),
-    img: asset(a, a.assets && a.assets.large_image) || (a.art && a.art.header) || "", ts:a.timestamps, app:a.name,
-    url: a.type === 3 && (a.details || a.state) ? videoUrl(a) : null, paused: isPaused(a) })).map(x => x.paused ? Object.assign(x, { title: unpause(x.title) || x.title, sub: unpause(x.sub) }) : x);
+    img: (a.roblox && (a.roblox.icon || a.roblox.thumb)) || asset(a, a.assets && a.assets.large_image) || (a.art && a.art.header) || "", ts:a.timestamps, app:a.name,
+    url: a.roblox && a.roblox.url ? a.roblox.url : a.type === 3 && (a.details || a.state) ? videoUrl(a) : null,
+    linkTitle: a.roblox && a.roblox.url ? "Открыть в Roblox" : null, paused: isPaused(a) })).map(x => x.paused ? Object.assign(x, { title: unpause(x.title) || x.title, sub: unpause(x.sub) }) : x);
   if (shCard) acts.unshift(shCard);
   const box = $('acts');
   renderMusic();
@@ -967,7 +968,7 @@ async function setGameBg(game){
   const art = game && game.art;
   const key = art ? String(art.appid || art.background || "") : "";
   $('playing').classList.toggle('on', !!game);
-  if (game) $('playing').textContent = "Сейчас играет в " + game.name;
+  if (game) $('playing').textContent = "Сейчас играет в " + (game.roblox && game.roblox.name ? game.roblox.name + " (Roblox)" : game.name);
   if (key === bgKey) return;
   bgKey = key;
   const front = $(bgFront), back = $(bgFront === "gbA" ? "gbB" : "gbA");
