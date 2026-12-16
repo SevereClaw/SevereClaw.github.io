@@ -218,6 +218,28 @@ a.hi:hover{background:#0b1020}
 .shc .c small{display:block;font-size:12px;color:var(--dim)}
 .shc .c i{position:absolute;left:0;bottom:0;height:2px;background:#ff6b7d;opacity:.8}
 .shc .c em{position:absolute;right:10px;top:8px;font:500 12px Oswald,sans-serif;color:var(--faint);font-style:normal}
+.shtg{display:inline-flex;gap:1px;margin-left:auto;letter-spacing:0;text-transform:none}
+.shtg button{font:inherit;font-size:12px;padding:3px 9px;border:1px solid var(--line);background:none;color:var(--faint);cursor:pointer}
+.shtg button.on{color:var(--fg,#e6edf3);border-color:var(--acc)}
+.shp{display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding:14px 16px;border:1px solid var(--line);background:var(--card);color:inherit;margin-top:10px}
+a.shp:hover{border-color:var(--acc)}
+.shp .rt{display:flex;align-items:baseline;gap:8px}
+.shp .rt b{font:500 34px/1 Oswald,sans-serif;color:#ffd36b}
+.shp .rt small{color:var(--faint);font-size:12px}
+.stars{display:inline-flex;gap:1px;color:#3a4152;font-size:14px;letter-spacing:0}
+.stars .on{color:#ffd36b}
+.shp .kv{display:flex;gap:22px;flex-wrap:wrap}
+.shp .kv div b{display:block;font:500 18px Oswald,sans-serif}
+.shp .kv div small{color:var(--faint);font-size:12px}
+.shp .ch{display:flex;gap:5px;flex-wrap:wrap;flex-basis:100%}
+.shp .ch span{font-size:11px;padding:2px 7px;border:1px solid var(--line);color:var(--dim)}
+.shp .ch span b{color:#ffd36b;font-weight:500;margin-left:4px}
+.shr{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1px;padding:1px;margin-top:10px}
+.shr article{padding:10px 12px;background:var(--bg);box-shadow:0 0 0 1px var(--line);min-width:0}
+.shr header{padding:0!important;display:flex;gap:8px;align-items:center;font-size:12px;color:var(--faint)}
+.shr header b{color:var(--dim);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shr header time{margin-left:auto;flex:none}
+.shr p{font-size:13px;color:var(--dim);margin-top:5px;overflow-wrap:anywhere}
 .track .qt{display:block;font-size:13px;font-style:italic;color:var(--dim);margin-top:4px;quotes:"«" "»";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gtot{display:flex;gap:28px;flex-wrap:wrap;margin-bottom:16px}
 .gtot div b{display:block;font:500 30px/1 Oswald,sans-serif}
@@ -1204,27 +1226,49 @@ const shAvatar = id => id ? `${SHINRI_URL}/rpc/avatar/${encodeURIComponent(id)}.
 const shFb = () => (ownArt("Shinri Trial") || {}).header || "";
 const shImg = (id, cls="") => `<img${cls} src="${esc(shAvatar(id) || shFb())}" alt="" data-fb="${esc(shFb())}" onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute('data-fb')}else this.remove()">`;
 const nMatch = n => n + " " + (n%10===1 && n%100!==11 ? "матч" : [2,3,4].includes(n%10) && ![12,13,14].includes(n%100) ? "матча" : "матчей");
+let shPeriod = store.get('shPeriod') === 'week' ? 'week' : 'month';
+const starsHTML = r => `<span class="stars">${[1,2,3,4,5].map(i => `<i class="${i <= Math.round(r) ? 'on' : ''}">★</i>`).join('')}</span>`;
+function shProfileHTML(p){
+  if (!p) return "";
+  const r = p.rating;
+  const kv = [p.level != null ? [p.level, "уровень"] : null, p.games ? [p.games, "игр в трекере"] : null, p.reviewCount ? [p.reviewCount, "отзывов"] : null].filter(Boolean);
+  const ch = (p.characters || []).slice(0, 6);
+  const card = `<a class="shp" href="${esc(p.url || SHINRI_URL + "/")}" target="_blank" rel="noopener" title="Профиль на Shinri Reviews">
+    <div class="rt">${r ? `<b>${esc(String(r.avg).replace('.', ','))}</b><div>${starsHTML(r.avg)}<small style="display:block">${esc(r.count)} ${r.count%10===1&&r.count%100!==11?'оценка':[2,3,4].includes(r.count%10)&&![12,13,14].includes(r.count%100)?'оценки':'оценок'}</small></div>` : `<small>оценок пока нет</small>`}</div>
+    <div class="kv">${kv.map(([v, l]) => `<div><b>${esc(v)}</b><small>${l}</small></div>`).join("")}</div>
+    ${ch.length ? `<div class="ch">${ch.map(c => `<span>${esc(c.name)}<b>${esc(c.n)}</b></span>`).join("")}</div>` : ""}</a>`;
+  const rv = (p.reviews || []).filter(x => x.text).slice(0, 4);
+  const list = rv.length ? `<div class="shr">${rv.map(x => `<article><header>${starsHTML(x.rating)}<b>${esc(x.author || "игрок")}</b>${x.at ? `<time>${esc(ago(x.at))}</time>` : ""}</header><p>${esc(x.text)}</p></article>`).join("")}</div>` : "";
+  return `<div class="sub" style="margin-top:26px">Shinri Reviews<small>что про меня пишут игроки</small></div>${card}${list}`;
+}
 function renderShinri(){
   const box = $('shinri'); if (!box) return;
   const S = ACT && ACT.shinri;
-  if (!S || !(S.matches || []).length){ box.innerHTML = ''; return; }
-  const [m, ...prev] = S.matches;
-  const info = m.char ? shinriChar(m.charId || m.char) || shinriChar(m.char) : null;
-  const dur = Math.max(1, Math.round((m.end - m.start) / 60000));
-  const facts = [m.round ? "дошёл до " + m.round + " раунда" : "", m.chapter ? "глава " + m.chapter + (m.chapterName ? ". " + m.chapterName : "") : "", hm(dur),
-                 m.chars && m.chars.length > 1 ? "ещё за: " + m.chars.slice(1).join(", ") : ""].filter(Boolean).join(" · ");
-  const url = m.uid ? `${SHINRI_URL}/p/${encodeURIComponent(m.uid)}` : SHINRI_URL + "/";
-  const last = `<a class="track" href="${esc(url)}" target="_blank" rel="noopener" title="${m.uid ? "Профиль на Shinri Reviews" : "Shinri Reviews"}">
-    <div>${shImg(m.charId || (info && info.id))}</div><div class="t"><em class="past">Последний матч · ${esc(ago(m.end))}</em>
-    <strong>${esc(m.char || "Матч в Shinri Trial")}</strong>${info ? `<q class="qt">${esc(info.quote)}</q>` : ""}${facts ? `<p>${esc(facts)}</p>` : ""}</div></a>`;
-  const hist = prev.length ? `<div class="hist">${prev.slice(0, 4).map(x => `<a class="hi" href="${esc(x.uid ? `${SHINRI_URL}/p/${encodeURIComponent(x.uid)}` : SHINRI_URL + "/")}" target="_blank" rel="noopener">${shImg(x.charId)}<div class="t"><b>${esc(x.char || "персонаж неизвестен")}</b><small>${esc([x.round ? "раунд " + x.round : "", hm(Math.max(1, Math.round((x.end - x.start) / 60000)))].filter(Boolean).join(" · "))}</small></div><time>${esc(ago(x.end))}</time></a>`).join("")}</div>` : "";
-  const chars = (S.chars || []).filter(c => c.matches > 0 || c.min >= 5);
+  const prof = shProfileHTML(S && S.profile);
+  if (!S || (!(S.matches || []).length && !prof)){ box.innerHTML = ''; return; }
+  let last = "", hist = "";
+  if ((S.matches || []).length){
+    const [m, ...prev] = S.matches;
+    const info = m.char ? shinriChar(m.charId || m.char) || shinriChar(m.char) : null;
+    const dur = Math.max(1, Math.round((m.end - m.start) / 60000));
+    const facts = [m.round ? "дошёл до " + m.round + " раунда" : "", m.chapter ? "глава " + m.chapter + (m.chapterName ? ". " + m.chapterName : "") : "", hm(dur),
+                   m.chars && m.chars.length > 1 ? "ещё за: " + m.chars.slice(1).join(", ") : ""].filter(Boolean).join(" · ");
+    const url = m.uid ? `${SHINRI_URL}/p/${encodeURIComponent(m.uid)}` : SHINRI_URL + "/";
+    last = `<a class="track" href="${esc(url)}" target="_blank" rel="noopener" title="${m.uid ? "Профиль на Shinri Reviews" : "Shinri Reviews"}">
+      <div>${shImg(m.charId || (info && info.id))}</div><div class="t"><em class="past">Последний матч · ${esc(ago(m.end))}</em>
+      <strong>${esc(m.char || "Матч в Shinri Trial")}</strong>${info ? `<q class="qt">${esc(info.quote)}</q>` : ""}${facts ? `<p>${esc(facts)}</p>` : ""}</div></a>`;
+    hist = prev.length ? `<div class="hist">${prev.slice(0, 4).map(x => `<a class="hi" href="${esc(x.uid ? `${SHINRI_URL}/p/${encodeURIComponent(x.uid)}` : SHINRI_URL + "/")}" target="_blank" rel="noopener">${shImg(x.charId)}<div class="t"><b>${esc(x.char || "персонаж неизвестен")}</b><small>${esc([x.round ? "раунд " + x.round : "", hm(Math.max(1, Math.round((x.end - x.start) / 60000)))].filter(Boolean).join(" · "))}</small></div><time>${esc(ago(x.end))}</time></a>`).join("")}</div>` : "";
+  }
+  const per = shPeriod === 'week' && S.week ? S.week : { chars: S.chars || [], total: S.total || {} };
+  const chars = (per.chars || []).filter(c => c.matches > 0 || c.min >= 5);
   const max = Math.max(...chars.map(c => c.matches), 1);
-  const grid = chars.length ? `<div class="sub" style="margin-top:26px">Мои персонажи<small>за ${S.days || 30} дней</small></div>
-    <div class="shc">${chars.slice(0, 9).map((c, i) => `<div class="c" title="${esc((shinriChar(c.id || c.name) || {}).quote || "")}">${shImg(c.id || (shinriChar(c.name) || {}).id)}
-      <div class="t"><b>${esc(c.name)}</b><small>${esc(nMatch(c.matches) + " · " + hm(c.min))}</small></div><em>#${i + 1}</em><i style="width:${c.matches / max * 100}%"></i></div>`).join("")}</div>` : "";
+  const tog = S.week ? `<span class="shtg"><button data-shp="week" class="${shPeriod === 'week' ? 'on' : ''}">7 дней</button><button data-shp="month" class="${shPeriod !== 'week' ? 'on' : ''}">${S.days || 30} дней</button></span>` : "";
+  const grid = (S.chars || []).length ? `<div class="sub" style="margin-top:26px">Мои персонажи<small>${per.total && per.total.matches ? nMatch(per.total.matches) + " · " + hrs(per.total.min || 0) : "нет матчей"}</small>${tog}</div>
+    ${chars.length ? `<div class="shc">${chars.slice(0, 9).map((c, i) => `<div class="c" title="${esc((shinriChar(c.id || c.name) || {}).quote || "")}">${shImg(c.id || (shinriChar(c.name) || {}).id)}
+      <div class="t"><b>${esc(c.name)}</b><small>${esc(nMatch(c.matches) + " · " + hm(c.min))}</small></div><em>#${i + 1}</em><i style="width:${c.matches / max * 100}%"></i></div>`).join("")}</div>` : `<div class="idle-msg">За 7 дней матчей не было.</div>`}` : "";
   const tot = S.total || {};
-  box.innerHTML = `<div class="sub">Shinri Trial${tot.matches ? `<small>${nMatch(tot.matches)} · ${hrs(tot.min || 0)} за ${S.days || 30} дней</small>` : ""}</div>${last}${hist}${grid}`;
+  box.innerHTML = `<div class="sub">Shinri Trial${tot.matches ? `<small>${nMatch(tot.matches)} · ${hrs(tot.min || 0)} за ${S.days || 30} дней</small>` : ""}</div>${last}${hist}${grid}${prof}`;
+  box.querySelectorAll('[data-shp]').forEach(b => b.onclick = () => { shPeriod = b.dataset.shp; store.set('shPeriod', shPeriod); renderShinri(); });
 }
 
 
