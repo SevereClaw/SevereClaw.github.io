@@ -1379,6 +1379,28 @@ addEventListener('keydown', e => { if (e.key === 'Escape'){ if ($('vidm').classL
   if (mm) mm.addEventListener('click', () => { taps++; clearTimeout(tt); tt = setTimeout(() => taps = 0, 1500); if (taps >= 5){ taps = 0; peek(); } });
 })();
 
+
+/* ===== 15 июня: при каждом заходе — «What day is it? — The 15th… of June.» =====
+   Дата — по часам посетителя. Посмотреть в любой день: открыть сайт с ?june15 */
+(() => {
+  const d = new Date(), test = /[?&]june15\b/.test(location.search);
+  if (!test && !(d.getMonth() === 5 && d.getDate() === 15)) return;
+  const box = document.createElement('div'); box.id = 'j15'; box.setAttribute('role', 'dialog');
+  box.innerHTML = `<video src="art/june15.mp4" poster="art/june15.jpg" playsinline preload="auto"></video>
+    <button class="x" type="button" aria-label="Закрыть">×</button><button class="snd" type="button" hidden>🔊 Со звуком</button>`;
+  document.body.appendChild(box);
+  const v = box.querySelector('video'), snd = box.querySelector('.snd');
+  const close = () => { box.classList.remove('on'); v.pause(); setTimeout(() => box.remove(), 500); removeEventListener('keydown', key); };
+  const key = e => { if (e.key === 'Escape') close(); };
+  addEventListener('keydown', key);
+  box.querySelector('.x').onclick = close;
+  v.addEventListener('ended', () => setTimeout(close, 700));
+  snd.onclick = () => { v.muted = false; v.currentTime = 0; v.play().catch(() => {}); snd.hidden = true; };
+  requestAnimationFrame(() => box.classList.add('on'));
+  // сначала со звуком; если браузер не разрешает звук без нажатия — без звука и кнопка «Со звуком»
+  v.play().catch(() => { v.muted = true; snd.hidden = false; v.play().catch(() => { snd.hidden = false; }); });
+})();
+
 loadGist();
 setInterval(loadGist, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) loadGist(); });

@@ -525,3 +525,10 @@ footer b{color:var(--dim);font-weight:500}
 #peek .say::after{content:"";position:absolute;right:-7px;top:50%;width:12px;height:12px;background:#0a0f1c;border:solid #2a8fb0;border-width:1px 1px 0 0;transform:translateY(-50%) rotate(45deg)}
 @keyframes peekSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#peek,#peek.on,#peek.go{transition:opacity .3s}#peek .sp{animation:none}}
+/* ===== 15 июня: «What day is it?» — на весь экран при каждом заходе ===== */
+#j15{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:#000;opacity:0;transition:opacity .5s}
+#j15.on{opacity:1}
+#j15 video{width:100%;height:100%;object-fit:contain;background:#000}
+#j15 .x{position:absolute;right:18px;top:14px;font:400 30px/1 Rubik,sans-serif;color:#fff;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.25);width:44px;height:44px;border-radius:50%;cursor:pointer}
+#j15 .snd{position:absolute;left:50%;bottom:9vh;transform:translateX(-50%);font:500 16px Rubik,sans-serif;color:#000;background:#fff;border:0;padding:12px 22px;border-radius:999px;cursor:pointer;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+#j15 .snd[hidden]{display:none}
