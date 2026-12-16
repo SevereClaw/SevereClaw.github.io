@@ -975,6 +975,9 @@ document.addEventListener('mouseout', e => { if (e.target.closest('[data-tip-htm
 
 function cover(url, cls){ return url ? `<img src="${esc(url)}" alt="" onerror="this.outerHTML='<div class=&quot;nocov ${cls||''}&quot;>♪</div>'">` : `<div class="nocov">♪</div>`; }
 const isLyric = t => typeof t === 'string' && /^\s*[♪♫🎵🎶]/.test(t);
+/* видео, открытые в плеере (клипы Medal, записи экрана и т.п.), — не музыка: в «Музыку» их не пускаем */
+const VIDEO_RE = /\.(mp4|m4v|mkv|webm|mov|avi|wmv|flv|ts|3gp)\b|^medal\s*tv|^(clip|replay|recording|запись)[\s_-]*\d/i;
+const isVideoFile = (...ts) => ts.some(t => typeof t === 'string' && VIDEO_RE.test(t.trim()));
 const PAUSE_RE = /⏸|на паузе|paused|пауза/i;
 const isPaused = a => !!a && [a.details, a.state].some(t => typeof t === 'string' && PAUSE_RE.test(t));
 const unpause = t => typeof t === 'string' ? t.replace(/^\s*(⏸\uFE0F?\s*)?(на паузе|paused|пауза)\s*[•·:|—-]?\s*/i, '').replace(/^\s*⏸\uFE0F?\s*/, '').trim() || null : t;
@@ -983,6 +986,7 @@ function renderMusic(){
   let now = P && P.discord_status !== 'offline' ? (P.activities||[]).find(a => a.type === 2) : null;
   // трек по времени давно кончился, а новых данных нет (бот не смог обновить статус) — это уже не «сейчас»
   if (now && now.timestamps && now.timestamps.end && Date.now() > now.timestamps.end + 90000) now = null;
+  if (now && isVideoFile(now.details, now.state, now.assets && now.assets.large_text)) now = null;
   if (now){                                   // строки текста песни (♪ …) не показываем
     const lt = now.assets && now.assets.large_text;
     const title = !isLyric(now.details) && now.details ? now.details : (lt && !isLyric(lt) ? lt : null);
@@ -991,7 +995,7 @@ function renderMusic(){
     if (paused) sub = unpause(sub);
     now = title ? Object.assign({}, now, { details: unpause(title) || title, state: sub, paused }) : (sub ? Object.assign({}, now, { details: sub, state: null, paused }) : null);
   }
-  const tracks = ((ACT && ACT.music && ACT.music.tracks) || []).filter(t => t && t.title && !isLyric(t.title));
+  const tracks = ((ACT && ACT.music && ACT.music.tracks) || []).filter(t => t && t.title && !isLyric(t.title) && !isVideoFile(t.title, t.artist));
   let card = '';
   if (now){
     const t = now.timestamps;
