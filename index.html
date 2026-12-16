@@ -26,7 +26,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Rubik:wght@400;500&display=swap" rel="stylesheet">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%2305070d'/%3E%3Ctext x='32' y='46' font-family='Arial' font-weight='700' font-size='38' text-anchor='middle' fill='%2366e0ff'%3ES%3C/text%3E%3C/svg%3E">
 <style>
-:root{
+/* акцент сайта плавно меняется под текущую игру */
+@property --acc{syntax:"<color>";inherits:true;initial-value:#66e0ff}
+:root{transition:--acc 1.2s ease;
   --bg:#05070d; --fg:#e8eef7; --dim:#8492a6; --faint:#4a5568;
   --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.16);
   --acc:#66e0ff; --card:rgba(255,255,255,.025);
@@ -39,7 +41,7 @@ a{color:inherit;text-decoration:none}
 
 /* фон: частички + арт игры */
 #dust{position:fixed;inset:0;z-index:-1;pointer-events:none}
-.glow{position:fixed;inset:0;z-index:-3;background:radial-gradient(900px 500px at 50% -10%,rgba(40,90,180,.22),transparent 70%)}
+.glow{position:fixed;inset:0;z-index:-3;background:radial-gradient(900px 500px at 50% -10%,color-mix(in srgb,var(--acc) 22%,transparent),transparent 70%)}
 .gamebg{position:fixed;inset:0;z-index:-2;background:center/cover no-repeat;opacity:0;transition:opacity 1.6s ease;pointer-events:none;filter:saturate(.9)}
 .gamebg.on{opacity:.38}
 .gamebg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,7,13,.2),rgba(5,7,13,.85) 55%,var(--bg))}
@@ -65,6 +67,21 @@ nav{position:sticky;top:0;z-index:5;background:rgba(5,7,13,.75);backdrop-filter:
 nav .wrap{display:flex;gap:26px;overflow-x:auto}
 nav a{font:500 13px/1 Rubik,sans-serif;color:var(--dim);padding:16px 0;white-space:nowrap;border-bottom:1px solid transparent;transition:.2s}
 nav a:hover{color:var(--fg);border-color:var(--acc)}
+nav a.on{color:var(--fg);border-color:var(--acc)}
+nav a[hidden]{display:none}
+nav .wrap{scrollbar-width:none}
+nav .wrap::-webkit-scrollbar{display:none}
+/* телефоны: длинные блоки свёрнуты, кнопка «Показать всё» */
+.clampbox{position:relative}
+.clampbox.clamped{max-height:var(--clamp,560px);overflow:hidden}
+.clampbox.clamped::after{content:"";position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(transparent,var(--bg));pointer-events:none}
+.clampbtn{display:flex;width:100%;justify-content:center;margin-top:10px}
+@media (max-width:640px){
+  nav .wrap{gap:18px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 28px),transparent)}
+  nav a{padding:14px 0}
+  section{padding-top:48px;scroll-margin-top:52px}
+}
+section{scroll-margin-top:56px}
 
 section{padding:64px 0 0}
 h2{display:flex;align-items:baseline;gap:12px;font:500 13px/1 Rubik,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);margin-bottom:22px}
@@ -124,7 +141,7 @@ a.shm:hover{border-color:var(--k)}
 .shm.s-end{--k:#8b95a7}
 @keyframes shTrial{50%{border-color:var(--k);box-shadow:0 0 22px -6px var(--k)}}
 @media (prefers-reduced-motion:reduce){.shm{animation:none!important}}
-@media (max-width:520px){.shm .por{width:96px;min-height:128px}.shm strong{font-size:20px}}
+@media (max-width:520px){.shm .por{width:96px;min-height:128px}.shm strong{font-size:20px;white-space:normal}}
 .act .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .act .chips span{font-size:11px;padding:2px 7px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
 .act .chips .hot{border-color:var(--k,var(--acc));color:var(--k,var(--acc))}
@@ -697,7 +714,7 @@ document.querySelectorAll('.rv').forEach((el,i) => { el.style.transitionDelay = 
 
 /* ================= статус ================= */
 const ST_NAME = {online:"в сети", idle:"отошёл", dnd:"не беспокоить", offline:"не в сети"};
-const KIND = {0:["Играет","#66e0ff"],1:["Стримит","#a78bfa"],2:["Слушает","#4ade80"],3:["Смотрит","#ff6b7d"],5:["Соревнуется","#ffd36b"],vpn:["VPN","#8b9dff"]};
+const KIND = {0:["Играет","var(--acc)"],1:["Стримит","#a78bfa"],2:["Слушает","#4ade80"],3:["Смотрит","#ff6b7d"],5:["Соревнуется","#ffd36b"],vpn:["VPN","#8b9dff"]};
 /* карточка VPN из Music → Discord — не игра, какой бы вид ей ни дал Discord */
 const isVpn = a => !!a && (a.vpn || /^nekoboxp3r$/i.test(String(a.name||"").trim()));
 const isGame = a => a.type === 0 && !isVpn(a);
@@ -966,7 +983,58 @@ setInterval(tickNow, 1000);
 /* фон игры */
 let bgKey = "", bgFront = "gbA";
 const loadImg = url => new Promise(ok => { if (!url) return ok(false); const i = new Image(); i.onload = () => ok(i.naturalWidth > 300); i.onerror = () => ok(false); i.src = url; });
+/* ===== тема под игру: акцентный цвет всего сайта ===== */
+const ACC_DEFAULT = "#66e0ff";
+const GAME_THEME = [                     // свои цвета для игр; остальные — по цвету арта игры
+  [/shinri/i, "#f0c040"],                // Shinri Trial / Shinri Tracker — золото
+  [/^roblox$/i, "#3ddc84"],              // Roblox — зелёный
+  [/^osu!?$/i, "#ff66aa"],
+  [/persona\s*3/i, "#4aa8ff"], [/persona\s*4/i, "#ffd23f"], [/persona\s*5/i, "#ff2a3c"],
+  [/garry'?s\s*mod/i, "#4fa3ff"],
+];
+const accCache = new Map();
+// цвет арта: средний цвет самых насыщенных пикселей, подтянутый до читаемой яркости на тёмном фоне
+function artColor(url){
+  if (!url) return Promise.resolve(null);
+  if (accCache.has(url)) return Promise.resolve(accCache.get(url));
+  return new Promise(ok => {
+    const im = new Image(); im.crossOrigin = "anonymous";
+    im.onload = () => { let c = null;
+      try {
+        const cv = document.createElement('canvas'); cv.width = cv.height = 40;
+        const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 40, 40);
+        const d = x.getImageData(0, 0, 40, 40).data, px = [];
+        for (let i = 0; i < d.length; i += 4){ const r = d[i], g = d[i+1], b = d[i+2], mx = Math.max(r,g,b), mn = Math.min(r,g,b);
+          if (mx > 40) px.push([r, g, b, (mx - mn) / mx * mx]); }
+        px.sort((a, b) => b[3] - a[3]);
+        const top = px.slice(0, Math.max(20, px.length / 6 | 0));
+        if (top.length && top[0][3] > 30){ const m = [0,1,2].map(k => top.reduce((s, p) => s + p[k], 0) / top.length); c = readable(m); }
+      } catch(e){}                          // картинка без CORS — цвет не узнать
+      accCache.set(url, c); ok(c); };
+    im.onerror = () => { accCache.set(url, null); ok(null); };
+    im.src = url;
+  });
+}
+function readable([r, g, b]){              // HSL: насыщенность ≥ .55, светлота .62–.7
+  r/=255; g/=255; b/=255; const mx = Math.max(r,g,b), mn = Math.min(r,g,b), l0 = (mx+mn)/2, dd = mx - mn;
+  let h = 0; if (dd){ h = mx === r ? ((g-b)/dd) % 6 : mx === g ? (b-r)/dd + 2 : (r-g)/dd + 4; h *= 60; if (h < 0) h += 360; }
+  const s = Math.max(.55, dd ? dd / (1 - Math.abs(2*l0 - 1)) : 0), l = Math.min(.7, Math.max(.62, l0));
+  return `hsl(${Math.round(h)} ${Math.round(s*100)}% ${Math.round(l*100)}%)`;
+}
+let accKey = null;
+async function setTheme(game){
+  const name = game ? String(game.name || "") : "";
+  const art = game && game.art ? (game.art.header || game.art.background) : null;
+  const key = name + "|" + (art || "");
+  if (key === accKey) return; accKey = key;
+  let c = null;
+  if (game){ const t = GAME_THEME.find(([re]) => re.test(name)); c = t ? t[1] : await artColor(art); }
+  if (accKey !== key) return;
+  document.documentElement.style.setProperty('--acc', c || ACC_DEFAULT);
+}
+
 async function setGameBg(game){
+  setTheme(game);
   const art = game && game.art;
   const key = art ? String(art.appid || art.background || "") : "";
   $('playing').classList.toggle('on', !!game);
@@ -1517,6 +1585,50 @@ async function loadGist(){
     if (aTxt){ ACT = JSON.parse(aTxt); renderMusic(); renderGames(); renderShinri(); renderYouTube(); renderTelegram(); renderSteam(); renderCommits(); }
   } catch(e){ console.warn('loadGist', e); }
 }
+
+/* ===== навигация: подсветка текущего раздела, скрытые разделы не показываем ===== */
+(() => {
+  const links = [...document.querySelectorAll('nav a[href^="#"]')];
+  const secs = links.map(a => document.getElementById(a.getAttribute('href').slice(1)));
+  const sync = () => links.forEach((a, i) => { a.hidden = !secs[i] || secs[i].style.display === 'none'; });
+  sync(); new MutationObserver(sync).observe(document.querySelector('main'), { attributes: true, subtree: true, attributeFilter: ['style'] });
+  let cur = null;
+  const io2 = new IntersectionObserver(es => {
+    const vis = secs.filter(s => s && s.getBoundingClientRect().top < innerHeight * .4 && s.getBoundingClientRect().bottom > 80);
+    const s = vis[vis.length - 1] || null; if (!s || s === cur) return; cur = s;
+    links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + s.id));
+    const a = links.find(a => a.classList.contains('on')), w = a && a.parentElement;
+    if (a && w && w.scrollWidth > w.clientWidth) w.scrollTo({ left: a.offsetLeft - w.clientWidth / 2 + a.offsetWidth / 2, behavior: 'smooth' });
+  }, { threshold: [0, .25, .5, .75, 1], rootMargin: '-60px 0px 0px 0px' });
+  secs.forEach(s => s && io2.observe(s));
+  addEventListener('scroll', () => { if (scrollY < 40 && cur){ cur = null; links.forEach(a => a.classList.remove('on')); } }, { passive: true });
+})();
+
+/* ===== телефоны: длинные блоки свёрнуты, «Показать всё» ===== */
+(() => {
+  const BOXES = [['grid', 620, 'проекты'], ['gl', 360, 'гостей'], ['cm', 480, 'изменения'], ['tgl', 520, 'посты'], ['fr', 300, 'друзей']];
+  const mq = matchMedia('(max-width:640px)'), opened = new Set();
+  function apply(){
+    BOXES.forEach(([id, max, what]) => {
+      const el = $(id); if (!el) return;
+      el.classList.add('clampbox'); el.style.setProperty('--clamp', max + 'px');
+      let btn = el.nextElementSibling && el.nextElementSibling.classList.contains('clampbtn') ? el.nextElementSibling : null;
+      const need = mq.matches && !opened.has(id) && el.scrollHeight > max + 140;
+      el.classList.toggle('clamped', need);
+      if (need && !btn){
+        btn = document.createElement('button'); btn.className = 'btn clampbtn'; btn.type = 'button';
+        btn.textContent = 'Показать все ' + what + ' ↓';
+        btn.onclick = () => { opened.add(id); el.classList.remove('clamped'); btn.remove(); };
+        el.after(btn);
+      } else if (!need && btn) btn.remove();
+    });
+  }
+  let t = null; const later = () => { clearTimeout(t); t = setTimeout(apply, 120); };
+  BOXES.forEach(([id]) => { const el = $(id); if (el) new MutationObserver(later).observe(el, { childList: true, subtree: true }); });
+  mq.addEventListener ? mq.addEventListener('change', later) : mq.addListener(later);
+  addEventListener('load', later); later();
+})();
+
 loadGist();
 setInterval(loadGist, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) loadGist(); });
