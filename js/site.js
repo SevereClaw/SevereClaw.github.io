@@ -296,6 +296,18 @@ function shinriChar(key){
   }
   return c ? { id: c[0], name: c[1], en: c[2], quote: c[3], trial: c[4] || c[3], exec: c[5] || c[3] } : null;
 }
+// Лобби: «Лобби #4» / «Хаб 4» → «Лобби #4»; адрес и онлайн — из списка, который приносит бот (shinri.servers)
+function shHubKey(name){
+  const t = String(name || "").replace(/[«»"]/g, "").trim();
+  const m = t.match(/(?:#|№)\s*(\d+)/) || t.match(/(?:лобби|lobby|хаб|hub)\s*(\d+)/i) || t.match(/^(\d+)$/);
+  return m ? "Лобби #" + +m[1] : t;
+}
+function shHubSrv(name){
+  const list = (ACT && ACT.shinri && ACT.shinri.servers && ACT.shinri.servers.list) || [];
+  const k = shHubKey(name);
+  return list.find(x => x.name === k) || null;
+}
+const shJoin = srv => srv && /^[\d.]+:\d+$/.test(srv.addr) ? "steam://connect/" + srv.addr : "";
 function shinriParse(a){
   const o = { phase: null, stage: null, round: null, server: null, char: null, uid: null, lvl: null, party: null, queue: null,
               chapter: null, chapterName: null, hub: null, status: null, players: null, extra: [] };
@@ -352,7 +364,9 @@ const SH_STAGE_CLS = { "подготовка к суду":"prep", "подгот�
 function shinriHTML(a){
   const s = a.shinri, cls = s.phase === "match" ? (SH_STAGE_CLS[String(s.stage || "").toLowerCase()] || "inv") : "end";
   const live = a.live || {};
-  const tag = a.url ? `a href="${esc(a.url)}" target="_blank" rel="noopener" title="${esc(a.linkTitle || "")}"` : "div";
+  // в лобби вся карточка — «Зайти ко мне»: Steam откроет игру и подключит к этому лобби
+  const tag = a.join ? `a href="${esc(a.join)}" title="Зайти ко мне в лобби (откроется Steam)"`
+    : a.url ? `a href="${esc(a.url)}" target="_blank" rel="noopener" title="${esc(a.linkTitle || "")}"` : "div";
   const por = `<div class="por">${a.img ? `<img class="p" src="${esc(a.img)}" alt=""${a.fb ? ` data-fb="${esc(a.fb)}"` : ""} onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute('data-fb')}else this.remove()">` : ""}${a.badge ? `<img class="bd" src="${esc(a.badge)}" alt="" onerror="this.remove()">` : ""}</div>`;
   const stageSince = live.stage_since || null, matchSince = live.match_since || (a.ts && a.ts.start) || null;
   let stg = "";
@@ -363,13 +377,14 @@ function shinriHTML(a){
       + (matchSince ? `<small class="tm2" data-since="${matchSince}" data-pre="матч идёт "></small>` : "") + `</div>`;
   } else if (matchSince) stg = `<div class="stg"><small class="tm2" data-since="${matchSince}" data-pre="уже "></small></div>`;
   const chips = a.chips.filter(([c, t]) => !(s.phase === "match" && (t === s.stage || /^раунд /.test(t))));
-  return `<${tag} class="shm s-${cls} rv in">${por}<div class="t"><em>Shinri Trial · ${esc(a.label)}${a.url ? " ↗" : ""}</em>
+  return `<${tag} class="shm s-${cls} rv in">${por}<div class="t"><em>Shinri Trial · ${esc(a.label)}${a.url && !a.join ? " ↗" : ""}</em>
     <strong>${esc(a.title)}</strong>${a.quote ? `<q class="qt">${esc(a.quote)}</q>` : ""}${stg}
-    ${chips.length ? `<div class="chips">${chips.map(([c,t]) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}</div></${a.url ? "a" : "div"}>`;
+    ${chips.length ? `<div class="chips">${chips.map(([c,t]) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
+    ${a.join ? `<span class="shjoin">▶ Зайти ко мне</span>` : ""}</div></${a.url || a.join ? "a" : "div"}>`;
 }
 function shinriCard(a){
   const s = shinriParse(a), im = shinriImg(a);
-  const label = { match: "В матче", queue: "Ищет игру", hub: "В хабе", menu: "В игре" }[s.phase];
+  const label = { match: "В матче", queue: "Ищет игру", hub: "В лобби", menu: "В игре" }[s.phase];
   let title, chips = [], quote = "";
   if (s.phase === "match"){
     title = s.char ? "Играет за " + s.char : (s.status || "Идёт матч");
@@ -382,14 +397,17 @@ function shinriCard(a){
   } else if (s.phase === "queue"){
     title = s.queue && s.queue !== "…" ? "В очереди " + s.queue : (s.status || "Ищет игру");
   } else if (s.phase === "hub"){
-    title = s.hub || s.status || "В хабе";
+    title = s.hub ? shHubKey(s.hub) : (s.status || "В лобби");
+    var srv = s.hub ? shHubSrv(s.hub) : null;
+    if (srv && srv.max) chips.push(["", srv.players + " из " + srv.max + " в лобби"]);
   } else title = s.status || a.details || "В главном меню";
   if (s.phase !== "match" && s.status && s.status !== title) chips.push(["hot", s.status]);
   if (s.lvl) chips.push(["", "ур. " + s.lvl]);
   if (s.party && +s.party > 1) chips.push(["", "пати из " + s.party]);
   s.extra.forEach(t => chips.push(["", t]));
   const url = s.uid ? `${SHINRI_URL}/p/${encodeURIComponent(s.uid)}` : `${SHINRI_URL}/`;
-  return { kind: 0, app: "Shinri Trial · " + label, label, live: a.shinri || null, title, chips, quote, img: im.big, badge: im.badge, fb: (ownArt("Shinri Trial") || {}).header, ts: a.timestamps, url,
+  const join = s.phase === "hub" && srv ? shJoin(srv) : "";
+  return { kind: 0, app: "Shinri Trial · " + label, label, live: a.shinri || null, title, chips, quote, img: im.big, badge: im.badge, fb: (ownArt("Shinri Trial") || {}).header, ts: a.timestamps, url, join,
            linkTitle: s.uid ? "Профиль на Shinri Reviews" : "Shinri Reviews", shinri: s };
 }
 
@@ -631,7 +649,7 @@ function friendLine(d){
   const sh = (d.activities||[]).find(x => x.type !== 4 && isShinri(x));
   if (sh){ const s = shinriParse(sh);
     return [KIND[0], "Shinri Trial" + (s.phase === "match" ? (s.char ? " · за " + s.char : " · в матче") + (s.stage ? " · " + s.stage : "")
-                                       : s.phase === "queue" ? " · ищет игру" : s.phase === "hub" ? " · в хабе" : "")]; }
+                                       : s.phase === "queue" ? " · ищет игру" : s.phase === "hub" ? " · в лобби" : "")]; }
   const a = (d.activities||[]).find(x => x.type !== 4 && !isVpn(x)) || (d.activities||[]).find(x => x.type !== 4);
   if (a) return [KIND[isVpn(a) ? "vpn" : a.type] || ["Занят","#66e0ff"], a.name + (a.details ? " · " + a.details : "")];
   const c = (d.activities||[]).find(x => x.type === 4);
@@ -924,6 +942,16 @@ function renderShinri(){
   const grid = (S.chars || []).length ? `<div class="sub" style="margin-top:26px">Мои персонажи<small>${per.total && per.total.matches ? nMatch(per.total.matches) + " · " + hrs(per.total.min || 0) : "нет матчей"}</small>${tog}</div>
     ${chars.length ? `<div class="shc">${chars.slice(0, 9).map((c, i) => `<div class="c" title="${esc((shinriChar(c.id || c.name) || {}).quote || "")}">${shImg(c.id || (shinriChar(c.name) || {}).id)}
       <div class="t"><b>${esc(c.name)}</b><small>${esc(nMatch(c.matches) + " · " + hm(c.min))}</small></div><em>#${i + 1}</em><i style="width:${c.matches / max * 100}%"></i></div>`).join("")}</div>` : `<div class="idle-msg">За 7 дней матчей не было.</div>`}` : "";
+  // лобби: где сижу чаще всего и где сейчас; «Зайти» — через Steam
+  const now = S.hubNow && S.hubNow.name;
+  const hubs = (S.hubs || []).slice();
+  if (now && !hubs.some(h => h.name === now)) hubs.unshift({ name: now, min: 0, visits: 1 });
+  const hmax = Math.max(...hubs.map(h => h.min), 1);
+  const lobbies = hubs.length ? `<div class="sub" style="margin-top:26px">Мои лобби<small>${now ? "сейчас в " + esc(now) : "куда захожу чаще всего"}</small></div>
+    <div class="shc shl">${hubs.slice(0, 6).map(h => { const srv = shHubSrv(h.name), j = shJoin(srv), on = h.name === now;
+      const sub = [h.min ? hm(h.min) : "", h.visits ? h.visits + " " + (h.visits%10===1 && h.visits%100!==11 ? "заход" : [2,3,4].includes(h.visits%10) && ![12,13,14].includes(h.visits%100) ? "захода" : "заходов") : "", srv && srv.max ? srv.players + "/" + srv.max + " онлайн" : ""].filter(Boolean).join(" · ");
+      return `<${j ? `a href="${esc(j)}" title="Зайти в ${esc(h.name)} (откроется Steam)"` : "div"} class="c${on ? " now" : ""}"><span class="lb">#${esc(h.name.replace(/\D/g, "") || "?")}</span>
+        <div class="t"><b>${esc(h.name)}</b><small>${esc(sub)}</small></div>${on ? `<em class="me">я тут${j ? " · ▶ зайти" : ""}</em>` : j ? `<em>▶ зайти</em>` : ""}<i style="width:${h.min / hmax * 100}%"></i></${j ? "a" : "div"}>`; }).join("")}</div>` : "";
   // персонаж недели — крупно, с портретом во весь блок
   const wk = S.week && (S.week.chars || []).find(c => c.matches > 0 && isCh(c));
   let hero = "";
@@ -944,7 +972,7 @@ function renderShinri(){
       <span class="ic">${a.icon}</span><div class="t"><b>${esc(a.title)}</b><small>${esc(a.desc)}</small>
       ${a.done ? "" : `<i class="pg"><u style="width:${Math.round(a.progress[0] / a.progress[1] * 100)}%"></u></i>`}</div></div>`).join("")}</div>` : "";
   const tot = S.total || {};
-  box.innerHTML = `<div class="sub">Shinri Trial${tot.matches ? `<small>${nMatch(tot.matches)} · ${hrs(tot.min || 0)} за ${S.days || 30} дней</small>` : ""}</div>${last}${hist}${hero}${grid}${badges}${prof}`;
+  box.innerHTML = `<div class="sub">Shinri Trial${tot.matches ? `<small>${nMatch(tot.matches)} · ${hrs(tot.min || 0)} за ${S.days || 30} дней</small>` : ""}</div>${last}${hist}${hero}${grid}${lobbies}${badges}${prof}`;
   box.querySelectorAll('[data-shp]').forEach(b => b.onclick = () => { shPeriod = b.dataset.shp; store.set('shPeriod', shPeriod); renderShinri(); });
 }
 
@@ -1186,7 +1214,7 @@ async function loadGist(){
     FRIENDS.forEach((f,i) => renderFriend(f, i, users[f.id] ? (alive ? users[f.id] : off(users[f.id])) : null));
     if (vTxt) renderGuests(JSON.parse(vTxt));
     if (rTxt){ try { const rj = JSON.parse(rTxt); REVIEWS = (rj.reviews || []).filter(r => r && r.repo && r.stars >= 1 && r.stars <= 5); ASKS = rj.asks || []; } catch(e){} renderRatings(); renderQA(); }
-    if (aTxt){ ACT = JSON.parse(aTxt); renderMusic(); renderGames(); renderShinri(); renderMoments(); renderYouTube(); renderTelegram(); renderSteam(); renderCommits(); }
+    if (aTxt){ const first = !ACT; ACT = JSON.parse(aTxt); if (first && P) renderNow(); renderMusic(); renderGames(); renderShinri(); renderMoments(); renderYouTube(); renderTelegram(); renderSteam(); renderCommits(); }
     if (STALE_P) renderLastSeen();
   } catch(e){ console.warn('loadGist', e); }
 }

@@ -272,6 +272,18 @@ a.hi:hover{background:#0b1020}
 .shc .c small{display:block;font-size:12px;color:var(--dim)}
 .shc .c i{position:absolute;left:0;bottom:0;height:2px;background:#ff6b7d;opacity:.8}
 .shc .c em{position:absolute;right:10px;top:8px;font:500 12px Oswald,sans-serif;color:var(--faint);font-style:normal}
+/* лобби Shinri: номер вместо портрета, «я тут» — подсвечено, вся плашка — «Зайти» через Steam */
+.shl .c .lb{width:44px;height:44px;flex:none;display:grid;place-items:center;font:600 16px Oswald,sans-serif;color:#f0c040;background:#111827;border:1px solid color-mix(in srgb,#f0c040 35%,var(--line))}
+.shl a.c{color:inherit;text-decoration:none;transition:background .15s}
+.shl a.c:hover{background:color-mix(in srgb,#f0c040 10%,var(--bg))}
+.shl a.c:hover em{color:#f0c040}
+.shl .c i{background:#f0c040}
+.shl .c.now{box-shadow:0 0 0 1px #f0c040}
+.shl{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.shl .c .t{padding-right:64px}
+.shl .c em.me{color:#4ade80}
+.shm .shjoin{align-self:flex-start;margin-top:10px;font:600 13px Oswald,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#0b0f14;background:#f0c040;padding:5px 12px}
+a.shm:hover .shjoin{filter:brightness(1.1)}
 .shtg{display:inline-flex;gap:1px;margin-left:auto;letter-spacing:0;text-transform:none}
 .shtg button{font:inherit;font-size:12px;padding:3px 9px;border:1px solid var(--line);background:none;color:var(--faint);cursor:pointer}
 .shtg button.on{color:var(--fg,#e6edf3);border-color:var(--acc)}
