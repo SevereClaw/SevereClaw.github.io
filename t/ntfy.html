@@ -1,13 +1,14 @@
-<!doctype html><meta charset="utf-8"><title>ntfy test</title><pre id="o">…</pre>
+<!doctype html><meta charset="utf-8"><title>relay test</title><pre id="o">…</pre>
 <script>
 const o = document.getElementById('o'), log = s => o.textContent += "\n" + s;
-const T = "https://ntfy.sh/sc-site-u1bacv0rngvi2x";
 (async () => {
-  const msg = n => encodeURIComponent(JSON.stringify({ t: "diag", n }));
-  try { const r = await fetch(T + "/publish?message=" + msg(3), { mode: "no-cors", referrerPolicy: "no-referrer" }); log("get no-cors: " + r.type); } catch (e) { log("get no-cors ERROR " + e); }
-  try { const r = await fetch(T + "/publish?message=" + msg(4), { referrerPolicy: "no-referrer" }); log("get cors: " + r.status + " " + (await r.text()).slice(0, 200)); } catch (e) { log("get cors ERROR " + e); }
-  await new Promise(ok => { const i = new Image(); i.referrerPolicy = "no-referrer"; i.onload = i.onerror = () => { log("img: sent"); ok(); }; i.src = T + "/publish?message=" + msg(5); });
-  log("beacon: " + navigator.sendBeacon(T, JSON.stringify({ t: "diag", n: 6 })));
+  try { const r = await fetch("https://discord.com/api/webhooks/1/invalid", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content: "x" }) });
+        log("discord: " + r.status + " " + (await r.text()).slice(0, 120)); } catch (e) { log("discord ERROR " + e); }
+  for (const u of ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt", "wss://test.mosquitto.org:8081"]) {
+    await new Promise(ok => { let done = false; const w = new WebSocket(u, ["mqtt"]); const t = setTimeout(() => { if (!done){ done = true; log(u + ": timeout"); try{w.close()}catch(e){} ok(); } }, 8000);
+      w.onopen = () => { if (!done){ done = true; clearTimeout(t); log(u + ": open"); w.close(); ok(); } };
+      w.onerror = () => { if (!done){ done = true; clearTimeout(t); log(u + ": error"); ok(); } }; });
+  }
   log("done");
 })();
 </script>
