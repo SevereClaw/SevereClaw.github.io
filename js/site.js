@@ -952,6 +952,14 @@ function renderShinri(){
       const sub = [h.min ? hm(h.min) : "", h.visits ? h.visits + " " + (h.visits%10===1 && h.visits%100!==11 ? "заход" : [2,3,4].includes(h.visits%10) && ![12,13,14].includes(h.visits%100) ? "захода" : "заходов") : "", srv && srv.max ? srv.players + "/" + srv.max + " онлайн" : ""].filter(Boolean).join(" · ");
       return `<${j ? `a href="${esc(j)}" title="Зайти в ${esc(h.name)} (откроется Steam)"` : "div"} class="c${on ? " now" : ""}"><span class="lb">#${esc(h.name.replace(/\D/g, "") || "?")}</span>
         <div class="t"><b>${esc(h.name)}</b><small>${esc(sub)}</small></div>${on ? `<em class="me">я тут${j ? " · ▶ зайти" : ""}</em>` : j ? `<em>▶ зайти</em>` : ""}<i style="width:${h.min / hmax * 100}%"></i></${j ? "a" : "div"}>`; }).join("")}</div>` : "";
+  // «Домашние»: кого я убивал в матчах (бот считает по хроникам Shinri Reviews)
+  const K = S.kills, kl = (K && K.list) || [];
+  const nKill = n => n + " " + (n%10===1 && n%100!==11 ? "раз" : [2,3,4].includes(n%10) && ![12,13,14].includes(n%100) ? "раза" : "раз");
+  const homies = kl.length ? `<div class="sub" style="margin-top:26px">Домашние<small>кого я убивал в матчах · ${K.total} ${K.total%10===1 && K.total%100!==11 ? "убийство" : [2,3,4].includes(K.total%10) && ![12,13,14].includes(K.total%100) ? "убийства" : "убийств"} за ${nMatch(K.matches)}</small></div>
+    <div class="shc shk">${kl.slice(0, 12).map((v, i) => { const url = v.id ? `${SHINRI_URL}/p/${encodeURIComponent(v.id)}` : "";
+      const sub = [v.char ? "был " + v.char : "", v.weapon ? String(v.weapon).toLowerCase() : "", v.last ? ago(v.last) : ""].filter(Boolean).join(" · ");
+      return `<${url ? `a href="${esc(url)}" target="_blank" rel="noopener" title="Профиль ${esc(v.nick)} на Shinri Reviews${v.as ? " · я был " + esc(v.as) : ""}"` : "div"} class="c">${shImg(v.charId || (shinriChar(v.char) || {}).id)}
+        <div class="t"><b>${esc(v.nick)}</b><small>${esc(sub)}</small></div><em>${i < 3 ? ["🥇","🥈","🥉"][i] + " " : ""}×${esc(v.n)}</em><i style="width:${v.n / kl[0].n * 100}%"></i></${url ? "a" : "div"}>`; }).join("")}</div>` : "";
   // персонаж недели — крупно, с портретом во весь блок
   const wk = S.week && (S.week.chars || []).find(c => c.matches > 0 && isCh(c));
   let hero = "";
@@ -972,7 +980,7 @@ function renderShinri(){
       <span class="ic">${a.icon}</span><div class="t"><b>${esc(a.title)}</b><small>${esc(a.desc)}</small>
       ${a.done ? "" : `<i class="pg"><u style="width:${Math.round(a.progress[0] / a.progress[1] * 100)}%"></u></i>`}</div></div>`).join("")}</div>` : "";
   const tot = S.total || {};
-  box.innerHTML = `<div class="sub">Shinri Trial${tot.matches ? `<small>${nMatch(tot.matches)} · ${hrs(tot.min || 0)} за ${S.days || 30} дней</small>` : ""}</div>${last}${hist}${hero}${grid}${lobbies}${badges}${prof}`;
+  box.innerHTML = `<div class="sub">Shinri Trial${tot.matches ? `<small>${nMatch(tot.matches)} · ${hrs(tot.min || 0)} за ${S.days || 30} дней</small>` : ""}</div>${last}${hist}${hero}${grid}${homies}${lobbies}${badges}${prof}`;
   box.querySelectorAll('[data-shp]').forEach(b => b.onclick = () => { shPeriod = b.dataset.shp; store.set('shPeriod', shPeriod); renderShinri(); });
 }
 
