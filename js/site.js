@@ -414,7 +414,7 @@ function lastSeenItems(){
   const m = ACT && ACT.shinri && ACT.shinri.matches && ACT.shinri.matches[0];
   if (m) out.push({ t: m.end, k: "Играл", app: "Shinri Trial", title: "Shinri Trial" + (m.char ? " — за " + m.char : ""),
     sub: [m.round ? "дошёл до " + m.round + " раунда" : "", hm(Math.max(1, Math.round((m.end - m.start) / 60000)))].filter(Boolean).join(" · "),
-    img: shAvatar(m.charId), fb: (ownArt("Shinri Trial") || {}).icon });
+    img: shAvatar(m.charId || (shinriChar(m.char) || {}).id), fb: (ownArt("Shinri Trial") || {}).icon });
   const tr = ((ACT && ACT.music && ACT.music.tracks) || []).find(x => x && x.title && !isLyric(x.title) && !isVideoFile(x.title, x.artist));
   if (tr) out.push({ t: tr.time, k: "Слушал", app: tr.app || "музыка", title: tr.title, sub: tr.artist || "", img: tr.cover || "" });
   // самое свежее — первым; одинаковые (статус и запись о том же матче) не повторяем
@@ -876,7 +876,9 @@ function renderGames(){
 }
 
 /* Shinri Trial: последний матч и мои персонажи (бот считает матчи по статусу Shinri Tracker) */
-const shAvatar = id => id ? `${SHINRI_URL}/rpc/avatar/${encodeURIComponent(id)}.png` : "";
+// портреты персонажей лежат в art/chars/<id>.jpg (старый адрес shinrireviews.com/rpc/avatar больше не работает);
+// нет файла — подставляется общая картинка Shinri. Новый портрет: просто положи art/chars/<id>.jpg
+const shAvatar = id => id ? `art/chars/${encodeURIComponent(id)}.jpg` : "";
 const shFb = () => (ownArt("Shinri Trial") || {}).header || "";
 const shImg = (id, cls="") => `<img${cls} src="${esc(shAvatar(id) || shFb())}" alt="" data-fb="${esc(shFb())}" onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute('data-fb')}else this.remove()">`;
 const nMatch = n => n + " " + (n%10===1 && n%100!==11 ? "матч" : [2,3,4].includes(n%10) && ![12,13,14].includes(n%100) ? "матча" : "матчей");
