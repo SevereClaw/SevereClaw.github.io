@@ -591,8 +591,40 @@ async function setTheme(game){
   let c = null;
   if (game){ const t = GAME_THEME.find(([re]) => re.test(name)); c = t ? t[1] : await artColor(art); }
   if (accKey !== key) return;
-  document.documentElement.style.setProperty('--acc', c || ACC_DEFAULT);
+  themeLock = c || null;
+  if (c) paint(c, hueShift(c, 42), 1.8); else { paint(...PALETTES[palIdx], 2.4); }
 }
+
+/* ===== живая палитра: два цвета темы (--acc и --acc2) плавно перетекают друг в друга.
+   Пока я ни во что не играю — сайт сам медленно переходит между палитрами в духе Persona;
+   запустил игру — всё мягко уходит в её цвета. */
+const PALETTES = [
+  ["#66e0ff", "#7b8cff"],   // Persona 3 — лунный голубой
+  ["#a78bfa", "#ff6bcb"],   // сумеречный фиолетовый
+  ["#ff4a5f", "#ffa94d"],   // Persona 5 — красный с янтарём
+  ["#ffd23f", "#6cf0b0"],   // Persona 4 — жёлтый с мятой
+  ["#ff4ddb", "#4de1ff"],   // киберпанк — неон
+];
+let themeLock = null, palIdx = 0;
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function toRgb(c){ const x = toRgb.cx || (toRgb.cx = document.createElement('canvas').getContext('2d')); x.fillStyle = '#000'; x.fillStyle = c;
+  const v = x.fillStyle; if (v[0] === '#') return [1,3,5].map(i => parseInt(v.slice(i, i+2), 16)); return (v.match(/[\d.]+/g) || [0,0,0]).slice(0,3).map(Number); }
+function hueShift(c, deg){
+  let [r, g, b] = toRgb(c).map(v => v/255); const mx = Math.max(r,g,b), mn = Math.min(r,g,b), l = (mx+mn)/2, d = mx - mn;
+  let h = 0, s = d ? d / (1 - Math.abs(2*l - 1)) : 0;
+  if (d){ h = mx === r ? ((g-b)/d) % 6 : mx === g ? (b-r)/d + 2 : (r-g)/d + 4; h *= 60; }
+  return `hsl(${Math.round((h + deg + 360) % 360)} ${Math.round(Math.max(.6, s)*100)}% ${Math.round(Math.min(.72, Math.max(.6, l))*100)}%)`;
+}
+function paint(a, b, sec){
+  const r = document.documentElement.style;
+  r.setProperty('--tdur', (REDUCED ? 0 : sec) + 's');
+  r.setProperty('--acc', a); r.setProperty('--acc2', b);
+}
+setInterval(() => {
+  if (themeLock || REDUCED || document.hidden) return;
+  palIdx = (palIdx + 1) % PALETTES.length;
+  paint(...PALETTES[palIdx], 7);
+}, 11000);
 
 /* ===== фон-видео (без звука), пока я слушаю музыку или смотрю что-то, но не играю ===== */
 const BG_CLIPS = ["art/bg/bg1", "art/bg/bg2", "art/bg/bg3", "art/bg/bg4"];
@@ -1590,6 +1622,20 @@ loadGist();
 setInterval(loadGist, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) loadGist(); });
 
+/* ================= подсветка карточек за курсором и полоска прокрутки ================= */
+(function shine(){
+  const SEL = '.pj,.row,.act,.track,.sg,.sach a,.hi,.shp,.ci,.btn,.shc .c,.sg,.run a';
+  addEventListener('pointermove', e => {
+    const el = e.target.closest && e.target.closest(SEL); if (!el) return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--mx', (e.clientX - r.left) + 'px'); el.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  }, { passive: true });
+  const bar = document.createElement('div'); bar.id = 'prog'; document.body.appendChild(bar);
+  let q = false;
+  const upd = () => { q = false; const h = document.documentElement.scrollHeight - innerHeight; bar.style.transform = `scaleX(${h > 0 ? Math.min(1, scrollY / h) : 0})`; };
+  addEventListener('scroll', () => { if (!q){ q = true; requestAnimationFrame(upd); } }, { passive: true }); upd();
+})();
+
 /* ================= частички ================= */
 (function dust(){
   const c = $('dust'), x = c.getContext('2d');
@@ -1610,7 +1656,11 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
   }
   addEventListener('resize', size); size();
   addEventListener('pointermove', e => { mx = e.clientX/W - .5; my = e.clientY/H - .5; });
+  let fr = 0, c1 = [102,224,255], c2 = [123,140,255];
+  const rgbOf = v => (String(v).match(/[\d.]+/g) || []).slice(0, 3).map(Number);
   (function frame(){
+    if (fr++ % 6 === 0){ const cs = getComputedStyle(document.documentElement); const a = rgbOf(cs.getPropertyValue('--acc')), b = rgbOf(cs.getPropertyValue('--acc2'));
+      if (a.length === 3) c1 = a; if (b.length === 3) c2 = b; }
     x.clearRect(0,0,W,H);
     for (const p of ps){
       p.y += p.vy; p.x += p.vx; p.tw += p.ts;
@@ -1618,8 +1668,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
       const px = p.x - mx*30*p.z, py = p.y - my*30*p.z;
       const al = p.a * (.55 + .45*Math.sin(p.tw));
       x.beginPath(); x.arc(px, py, p.r*p.z*1.6, 0, 6.283);
-      x.fillStyle = `rgba(150,225,255,${al})`;
-      x.shadowColor = 'rgba(102,224,255,.9)'; x.shadowBlur = p.r > 1.4 ? 8 : 0;
+      const cc = p.z > .6 ? c2 : c1, lt = cc.map(v => Math.round(v + (255 - v) * .35));
+      x.fillStyle = `rgba(${lt[0]},${lt[1]},${lt[2]},${al})`;
+      x.shadowColor = `rgba(${cc[0]},${cc[1]},${cc[2]},.9)`; x.shadowBlur = p.r > 1.4 ? 8 : 0;
       x.fill();
     }
     requestAnimationFrame(frame);

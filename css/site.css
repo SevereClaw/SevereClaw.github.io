@@ -5,7 +5,8 @@
 @font-face{font-family:Rubik;font-style:normal;font-weight:500;font-display:swap;src:url(../fonts/rubik-500.woff) format("woff")}
 /* акцент сайта плавно меняется под текущую игру */
 @property --acc{syntax:"<color>";inherits:true;initial-value:#66e0ff}
-:root{transition:--acc 1.2s ease;
+@property --acc2{syntax:"<color>";inherits:true;initial-value:#7b8cff}
+:root{transition:--acc var(--tdur,1.6s) ease-in-out,--acc2 var(--tdur,1.6s) ease-in-out;--acc2:#7b8cff;
   --bg:#05070d; --fg:#e8eef7; --dim:#8492a6; --faint:#4a5568;
   --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.16);
   --acc:#66e0ff; --card:rgba(255,255,255,.025);
@@ -204,7 +205,7 @@ a.shm:hover{border-color:var(--k)}
 .pj:hover{background:#0b1020}
 .pj h3{font:500 20px/1.2 Oswald,sans-serif;letter-spacing:.02em;display:flex;align-items:center;gap:10px}
 .pj h3::before{content:"";width:6px;height:6px;background:var(--d,var(--acc))}
-.pj.p5{--d:#ff4a5f}.pj.cyber{--d:#ff4ddb}.pj.p4{--d:#ffd400}
+.pj.p3{--d:#4aa8ff}.pj.p5{--d:#ff4a5f}.pj.cyber{--d:#ff4ddb}.pj.p4{--d:#ffd400}
 .pj p{flex:1;margin:8px 0 12px;font-size:14px;color:var(--dim)}
 .pj .tags{font-size:12px;color:var(--faint);margin-bottom:12px}
 .pj .upd{font-size:12px;color:var(--faint);margin:-6px 0 12px;min-height:16px;display:flex;align-items:center;gap:7px}
@@ -358,7 +359,7 @@ a.shp:hover{border-color:var(--acc)}
 .ask .opts button .ic{display:grid;place-items:center;width:26px;height:26px;flex:none}
 .ask .opts button .ic svg{width:22px;height:22px;fill:none;stroke:var(--acc);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .ask .opts button[data-who=friend] .ic svg{fill:rgba(255,107,203,.18);stroke:#ff6bcb}
-.ask .opts button:hover,.ask .opts button:focus-visible{border-color:var(--acc);background:rgba(102,224,255,.06);transform:translateX(4px);outline:none}
+.ask .opts button:hover,.ask .opts button:focus-visible{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 7%,transparent);transform:translateX(4px);outline:none}
 .ask .skip{display:block;margin:14px auto 0;font:400 13px Rubik,sans-serif;color:var(--faint);background:none;border:0;cursor:pointer}
 .ask .skip:hover{color:var(--dim)}
 
@@ -488,9 +489,9 @@ a.shp:hover{border-color:var(--acc)}
 footer{margin-top:80px;padding:28px 0 48px;border-top:1px solid var(--line);font-size:12px;color:var(--faint);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
 footer b{color:var(--dim);font-weight:500}
 
-.rv{opacity:0;transform:translateY(12px);transition:opacity .7s,transform .7s}
-.rv.in{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
+.rv{opacity:0;transform:translateY(18px);filter:blur(6px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1),filter .9s}
+.rv.in{opacity:1;transform:none;filter:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none;filter:none}}
 @media (max-width:520px){header{padding-top:64px}.proj{grid-template-columns:1fr}}
 /* ===== «Спросить анонимно» и вопросы-ответы ===== */
 .whorow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
@@ -549,7 +550,7 @@ footer b{color:var(--dim);font-weight:500}
 #peek{position:fixed;right:-10px;bottom:-10px;z-index:60;width:190px;height:190px;pointer-events:none;transform:translate(120%,60%) rotate(25deg);transition:transform .55s cubic-bezier(.3,1.5,.5,1)}
 #peek.on{transform:translate(18%,22%) rotate(-12deg)}
 #peek.go{transition:transform .35s cubic-bezier(.6,0,.9,.4);transform:translate(130%,70%) rotate(30deg)}
-#peek svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 22px rgba(102,224,255,.35))}
+#peek svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 22px color-mix(in srgb,var(--acc) 35%,transparent))}
 #peek .sp{transform-box:fill-box;transform-origin:center;animation:peekSpin 1.6s linear infinite}
 #peek .sp2{animation-duration:1.2s;animation-direction:reverse}
 #peek .say{position:absolute;right:150px;top:10px;white-space:nowrap;font:500 18px/1.2 Oswald,sans-serif;letter-spacing:.04em;color:#e9f6fb;background:#0a0f1c;border:1px solid #2a8fb0;padding:8px 12px;opacity:0;transform:translateY(8px) rotate(12deg);transition:.3s .35s}
@@ -619,3 +620,84 @@ footer b{color:var(--dim);font-weight:500}
 .sach b{display:block;font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sach small{display:block;font-size:12px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sach time{font-size:12px;color:var(--faint);white-space:nowrap}
+
+
+/* ================= красота: живая палитра, аврора, градиенты, свечение ================= */
+/* аврора: три мягких пятна в цветах темы медленно плавают по фону */
+.glow{background:radial-gradient(900px 500px at 50% -10%,color-mix(in srgb,var(--acc) 20%,transparent),transparent 70%)}
+.aurora{position:fixed;inset:0;z-index:-3;overflow:hidden;pointer-events:none}
+.aurora i{position:absolute;width:72vmax;height:72vmax;border-radius:50%;opacity:.2;will-change:transform}
+.aurora i:nth-child(1){left:-26vmax;top:-38vmax;background:radial-gradient(closest-side,var(--acc),transparent);animation:au1 34s ease-in-out infinite alternate}
+.aurora i:nth-child(2){right:-30vmax;top:-22vmax;background:radial-gradient(closest-side,var(--acc2),transparent);animation:au2 42s ease-in-out infinite alternate}
+.aurora i:nth-child(3){left:10vmax;top:55vh;opacity:.1;background:radial-gradient(closest-side,color-mix(in oklab,var(--acc) 50%,var(--acc2)),transparent);animation:au3 50s ease-in-out infinite alternate}
+@keyframes au1{to{transform:translate(22vmax,14vmax) scale(1.15)}}
+@keyframes au2{to{transform:translate(-18vmax,20vmax) scale(.9)}}
+@keyframes au3{to{transform:translate(26vmax,-26vh) scale(1.2)}}
+/* лёгкое зерно поверх фона — картинка не выглядит «пластиковой» */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* полоска прокрутки сверху */
+#prog{position:fixed;left:0;top:0;right:0;height:2px;z-index:20;transform-origin:0 50%;transform:scaleX(0);pointer-events:none;
+  background:linear-gradient(90deg,var(--acc),var(--acc2));box-shadow:0 0 10px color-mix(in srgb,var(--acc) 70%,transparent)}
+html{scrollbar-color:color-mix(in srgb,var(--acc) 45%,#141a26) transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--acc) 40%,#141a26);border-radius:10px;border:3px solid var(--bg)}
+::-webkit-scrollbar-track{background:transparent}
+
+/* заголовок: переливающийся градиент */
+h1{text-shadow:0 0 60px color-mix(in srgb,var(--acc) 18%,transparent)}
+h1 i{background:linear-gradient(100deg,var(--acc) 0%,var(--acc2) 35%,#fff 50%,var(--acc2) 65%,var(--acc) 100%);background-size:250% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 9s ease-in-out infinite;
+  filter:drop-shadow(0 0 26px color-mix(in srgb,var(--acc) 40%,transparent))}
+@keyframes shine{0%,100%{background-position:100% 0}50%{background-position:0 0}}
+.lead{color:color-mix(in srgb,var(--dim) 85%,var(--acc))}
+.chip{background:color-mix(in srgb,var(--acc) 3%,transparent);transition:border-color .3s,color .3s,box-shadow .3s,background .3s}
+a.chip:hover{box-shadow:0 0 18px -4px color-mix(in srgb,var(--acc) 55%,transparent);background:color-mix(in srgb,var(--acc) 8%,transparent)}
+
+/* меню и заголовки разделов */
+nav{background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4)}
+nav a{position:relative;border-bottom:0}
+nav a::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,var(--acc),var(--acc2));transform:scaleX(0);transform-origin:0 50%;transition:transform .35s cubic-bezier(.2,.7,.2,1);box-shadow:0 0 10px color-mix(in srgb,var(--acc) 60%,transparent)}
+nav a:hover::after,nav a.on::after{transform:scaleX(1)}
+h2 span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2::after{background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 45%,transparent),var(--line) 35%,transparent)}
+.sub::before{content:"";width:5px;height:5px;align-self:center;background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 0 8px var(--acc)}
+
+/* аватарка: вращающееся кольцо в цветах темы */
+.now .ava::before{content:"";position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(from var(--a,0deg),var(--acc),var(--acc2),transparent 70%,var(--acc));
+  animation:spin 5s linear infinite;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 2px));
+  filter:drop-shadow(0 0 6px color-mix(in srgb,var(--acc) 70%,transparent))}
+.now .ava i{z-index:1}
+
+/* карточки: стекло, подсветка за курсором, свечение рамки */
+:is(.act,.track,.sg,.sach a,.shp,.run a,.btn,.chip){background-color:color-mix(in srgb,var(--acc) 2.5%,rgba(255,255,255,.02))}
+:is(.pj,.row,.act,.track,.sg,.sach a,.hi,.shp,.ci,.btn,.run a){--mx:50%;--my:50%}
+:is(.pj,.row,.act,.track,.sg,.sach a,.hi,.shp,.ci,.btn,.run a):hover{
+  background-image:radial-gradient(380px circle at var(--mx) var(--my),color-mix(in srgb,var(--d,var(--acc)) 13%,transparent),transparent 65%)}
+:is(.act,.track,.sg,.sach a,.shp,.btn,.run a){transition:border-color .3s,box-shadow .3s,transform .3s}
+:is(a.act,a.track,.sg,.sach a,a.shp,.btn,.run a):hover{border-color:color-mix(in srgb,var(--acc) 60%,transparent);box-shadow:0 10px 34px -14px color-mix(in srgb,var(--acc) 55%,transparent);transform:translateY(-2px)}
+.row,.hi{position:relative;transition:background .2s,box-shadow .3s}
+.row:hover,a.hi:hover{background-color:color-mix(in srgb,var(--acc) 4%,var(--bg));z-index:1;box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 55%,transparent),0 12px 30px -14px color-mix(in srgb,var(--acc) 60%,transparent)}
+.proj{background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 25%,var(--line)),var(--line) 40%,var(--line) 60%,color-mix(in srgb,var(--acc2) 25%,var(--line)))}
+.pj{position:relative;transition:background .3s,box-shadow .3s}
+.pj:hover{background-color:color-mix(in srgb,var(--d,var(--acc)) 4%,var(--bg));z-index:1;box-shadow:0 0 0 1px color-mix(in srgb,var(--d,var(--acc)) 55%,transparent),0 18px 40px -18px color-mix(in srgb,var(--d,var(--acc)) 60%,transparent)}
+.pj h3::before{box-shadow:0 0 10px var(--d,var(--acc))}
+.btn:hover{background-color:color-mix(in srgb,var(--acc) 8%,transparent)}
+
+/* графики — градиентом темы */
+.gb .fl{background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 70%,transparent),var(--acc) 60%,var(--acc2));box-shadow:0 0 14px -2px color-mix(in srgb,var(--acc) 50%,transparent)}
+.gd u{background:linear-gradient(0deg,var(--acc),var(--acc2))}
+.gd.today u{background:linear-gradient(0deg,var(--acc2),#fff);box-shadow:0 0 14px color-mix(in srgb,var(--acc2) 60%,transparent)}
+.gtot div b{background:linear-gradient(180deg,#fff 30%,color-mix(in srgb,var(--acc) 70%,#fff));-webkit-background-clip:text;background-clip:text;color:transparent}
+.yh .l3,.yl .l3{background:color-mix(in srgb,color-mix(in oklab,var(--acc) 60%,var(--acc2)) 85%,var(--line))}
+.yh .l4,.yl .l4{background:linear-gradient(135deg,var(--acc),var(--acc2))}
+.yg i{transition:transform .15s}
+.yg i:hover{transform:scale(1.5);position:relative;z-index:1}
+
+/* подвал */
+footer{border-image:linear-gradient(90deg,transparent,color-mix(in srgb,var(--acc) 50%,transparent),color-mix(in srgb,var(--acc2) 50%,transparent),transparent) 1}
+footer #dh{color:var(--acc);font-variant-numeric:tabular-nums}
+
+@media (prefers-reduced-motion:reduce){.aurora i,h1 i,.now .ava::before{animation:none!important}}
+@media (max-width:640px){.aurora i{opacity:.16}}
