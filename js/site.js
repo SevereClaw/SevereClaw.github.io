@@ -911,7 +911,7 @@ function renderShinri(){
     last = `<a class="track" href="${esc(url)}" target="_blank" rel="noopener" title="${m.uid ? "Профиль на Shinri Reviews" : "Shinri Reviews"}">
       <div>${shImg(m.charId || (info && info.id))}</div><div class="t"><em class="past">Последний матч · ${esc(ago(m.end))}</em>
       <strong>${esc(m.char || "Матч в Shinri Trial")}</strong>${info ? `<q class="qt">${esc(info.quote)}</q>` : ""}${facts ? `<p>${esc(facts)}</p>` : ""}</div></a>`;
-    hist = prev.length ? `<div class="hist">${prev.slice(0, 4).map(x => `<a class="hi" href="${esc(x.uid ? `${SHINRI_URL}/p/${encodeURIComponent(x.uid)}` : SHINRI_URL + "/")}" target="_blank" rel="noopener">${shImg(x.charId)}<div class="t"><b>${esc(x.char || "персонаж неизвестен")}</b><small>${esc([x.round ? "раунд " + x.round : "", hm(Math.max(1, Math.round((x.end - x.start) / 60000)))].filter(Boolean).join(" · "))}</small></div><time>${esc(ago(x.end))}</time></a>`).join("")}</div>` : "";
+    hist = prev.length ? `<div class="hist">${prev.slice(0, 4).map(x => `<a class="hi" href="${esc(x.uid ? `${SHINRI_URL}/p/${encodeURIComponent(x.uid)}` : SHINRI_URL + "/")}" target="_blank" rel="noopener">${shImg(x.charId || (shinriChar(x.char) || {}).id)}<div class="t"><b>${esc(x.char || "персонаж неизвестен")}</b><small>${esc([x.round ? "раунд " + x.round : "", hm(Math.max(1, Math.round((x.end - x.start) / 60000)))].filter(Boolean).join(" · "))}</small></div><time>${esc(ago(x.end))}</time></a>`).join("")}</div>` : "";
   }
   const per = shPeriod === 'week' && S.week ? S.week : { chars: S.chars || [], total: S.total || {} };
   const chars = (per.chars || []).filter(c => c.matches > 0 || c.min >= 5);
