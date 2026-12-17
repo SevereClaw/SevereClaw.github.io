@@ -734,8 +734,33 @@ function renderGuests(v){
 }
 renderGuests(null);
 
-function ntfy(payload){
-  return fetch("https://ntfy.sh/" + NTFY_TOPIC, { method:"POST", body: JSON.stringify(payload) }).catch(() => {});
+/* События для бота (заходы, отзывы, вопросы, отметки). С 16.12.2026 ntfy.sh не принимает сообщения
+   со страниц других сайтов, поэтому они идут в вебхук Discord: его адрес бот кладёт в presence.json
+   (site.inbox), сам читает сообщения оттуда и сразу стирает. multipart/form-data — без лишнего
+   предварительного запроса, и так же работает sendBeacon, когда страницу закрывают. */
+let inboxReady, inboxUrl = null;
+const inboxP = new Promise(ok => { inboxReady = ok; });
+setTimeout(() => inboxReady(null), 20000);            // бот давно не публиковал адрес — не ждём вечно
+function setInbox(url){ if (url && /^https:\/\/discord\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(url)){ inboxUrl = url; inboxReady(url); } }
+function inboxBody(payload){
+  const fd = new FormData();
+  fd.append('payload_json', JSON.stringify({ content: JSON.stringify(payload).slice(0, 1990), username: 'severeclaw.github.io', allowed_mentions: { parse: [] } }));
+  return fd;
+}
+const evId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+async function ntfy(payload, beacon){
+  if (store.get('me') === '1' && /^(visit|leave)$/.test(payload.t)) return;      // мои собственные заходы не считаем
+  payload = Object.assign({ e: evId() }, payload);
+  const url = inboxUrl || await inboxP;
+  if (!url) return;
+  if (beacon && navigator.sendBeacon && navigator.sendBeacon(url, inboxBody(payload))) return;
+  for (let i = 0; i < 3; i++){
+    try {
+      const r = await fetch(url, { method: "POST", body: inboxBody(payload), keepalive: !!beacon });
+      if (r.status !== 429) return;
+      const w = +(r.headers.get('retry-after') || 1); await new Promise(ok => setTimeout(ok, Math.min(5, w) * 1000 + 200));
+    } catch(e){ return; }                               // Discord недоступен (например, без VPN) — молча
+  }
 }
 function source(){
   const q = new URLSearchParams(location.search).get('from');
@@ -751,10 +776,18 @@ function source(){
   if (h === location.hostname) return null;
   return "other";
 }
+function browser(){
+  const u = navigator.userAgent;
+  return /YaBrowser|Yowser/.test(u) ? "Яндекс" : /SamsungBrowser/.test(u) ? "Samsung" : /OPR\/|Opera/.test(u) ? "Opera" : /Edg\//.test(u) ? "Edge"
+    : /Telegram/i.test(u) ? "Telegram" : /Discord/i.test(u) ? "Discord" : /VKAndroidApp|vkclient/i.test(u) ? "VK"
+    : /Firefox|FxiOS/.test(u) ? "Firefox" : /Chrome|CriOS/.test(u) ? "Chrome" : /Safari/.test(u) ? "Safari" : "?";
+}
 function device(){
   const u = navigator.userAgent;
   return /Android/.test(u) ? "Android" : /iPhone|iPad/.test(u) ? "iOS" : /Windows/.test(u) ? "Windows" : /Mac/.test(u) ? "Mac" : /Linux/.test(u) ? "Linux" : "?";
 }
+/* ?me=1 — это я: мои заходы не считаются и не приходят в Discord (?me=0 — снова считать) */
+(function(){ const me = new URLSearchParams(location.search).get('me'); if (me === '1' || me === '0'){ store.set('me', me); toast(me === '1' ? 'Твои заходы больше не считаются' : 'Заходы снова считаются'); } })();
 (function logVisit(){
   const src = source();
   if (!src) return;
@@ -763,8 +796,38 @@ function device(){
   store.set('visitAt', Date.now());
   let vid = store.get('vid'); const back = !!vid;
   if (!vid){ vid = Math.random().toString(36).slice(2, 12); store.set('vid', vid); }
-  ntfy({ t:"visit", src, dev:device(), back, vid, lang:(navigator.language||"").slice(0,5) });
+  let ref = ""; try { ref = new URL(document.referrer).hostname.replace(/^www\./, ''); } catch(e){}
+  let tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch(e){}
+  ntfy({ t:"visit", src, dev:device(), br:browser(), mob: matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600,
+    scr: screen.width + "x" + screen.height, back, vid, lang:(navigator.language||"").slice(0,5), tz, ref: ref === location.hostname ? "" : ref,
+    at: location.hash.slice(1, 20) });
+  trackStay(vid);
 })();
+
+/* что гость делал на сайте: сколько пробыл (только пока вкладка открыта), какие разделы видел,
+   что нажимал, как далеко долистал — уходит боту, когда страницу сворачивают или закрывают */
+function trackStay(vid){
+  const t0 = Date.now(); let shown = 0, since = document.hidden ? 0 : t0, depth = 0, sentAt = 0;
+  const seen = new Set(), clicks = [];
+  const io2 = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) seen.add(e.target.id); }), { threshold: .35 });
+  document.querySelectorAll('main section[id]').forEach(s => io2.observe(s));
+  addEventListener('scroll', () => { const h = document.documentElement.scrollHeight - innerHeight; if (h > 0) depth = Math.max(depth, Math.round(scrollY / h * 100)); }, { passive: true });
+  document.addEventListener('click', e => {
+    const el = e.target.closest('a[href], button'); if (!el || clicks.length >= 12) return;
+    let label = (el.querySelector('b')?.textContent || el.textContent || '').replace(/\s+/g, ' ').trim();
+    const card = el.closest('.pj'); if (card) label += ' · ' + (card.querySelector('h3')?.textContent || card.dataset.repo);
+    const row = el.closest('.row'); if (row) label = (row.querySelector('b')?.textContent || '') + ' ' + (row.querySelector('small')?.textContent || '');
+    if (label) clicks.push(label.slice(0, 46));
+  }, true);
+  const send = () => {
+    if (since){ shown += Date.now() - since; since = 0; }
+    if (Date.now() - sentAt < 15000 || shown < 3000) return;
+    sentAt = Date.now();
+    ntfy({ t: "leave", vid, dur: shown, seen: [...seen], clicks: [...new Set(clicks)], depth }, true);
+  };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) send(); else since = Date.now(); });
+  addEventListener('pagehide', send);
+}
 
 
 /* опрос «кто ты мне» — только при первом заходе */
@@ -1319,6 +1382,7 @@ async function loadGist(){
     }
     const data = JSON.parse(pTxt);
     SITE = data.site || {};
+    setInbox(SITE.inbox);
     if (Array.isArray(SITE.friends)) buildFriends(SITE.friends.filter(f => /^\d{17,20}$/.test(f.id)));
     renderSign();
     const alive = data.bot !== false && Date.now() - data.updated < STALE;
