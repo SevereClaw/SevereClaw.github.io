@@ -1403,15 +1403,32 @@ function clipTitle(c){ return c.kind === 'montage' ? 'Монтаж' : c.game || 
 function clipSub(c){
   return [c.char ? 'за ' + c.char : '', c.stage, c.round ? 'раунд ' + c.round : '', c.time ? ago(c.time) : ''].filter(Boolean).join(' · ');
 }
+// Превью клипа — кадр-картинка от медиапрокси Discord (несколько КБ) вместо самого видео:
+// раньше сайт ради превью тянул начало каждого ролика, и с девятью клипами страница грузилась долго.
+function clipThumb(c){
+  let u = c.proxy || "";
+  if (!u && /^https:\/\/cdn\.discordapp\.com\/attachments\//.test(c.url || "")) u = c.url.replace("https://cdn.discordapp.com/", "https://media.discordapp.net/");
+  if (!/^https:\/\/media\.discordapp\.net\//.test(u)) return "";
+  return u + (u.includes("?") ? "&" : "?") + "format=webp&width=480&height=270";
+}
+// кадр не отдался — тогда видео, но грузится только когда превью на экране
+function clipThumbFail(img){
+  const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'none'; v.dataset.src = img.dataset.v + '#t=1';
+  img.replaceWith(v); clipLazy(v);
+}
+const clipIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ const v = e.target; clipIO.unobserve(v); v.preload = 'metadata'; v.src = v.dataset.src; } }), { rootMargin: '200px' }) : null;
+function clipLazy(v){ if (clipIO) clipIO.observe(v); else { v.preload = 'metadata'; v.src = v.dataset.src; } }
 function renderMoments(){
   const list = ((ACT && ACT.clips) || []).filter(c => c && c.url && clipAlive(c));
   $('moments').style.display = list.length ? '' : 'none';
   $('mom').innerHTML = list.slice(0, 9).map((c, i) => {
     const info = c.char ? shinriChar(c.charId || c.char) || shinriChar(c.char) : null;
     const face = c.char ? shImg(c.charId || (info && info.id)) : "";
-    return `<button class="mc" type="button" data-clip="${i}"><div class="pv"><video src="${esc(c.url)}#t=1" muted playsinline preload="metadata"></video><span class="play"></span>
+    const th = clipThumb(c);
+    return `<button class="mc" type="button" data-clip="${i}"><div class="pv">${th ? `<img class="th" src="${esc(th)}" alt="" loading="lazy" decoding="async" data-v="${esc(c.url)}" onerror="clipThumbFail(this)">` : `<video data-src="${esc(c.url)}#t=1" muted playsinline preload="none"></video>`}<span class="play"></span>
       ${face ? `<span class="chr">${face}</span>` : ""}</div><div class="t"><b>${esc(clipTitle(c))}</b><small>${esc(clipSub(c))}</small></div></button>`;
   }).join('');
+  $('mom').querySelectorAll('video[data-src]').forEach(clipLazy);
   $('mom').onclick = e => { const b = e.target.closest('[data-clip]'); if (b) openClip(list[+b.dataset.clip]); };
 }
 function openClip(c){
@@ -1419,7 +1436,7 @@ function openClip(c){
   $('vidT').textContent = clipTitle(c);
   const info = c.char ? shinriChar(c.charId || c.char) || shinriChar(c.char) : null;
   $('vidS').textContent = clipSub(c) + (info ? ' — «' + shQuote(info, c.stage) + '»' : '');
-  const v = $('vidV'); v.src = c.url; v.currentTime = 0; v.play().catch(() => {});
+  const v = $('vidV'); v.poster = clipThumb(c) || ''; v.preload = 'auto'; v.src = c.url; v.play().catch(() => {});
   $('vidm').classList.add('on');
 }
 function closeClip(){ const v = $('vidV'); v.pause(); v.removeAttribute('src'); v.load(); $('vidm').classList.remove('on'); }
