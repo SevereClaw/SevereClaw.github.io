@@ -289,6 +289,15 @@ a.hi:hover{background:#0b1020}
 .shk a.c:hover{background:color-mix(in srgb,#ff4d6d 9%,var(--bg))}
 .shk .c em{color:#ff6b7d;font-size:13px}
 .shk .c i{background:#ff4d6d}
+.shm8 .c em{color:var(--faint)}
+.shm8 .c i{background:#66e0ff}
+/* «Суды» */
+.shtr{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:1px;padding:1px;margin-top:10px}
+.shtr .k{padding:12px 14px;background:var(--bg);box-shadow:0 0 0 1px var(--line)}
+.shtr .k b{display:block;font:600 30px/1.1 Oswald,sans-serif;color:#f0c040}
+.shtr .k.ok b{color:#4ade80}
+.shtr .k.bad b{color:#ff6b7d}
+.shtr .k small{display:block;font-size:12px;color:var(--dim);margin-top:2px}
 .shm .shjoin{align-self:flex-start;margin-top:10px;font:600 13px Oswald,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#0b0f14;background:#f0c040;padding:5px 12px}
 a.shm:hover .shjoin{filter:brightness(1.1)}
 .shtg{display:inline-flex;gap:1px;margin-left:auto;letter-spacing:0;text-transform:none}

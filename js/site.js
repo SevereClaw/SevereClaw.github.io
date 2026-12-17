@@ -966,6 +966,22 @@ function renderShinri(){
       const sub = [v.char ? "был " + v.char : "", shWeapon(v.weapon), v.last ? ago(v.last) : ""].filter(Boolean).join(" · ");
       return `<${url ? `a href="${esc(url)}" target="_blank" rel="noopener" title="Профиль ${esc(v.nick)} на Shinri Reviews${v.as ? " · я был " + esc(v.as) : ""}"` : "div"} class="c">${shImg(v.charId || (shinriChar(v.char) || {}).id)}
         <div class="t"><b>${esc(v.nick)}</b><small>${esc(sub)}</small></div><em>${i < 3 ? ["🥇","🥈","🥉"][i] + " " : ""}×${esc(v.n)}</em><i style="width:${v.n / kl[0].n * 100}%"></i></${url ? "a" : "div"}>`; }).join("")}</div>` : "";
+  // Суды: как часто я был убийцей и вычисляли ли меня (по хроникам Shinri Reviews)
+  const T = K && K.trials;
+  const pl = (n, a, b, c) => n + " " + (n%10===1 && n%100!==11 ? a : [2,3,4].includes(n%10) && ![12,13,14].includes(n%100) ? b : c);
+  const trials = T && T.rounds ? `<div class="sub" style="margin-top:26px">Суды<small>${pl(T.rounds, "суд", "суда", "судов")} в ${nMatch(T.matches)}</small></div>
+    <div class="shtr">
+      <div class="k"><b>${T.asKiller}</b><small>раз был убийцей</small></div>
+      <div class="k ok"><b>${T.escaped}</b><small>ушёл безнаказанным${T.asKiller ? ` · ${Math.round(T.escaped / T.asKiller * 100)}%` : ""}</small></div>
+      <div class="k bad"><b>${T.caught}</b><small>меня вычислили</small></div>
+      <div class="k"><b>${T.framed}</b><small>казнили невиновным</small></div>
+      <div class="k"><b>${T.votes}</b><small>${pl(T.votes, "голос", "голоса", "голосов").replace(/^\d+ /, "")} против меня · подозревали в ${pl(T.suspected, "суде", "судах", "судах")}</small></div>
+    </div>` : "";
+  // С кем чаще всего попадаю в один матч
+  const ml = (K && K.mates) || [];
+  const mates = ml.length ? `<div class="sub" style="margin-top:26px">С кем играю<small>чаще всего в одном матче</small></div>
+    <div class="shc shk shm8">${ml.slice(0, 8).map(v => `<a class="c" href="${esc(SHINRI_URL + "/p/" + encodeURIComponent(v.id))}" target="_blank" rel="noopener" title="Профиль ${esc(v.nick)} на Shinri Reviews">${shImg(v.charId || (shinriChar(v.char) || {}).id)}
+      <div class="t"><b>${esc(v.nick)}</b><small>${esc([nMatch(v.n) + " вместе", v.char ? "был " + v.char : "", v.last ? ago(v.last) : ""].filter(Boolean).join(" · "))}</small></div><em>×${esc(v.n)}</em><i style="width:${v.n / ml[0].n * 100}%"></i></a>`).join("")}</div>` : "";
   // персонаж недели — крупно, с портретом во весь блок
   const wk = S.week && (S.week.chars || []).find(c => c.matches > 0 && isCh(c));
   let hero = "";
@@ -986,7 +1002,7 @@ function renderShinri(){
       <span class="ic">${a.icon}</span><div class="t"><b>${esc(a.title)}</b><small>${esc(a.desc)}</small>
       ${a.done ? "" : `<i class="pg"><u style="width:${Math.round(a.progress[0] / a.progress[1] * 100)}%"></u></i>`}</div></div>`).join("")}</div>` : "";
   const tot = S.total || {};
-  box.innerHTML = `<div class="sub">Shinri Trial${tot.matches ? `<small>${nMatch(tot.matches)} · ${hrs(tot.min || 0)} за ${S.days || 30} дней</small>` : ""}</div>${last}${hist}${hero}${grid}${homies}${lobbies}${badges}${prof}`;
+  box.innerHTML = `<div class="sub">Shinri Trial${tot.matches ? `<small>${nMatch(tot.matches)} · ${hrs(tot.min || 0)} за ${S.days || 30} дней</small>` : ""}</div>${last}${hist}${hero}${grid}${homies}${trials}${mates}${lobbies}${badges}${prof}`;
   box.querySelectorAll('[data-shp]').forEach(b => b.onclick = () => { shPeriod = b.dataset.shp; store.set('shPeriod', shPeriod); renderShinri(); });
 }
 
@@ -1418,6 +1434,11 @@ function clipThumbFail(img){
 }
 const clipIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ const v = e.target; clipIO.unobserve(v); v.preload = 'metadata'; v.src = v.dataset.src; } }), { rootMargin: '200px' }) : null;
 function clipLazy(v){ if (clipIO) clipIO.observe(v); else { v.preload = 'metadata'; v.src = v.dataset.src; } }
+// ?join=IP:порт — кнопка «Зайти» из Discord (Discord пускает в кнопки только http-ссылки): открываем Steam
+(() => { const j = new URLSearchParams(location.search).get('join');
+  if (!j || !/^[\d.]{7,15}:\d{2,5}$/.test(j)) return;
+  history.replaceState(null, '', location.pathname + location.hash);
+  setTimeout(() => { location.href = 'steam://connect/' + j; try { toast('Открываю Steam — подключение к лобби…'); } catch(e){} }, 300); })();
 function renderMoments(){
   const list = ((ACT && ACT.clips) || []).filter(c => c && c.url && clipAlive(c));
   $('moments').style.display = list.length ? '' : 'none';
