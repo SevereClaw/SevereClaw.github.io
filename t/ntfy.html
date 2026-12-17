@@ -1,14 +1,13 @@
 <!doctype html><meta charset="utf-8"><title>ntfy test</title><pre id="o">…</pre>
 <script>
 const o = document.getElementById('o'), log = s => o.textContent += "\n" + s;
+const T = "https://ntfy.sh/sc-site-u1bacv0rngvi2x";
 (async () => {
-  for (const [name, opt] of [
-    ["text body", { method: "POST", body: JSON.stringify({ t: "diag", n: 1 }) }],
-    ["no-cors", { method: "POST", mode: "no-cors", body: JSON.stringify({ t: "diag", n: 2 }) }],
-  ]) {
-    try { const r = await fetch("https://ntfy.sh/sc-site-u1bacv0rngvi2x", opt); log(name + ": " + r.status + " " + r.type + " " + (await r.text().catch(e => "")).slice(0, 300)); }
-    catch (e) { log(name + ": ERROR " + e); }
-  }
+  const msg = n => encodeURIComponent(JSON.stringify({ t: "diag", n }));
+  try { const r = await fetch(T + "/publish?message=" + msg(3), { mode: "no-cors", referrerPolicy: "no-referrer" }); log("get no-cors: " + r.type); } catch (e) { log("get no-cors ERROR " + e); }
+  try { const r = await fetch(T + "/publish?message=" + msg(4), { referrerPolicy: "no-referrer" }); log("get cors: " + r.status + " " + (await r.text()).slice(0, 200)); } catch (e) { log("get cors ERROR " + e); }
+  await new Promise(ok => { const i = new Image(); i.referrerPolicy = "no-referrer"; i.onload = i.onerror = () => { log("img: sent"); ok(); }; i.src = T + "/publish?message=" + msg(5); });
+  log("beacon: " + navigator.sendBeacon(T, JSON.stringify({ t: "diag", n: 6 })));
   log("done");
 })();
 </script>
