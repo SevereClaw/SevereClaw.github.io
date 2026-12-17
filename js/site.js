@@ -127,7 +127,7 @@ function addAutoProjects(list){
     const card = [...grid.querySelectorAll('.pj')].find(c => lc(c.dataset.repo) === lc(p.repo));
     if (card) card.outerHTML = cardHTML(p);
   });
-  setTimeout(() => { try { renderRatings(); } catch(e){} });
+  setTimeout(() => { try { renderRatings(); renderPrograms(); } catch(e){} });
 }
 
 
@@ -1095,11 +1095,14 @@ function renderSteam(){
   const max = Math.max(...g.map(x => x.h2w), .1);
   const h = n => n.toLocaleString('ru-RU', {maximumFractionDigits: n < 10 ? 1 : 0}) + ' ч';
   const sum = g.reduce((a, x) => a + x.h2w, 0);
+  const A = (ACT && ACT.achievements) || null, ach = x => A && x.appid && A.games[x.appid];
+  const achLine = x => { const a = ach(x); return a ? `<small class="ach" title="${a.done} из ${a.total} достижений"><i style="--p:${a.pct}%"></i>🏆 ${a.pct}% · ${a.done}/${a.total}</small>` : ''; };
+  const recent = A && (A.recent || []).length ? `<div class="sub" style="margin-top:22px">Последние достижения</div><div class="sach">${A.recent.map(r => `<a href="${r.appid ? `https://steamcommunity.com/stats/${esc(r.appid)}/achievements` : esc(s.profile)}" target="_blank" rel="noopener" data-tip-html="${esc(`<b>${esc(r.name)}</b>${r.desc ? '<br>' + esc(r.desc) : ''}<br>${esc(r.game)} · ${new Date(r.at).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}`)}">${r.icon ? `<img src="${esc(r.icon)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<img alt="" style="visibility:hidden">'}<div class="t"><b>${esc(r.name)}</b><small>${esc(r.game)}</small></div><time>${esc(ago(r.at))}</time></a>`).join('')}</div>` : '';
   box.innerHTML = `<div class="sub">Steam за 2 недели<small>${h(sum)} всего${s.profile ? ` · <a href="${esc(s.profile)}" target="_blank" rel="noopener" style="color:var(--dim)">профиль ↗</a>` : ''}</small></div>
     <div class="st">${g.map(x => `<a class="sg" href="${x.appid ? `https://store.steampowered.com/app/${esc(x.appid)}` : esc(s.profile)}" target="_blank" rel="noopener" data-tip-html="${esc(`<b>${esc(x.name)}</b><br>за 2 недели: ${h(x.h2w)}<br>всего: ${h(x.total)}`)}">
       ${x.img || x.logo || x.appid ? `<img src="${esc(x.img || x.logo || steamHeader(x.appid))}" data-alt="${esc([x.logo, x.appid ? steamHeader(x.appid) : ''].filter(u => u && u !== (x.img || x.logo)).join(' '))}" alt="" onerror="imgNext(this)">` : '<img alt="" style="visibility:hidden">'}
-      <div class="t"><b>${esc(x.name)}</b><div class="tr"><u style="width:${Math.max(2, x.h2w/max*100)}%"></u></div></div>
-      <div class="v"><b>${h(x.h2w)}</b><small>всего ${h(x.total)}</small></div></a>`).join('')}</div>`;
+      <div class="t"><b>${esc(x.name)}</b><div class="tr"><u style="width:${Math.max(2, x.h2w/max*100)}%"></u></div>${achLine(x)}</div>
+      <div class="v"><b>${h(x.h2w)}</b><small>всего ${h(x.total)}</small></div></a>`).join('')}</div>${recent}`;
 }
 
 
@@ -1115,6 +1118,67 @@ function renderCommits(){
     return `<a class="ci" href="${esc(c.url)}" target="_blank" rel="noopener" title="${esc(new Date(c.time).toLocaleString('ru-RU'))}">
       <span class="rp"${col ? ` style="color:${col}"` : ''}>${esc(c.repo)}</span><span class="ms">${esc(c.msg)}<code>${esc(c.sha)}</code></span><time>${agoLong(c.time)}</time></a>`;
   }).join('');
+}
+
+
+/* программы: последняя версия, скачивания, «что нового», описание из README (всё кладёт бот в activity.json) */
+let BOT_ALIVE = false;
+const plural = (n, a, b, c) => n%10===1 && n%100!==11 ? a : [2,3,4].includes(n%10) && ![12,13,14].includes(n%100) ? b : c;
+function renderPrograms(){
+  const pr = (ACT && ACT.programs) || {};
+  const by = Object.fromEntries(Object.entries(pr).map(([k, v]) => [k.toLowerCase(), v]));
+  const run = new Set(BOT_ALIVE ? ((ACT && ACT.running) || []).map(x => x.toLowerCase()) : []);
+  document.querySelectorAll('#grid .pj').forEach(c => {
+    const k = (c.dataset.repo || '').toLowerCase(), x = by[k];
+    const p = PROJECTS.find(q => q.repo.toLowerCase() === k);
+    if (x && x.desc && p && p.auto && /^Описание скоро/.test(p.text)){ p.text = x.desc; const el = c.querySelector('p'); if (el) el.textContent = x.desc; }
+    let box = c.querySelector('.rel');
+    if (!box){ box = document.createElement('div'); box.className = 'rel'; (c.querySelector('.upd') || c.querySelector('.tags')).after(box); }
+    const html = x && x.tag ? `<div class="rv1"><a class="ver" href="${esc(x.url || GH + c.dataset.repo + '/releases')}" target="_blank" rel="noopener" title="${esc(new Date(x.at).toLocaleString('ru-RU'))}">${esc(x.tag)}</a><span>${esc(agoLong(x.at))}</span>${x.downloads ? `<span class="dl" title="все версии вместе">⬇ ${x.downloads.toLocaleString('ru-RU')} ${plural(x.downloads, 'скачивание', 'скачивания', 'скачиваний')}</span>` : ''}</div>`
+      + ((x.notes || []).length ? `<details class="wn"><summary>Что нового</summary><ul>${x.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></details>` : '') : '';
+    if (box.dataset.h !== html){ box.dataset.h = html; box.innerHTML = html; }
+    c.classList.toggle('running', run.has(k));
+  });
+}
+
+/* «сейчас открыто»: какие из моих программ запущены на ПК прямо сейчас */
+function renderRunning(){
+  const box = $('running'); if (!box) return;
+  const list = BOT_ALIVE ? ((ACT && ACT.running) || []) : [];
+  if (!list.length){ box.innerHTML = ''; return; }
+  const title = n => (PROJECTS.find(p => p.repo.toLowerCase() === n.toLowerCase()) || {}).title || n.replace(/[-_]+/g, ' ');
+  box.innerHTML = `<div class="run"><span class="lb"><i></i>Сейчас открыто у меня</span>${list.map(n => `<a href="#projects" data-go="${esc(n)}">${esc(title(n))}</a>`).join('')}</div>`;
+  box.querySelectorAll('[data-go]').forEach(a => a.onclick = e => {
+    const c = [...document.querySelectorAll('#grid .pj')].find(x => x.dataset.repo.toLowerCase() === a.dataset.go.toLowerCase());
+    if (!c) return; e.preventDefault(); c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash');
+  });
+}
+
+/* карта активности за год: сколько играл каждый день (как у GitHub) */
+function renderYear(){
+  const box = $('year'); if (!box) return;
+  const Y = (ACT && ACT.year) || {};
+  const ds = d => d.toLocaleDateString('sv-SE');
+  const vals = Object.values(Y).filter(v => v > 0);
+  if (!vals.length){ box.innerHTML = ''; return; }
+  const today = new Date(); today.setHours(12, 0, 0, 0);
+  const start = new Date(today); start.setDate(start.getDate() - 364);
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));      // с понедельника
+  const lvl = m => !m ? 0 : m < 30 ? 1 : m < 90 ? 2 : m < 180 ? 3 : 4;
+  let cells = '', months = '', lastM = -1, col = 0, total = 0, daysOn = 0, best = ['', 0], streak = 0, cur = 0;
+  for (const d = new Date(start); d <= today; d.setDate(d.getDate() + 1)){
+    const k = ds(d), m = Y[k] || 0, row = (d.getDay() + 6) % 7;
+    if (row === 0){ col++; if (d.getMonth() !== lastM && d.getDate() <= 7){ lastM = d.getMonth(); months += `<span style="grid-column:${col}">${d.toLocaleDateString('ru-RU', {month:'short'}).replace('.', '')}</span>`; } }
+    if (m > 0){ total += m; daysOn++; cur++; if (m > best[1]) best = [k, m]; } else if (k !== ds(today)) cur = 0;
+    streak = Math.max(streak, cur);
+    const tip = `<b>${d.toLocaleDateString('ru-RU', {weekday:'short', day:'numeric', month:'long', year:'numeric'})}</b><br>${m ? hm(m) + ' в играх' : 'не играл'}`;
+    cells += `<i class="l${lvl(m)}${k === ds(today) ? ' td' : ''}" style="grid-column:${col};grid-row:${row + 1}" data-tip-html="${esc(tip)}"></i>`;
+  }
+  const since = Object.keys(Y).sort()[0];
+  box.innerHTML = `<div class="sub">Активность за год<small>часы в играх по дням${since ? ' · считаю с ' + new Date(since + 'T12:00:00').toLocaleDateString('ru-RU', {day:'numeric', month:'long'}) : ''}</small></div>
+    <div class="gtot"><div><b>${hrs(total)}</b><small>за год</small></div><div><b>${daysOn}</b><small>${plural(daysOn, 'день', 'дня', 'дней')} с игрой</small></div><div><b>${streak}</b><small>${plural(streak, 'день', 'дня', 'дней')} подряд — рекорд</small></div>${best[1] ? `<div><b>${hrs(best[1])}</b><small>рекорд за день · ${new Date(best[0] + 'T12:00:00').toLocaleDateString('ru-RU', {day:'numeric', month:'short'})}</small></div>` : ''}</div>
+    <div class="yh"><div class="ym" style="grid-template-columns:repeat(${col},1fr)">${months}</div><div class="yg" style="grid-template-columns:repeat(${col},1fr)">${cells}</div>
+    <div class="yl">меньше <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> больше</div></div>`;
 }
 
 
@@ -1226,6 +1290,7 @@ async function loadGist(){
     if (Array.isArray(SITE.friends)) buildFriends(SITE.friends.filter(f => /^\d{17,20}$/.test(f.id)));
     renderSign();
     const alive = data.bot !== false && Date.now() - data.updated < STALE;
+    BOT_ALIVE = alive;
     if (!alive && Date.now() - lastFind > 10*60000){     // вдруг программа пишет уже в другой gist
       const fresh = await findGist();
       if (fresh && fresh !== gistId){ gistId = fresh; return loadGist(); }
@@ -1245,6 +1310,7 @@ async function loadGist(){
     if (vTxt) renderGuests(JSON.parse(vTxt));
     if (rTxt){ try { const rj = JSON.parse(rTxt); REVIEWS = (rj.reviews || []).filter(r => r && r.repo && r.stars >= 1 && r.stars <= 5); ASKS = rj.asks || []; } catch(e){} renderRatings(); renderQA(); }
     if (aTxt){ const first = !ACT; ACT = JSON.parse(aTxt); if (first && P) renderNow(); renderMusic(); renderGames(); renderShinri(); renderMoments(); renderYouTube(); renderTelegram(); renderSteam(); renderCommits(); }
+    renderPrograms(); renderRunning(); renderYear();
     if (STALE_P) renderLastSeen();
   } catch(e){ console.warn('loadGist', e); }
 }
