@@ -1072,11 +1072,28 @@ function renderShinri(){
   // «Домашние»: кого я убивал в матчах (бот считает по хроникам Shinri Reviews)
   const K = S.kills, kl = (K && K.list) || [];
   const nKill = n => n + " " + (n%10===1 && n%100!==11 ? "раз" : [2,3,4].includes(n%10) && ![12,13,14].includes(n%100) ? "раза" : "раз");
-  const homies = kl.length ? `<div class="sub" style="margin-top:26px">Домашние<small>кого я убивал в матчах · ${K.total} ${K.total%10===1 && K.total%100!==11 ? "убийство" : [2,3,4].includes(K.total%10) && ![12,13,14].includes(K.total%100) ? "убийства" : "убийств"} за ${nMatch(K.matches)}</small></div>
-    <div class="shc shk">${kl.slice(0, 12).map((v, i) => { const url = v.id ? `${SHINRI_URL}/p/${encodeURIComponent(v.id)}` : "";
-      const sub = [v.char ? "был " + v.char : "", shWeapon(v.weapon), v.last ? ago(v.last) : ""].filter(Boolean).join(" · ");
-      return `<${url ? `a href="${esc(url)}" target="_blank" rel="noopener" title="Профиль ${esc(v.nick)} на Shinri Reviews${v.as ? " · я был " + esc(v.as) : ""}"` : "div"} class="c">${shImg(v.charId || (shinriChar(v.char) || {}).id)}
-        <div class="t"><b>${esc(v.nick)}</b><small>${esc(sub)}</small></div><em>${i < 3 ? ["🥇","🥈","🥉"][i] + " " : ""}×${esc(v.n)}</em><i style="width:${v.n / kl[0].n * 100}%"></i></${url ? "a" : "div"}>`; }).join("")}</div>` : "";
+  const pl3 = (n, a, b, c) => n%10===1 && n%100!==11 ? a : [2,3,4].includes(n%10) && ![12,13,14].includes(n%100) ? b : c;
+  const hmTag = (v, cls, inner) => { const url = v.id ? `${SHINRI_URL}/p/${encodeURIComponent(v.id)}` : "";
+    return `<${url ? `a href="${esc(url)}" target="_blank" rel="noopener" title="Профиль ${esc(v.nick)} на Shinri Reviews"` : "div"} class="${cls}">${inner}</${url ? "a" : "div"}>`; };
+  const hmPh = v => `<span class="hm-ph">${shImg(v.charId || (shinriChar(v.char) || {}).id)}</span>`;
+  const top3 = kl.slice(0, 3), rest = kl.slice(3, 12);
+  const homies = kl.length ? `<div class="homies" data-tune>
+    <div class="hm-tape" aria-hidden="true"><span>${"МЕСТО ПРЕСТУПЛЕНИЯ · НЕ ВХОДИТЬ · ДОМАШНИЕ · ".repeat(6)}</span></div>
+    <div class="hm-head">
+      <div class="hm-title"><b>Домашние</b><small>кого я убивал в матчах Shinri Trial</small></div>
+      <div class="hm-stats"><span><b>${K.total}</b>${pl3(K.total, "убийство", "убийства", "убийств")}</span><span><b>${K.victims || kl.length}</b>${pl3(K.victims || kl.length, "жертва", "жертвы", "жертв")}</span><span><b>${K.matches}</b>${pl3(K.matches, "матч", "матча", "матчей")}</span></div>
+      <span class="hm-eq" title="Наведи на список — заиграет музыка"><i></i><i></i><i></i><i></i><i></i></span>
+    </div>
+    <div class="hm-top n${top3.length}">${top3.map((v, i) => hmTag(v, `hm-p r${i + 1}`, `
+      <span class="hm-rank">${String(i + 1).padStart(2, "0")}</span>${hmPh(v)}
+      <b>${esc(v.nick)}</b>
+      <em>×${esc(v.n)} <small>${pl3(v.n, "раз", "раза", "раз")}</small></em>
+      <small>${esc([v.char ? "был " + v.char : "", shWeapon(v.weapon)].filter(Boolean).join(" · "))}</small>
+      <small class="hm-when">${v.last ? esc(ago(v.last)) : ""}${v.as ? ` · я был ${esc(v.as)}` : ""}</small>`)).join("")}</div>
+    ${rest.length ? `<div class="hm-list">${rest.map((v, i) => hmTag(v, "hm-r", `<span class="hm-n">#${i + 4}</span>${hmPh(v)}
+      <div class="t"><b>${esc(v.nick)}</b><small>${esc([v.char ? "был " + v.char : "", shWeapon(v.weapon), v.last ? ago(v.last) : ""].filter(Boolean).join(" · "))}</small></div><em>×${esc(v.n)}</em>`)).join("")}</div>` : ""}
+    <div class="hm-hint">♪ наведи на список — тихо заиграет музыка · выключить звук — ромб внизу слева</div>
+  </div>` : "";
   // Суды: как часто я был убийцей и вычисляли ли меня (по хроникам Shinri Reviews)
   const T = K && K.trials;
   const pl = (n, a, b, c) => n + " " + (n%10===1 && n%100!==11 ? a : [2,3,4].includes(n%10) && ![12,13,14].includes(n%100) ? b : c);
@@ -1113,7 +1130,9 @@ function renderShinri(){
       <span class="ic">${a.icon}</span><div class="t"><b>${esc(a.title)}</b><small>${esc(a.desc)}</small>
       ${a.done ? "" : `<i class="pg"><u style="width:${Math.round(a.progress[0] / a.progress[1] * 100)}%"></u></i>`}</div></div>`).join("")}</div>` : "";
   const tot = S.total || {};
-  box.innerHTML = `<div class="sub">Shinri Trial${tot.matches ? `<small>${nMatch(tot.matches)} · ${hrs(tot.min || 0)} за ${S.days || 30} дней</small>` : ""}</div>${last}${hist}${hero}${grid}${homies}${trials}${mates}${lobbies}${badges}${prof}`;
+  const html = `<div class="sub">Shinri Trial${tot.matches ? `<small>${nMatch(tot.matches)} · ${hrs(tot.min || 0)} за ${S.days || 30} дней</small>` : ""}</div>${last}${hist}${hero}${grid}${homies}${trials}${mates}${lobbies}${badges}${prof}`;
+  if (box.dataset.h === html) return;          // ничего не изменилось — не трогаем (под курсором может играть музыка «Домашних»)
+  box.dataset.h = html; box.innerHTML = html;
   box.querySelectorAll('[data-shp]').forEach(b => b.onclick = () => { shPeriod = b.dataset.shp; store.set('shPeriod', shPeriod); renderShinri(); });
 }
 
@@ -1498,7 +1517,7 @@ const P5 = (() => {
   const ICON_ON = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1A9 9 0 0 0 14 3.2z"/></svg>';
   const ICON_OFF = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 4V5L7 9H3zm17.6 3 2.2-2.2-1.4-1.4-2.2 2.2-2.2-2.2-1.4 1.4 2.2 2.2-2.2 2.2 1.4 1.4 2.2-2.2 2.2 2.2 1.4-1.4z"/></svg>';
   const sync = () => { btn.innerHTML = on ? ICON_ON : ICON_OFF; btn.classList.toggle('off', !on); btn.title = on ? 'Звук интерфейса: вкл' : 'Звук интерфейса: выкл'; btn.setAttribute('aria-pressed', on); };
-  btn.onclick = () => { on = !on; store.set('snd', on ? '1' : '0'); sync(); if (on){ ctx(); setTimeout(() => play('toggle'), 30); } };
+  btn.onclick = () => { on = !on; store.set('snd', on ? '1' : '0'); sync(); if (on){ ctx(); setTimeout(() => play('toggle'), 30); } dispatchEvent(new Event('sndchange')); };
   sync();
 
   // переход между разделами: полоса через экран с названием раздела, прыжок под ней, заголовок «влетает»
@@ -1528,7 +1547,94 @@ const P5 = (() => {
     const sec = document.getElementById(a.getAttribute('href').slice(1)); if (!sec) return;
     e.preventDefault(); go(sec, a.textContent.trim());
   }));
-  return { play, go };
+  return { play, go, isOn: () => on };
+})();
+
+/* ===== «Домашние»: музыка, пока курсор над списком =====
+   Играет тихо и по кругу без паузы на стыке (Web Audio: точки повтора ищутся по самому звуку),
+   уходит/возвращается плавно и продолжает с того места, где остановилась. Звук выключен — молчит.
+   На телефоне — включается и выключается касанием списка. Список «дышит» в такт. */
+const HomieTune = (() => {
+  const URL_ = 'audio/homies.mp3?v=1', VOL = .18;
+  let ac = null, buf = null, loading = null, cur = null, startAt = 0, offset = 0, loopA = 0, loopB = 0, an = null, data = null, raf = 0, touchOn = false;
+  let px = -1, py = -1;
+  addEventListener('pointermove', e => { if (e.pointerType !== 'touch'){ px = e.clientX; py = e.clientY; } }, { passive: true });
+  const isOver = () => { if (touchOn) return true; if (px < 0) return false; const el = document.elementFromPoint(px, py); return !!(el && el.closest('.homies')); };
+  const ctx = () => { if (!ac){ try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ return null; } } return ac; };
+  async function load(){
+    if (buf) return buf;
+    const a = ctx(); if (!a) throw 0;
+    loading = loading || fetch(URL_).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => a.decodeAudioData(b, ok, no))).then(b => {
+      // где реально начинается и кончается звук — чтобы повтор был без щелчка и тишины
+      const ch = b.getChannelData(0), thr = .004; let s = 0, e = ch.length - 1;
+      while (s < ch.length && Math.abs(ch[s]) < thr) s++;
+      while (e > s && Math.abs(ch[e]) < thr) e--;
+      loopA = s / b.sampleRate; loopB = (e + 1) / b.sampleRate;
+      return buf = b;
+    });
+    return loading;
+  }
+  const pos = () => cur ? loopA + ((ac.currentTime - startAt) % (loopB - loopA)) : offset;
+  async function play(){
+    if (!P5.isOn() || cur) return;
+    try { await load(); } catch(e){ return; }
+    if (ac.state === 'suspended') await ac.resume().catch(() => {});
+    if (ac.state !== 'running' || cur || !isOver()) return;          // браузер ещё не разрешил звук (нужно первое нажатие на странице)
+    const g = ac.createGain(), s = ac.createBufferSource();
+    an = Object.assign(ac.createAnalyser(), { fftSize: 256, smoothingTimeConstant: .75 });   // до громкости — «пульс» не зависит от того, как тихо играет
+    data = data || new Uint8Array(an.frequencyBinCount);
+    s.buffer = buf; s.loop = true; s.loopStart = loopA; s.loopEnd = loopB;
+    s.connect(an); an.connect(g); g.connect(ac.destination);
+    const from = Math.max(loopA, Math.min(loopB - .05, offset || loopA));
+    g.gain.setValueAtTime(0.0001, ac.currentTime); g.gain.exponentialRampToValueAtTime(VOL, ac.currentTime + .6);
+    s.start(0, from); startAt = ac.currentTime - (from - loopA);
+    cur = { s, g, an };
+    document.querySelectorAll('.homies').forEach(h => h.classList.add('playing'));
+    beat();
+  }
+  function stop(){
+    if (!cur) return;
+    offset = pos();
+    const { s, g } = cur; cur = null;
+    g.gain.cancelScheduledValues(ac.currentTime); g.gain.setValueAtTime(Math.max(.0001, g.gain.value), ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + .7);
+    setTimeout(() => { try { s.stop(); s.disconnect(); g.disconnect(); } catch(e){} }, 800);
+    document.querySelectorAll('.homies').forEach(h => { h.classList.remove('playing'); h.style.setProperty('--beat', 0); });
+  }
+  function beat(){                                   // басы → --beat (0…1): подсветка и «пульс» списка
+    cancelAnimationFrame(raf);
+    const step = () => {
+      if (!cur) return;
+      an.getByteFrequencyData(data);
+      let sum = 0; for (let i = 1; i < 9; i++) sum += data[i];
+      const v = Math.min(1, Math.max(0, (sum / 8 - 110) / 120));
+      document.querySelectorAll('.homies').forEach(h => { h.style.setProperty('--beat', v.toFixed(3)); h.classList.add('playing'); });   // список мог перерисоваться
+      raf = requestAnimationFrame(step);
+    };
+    step();
+  }
+  // наведение: список перерисовывается, поэтому смотрим, где курсор на самом деле (:hover)
+  let chk = 0;
+  const recheck = () => { clearTimeout(chk); chk = setTimeout(() => { if (isOver()) play(); else stop(); }, 60); };
+  document.addEventListener('pointerover', e => { if (e.pointerType !== 'touch'){ px = e.clientX; py = e.clientY; recheck(); } }, { passive: true });
+  document.addEventListener('pointerout', e => { if (e.pointerType !== 'touch' && cur) recheck(); }, { passive: true });
+  document.addEventListener('pointerdown', e => {
+    const a = ctx(); if (a && a.state === 'suspended') a.resume().catch(() => {});
+    const h = e.target.closest && e.target.closest('.homies');
+    if (e.pointerType === 'touch'){ if (h && !e.target.closest('a')){ touchOn = !cur; touchOn ? play() : stop(); } return; }
+    if (h) setTimeout(recheck, 30);                               // первое нажатие разрешило звук — сразу заиграть
+  }, { passive: true });
+  document.addEventListener('visibilitychange', () => { if (document.hidden){ touchOn = false; stop(); } });
+  addEventListener('sndchange', () => { if (!P5.isOn()) stop(); else recheck(); });
+  setInterval(() => {
+    if (!cur) return;
+    if (touchOn){                                              // на телефоне: список ушёл с экрана — замолкаем
+      const h = document.querySelector('.homies'), r = h && h.getBoundingClientRect();
+      if (!r || r.bottom < 0 || r.top > innerHeight){ touchOn = false; stop(); }
+    } else if (!isOver()) stop();                              // страховка: курсор ушёл, а событие потерялось
+  }, 1000);
+  addEventListener('scroll', () => { if (cur || px >= 0) recheck(); }, { passive: true });   // прокрутка колёсиком: список уехал из-под курсора / приехал под него
+  return { play, stop, state: () => ({ over: isOver(), playing: !!cur, loaded: !!buf, audio: ac && ac.state, loop: [loopA, loopB] }) };
 })();
 
 /* ===== навигация: подсветка текущего раздела, скрытые разделы не показываем ===== */
