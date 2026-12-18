@@ -1092,7 +1092,9 @@ function renderShinri(){
     return /trap/.test(k) ? (/explos/.test(k) ? "взрывная ловушка" : "ловушка") : /katana|yamato|sword|blade/.test(k) ? "меч"
       : /knife/.test(k) ? "нож" : /axe/.test(k) ? "топор" : /gun|pistol|rifle|revolver/.test(k) ? "огнестрел" : /poison/.test(k) ? "яд" : "оружие"; };
   // «Домашние»: кого я убивал в матчах (бот считает по хроникам Shinri Reviews)
-  const K = S.kills, kl = ((K && K.list) || []).filter(v => !/паден|fall/i.test(String(v.weapon || '')));   // падение не считаем (хроника путает, кто виноват)
+  // кого не показываю в «Домашних» (ник без значков вокруг, в нижнем регистре)
+  const hmHide = ["мирия"], hmKey = n => String(n || "").toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+  const K = S.kills, kl = ((K && K.list) || []).filter(v => !/паден|fall/i.test(String(v.weapon || '')) && !hmHide.includes(hmKey(v.nick)));   // падение не считаем (хроника путает, кто виноват)
   const nKill = n => n + " " + (n%10===1 && n%100!==11 ? "раз" : [2,3,4].includes(n%10) && ![12,13,14].includes(n%100) ? "раза" : "раз");
   const pl3 = (n, a, b, c) => n%10===1 && n%100!==11 ? a : [2,3,4].includes(n%10) && ![12,13,14].includes(n%100) ? b : c;
   const hmTag = (v, cls, inner) => { const url = v.id ? `${SHINRI_URL}/p/${encodeURIComponent(v.id)}` : "";
