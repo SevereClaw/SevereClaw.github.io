@@ -934,7 +934,15 @@ function renderMusic(){
     if (paused) sub = unpause(sub);
     now = title ? Object.assign({}, now, { details: unpause(title) || title, state: sub, paused }) : (sub ? Object.assign({}, now, { details: sub, state: null, paused }) : null);
   }
-  const tracks = ((ACT && ACT.music && ACT.music.tracks) || []).filter(t => t && t.title && !isLyric(t.title) && !isVideoFile(t.title, t.artist));
+  // пауза не новый трек: убираем «⏸ На паузе ·» и склеиваем подряд идущие повторы одного трека
+  const tracks = [];
+  for (const t0 of ((ACT && ACT.music && ACT.music.tracks) || [])){
+    if (!t0 || !t0.title || isLyric(t0.title) || isVideoFile(t0.title, t0.artist)) continue;
+    const t = Object.assign({}, t0, { title: unpause(t0.title) || t0.title, artist: unpause(t0.artist) });
+    const prev = tracks[tracks.length - 1];
+    if (prev && prev.title === t.title && (prev.artist || '') === (t.artist || '')) continue;
+    tracks.push(t);
+  }
   let card = '';
   if (now){
     const t = now.timestamps;
@@ -947,7 +955,7 @@ function renderMusic(){
     card = `<a class="track" href="${musicUrl(t.title, t.artist)}" target="_blank" rel="noopener" title="Открыть в YouTube Music"><div>${cover(t.cover)}</div><div class="t"><em class="past">Последний трек · ${esc(ago(t.time))}</em>
       <strong>${esc(t.title)}</strong>${t.artist ? `<p>${esc(t.artist)}</p>` : ''}</div></a>`;
   }
-  const list = now ? tracks.filter((t,i) => !(i === 0 && t.title === (now.details || now.state))) : tracks.slice(1);
+  const list = now ? tracks.filter((t,i) => !(i === 0 && t.title === (now.details || now.state))) : tracks.slice(1);   // в списке — то, что было до трека в карточке
   const hist = list.length ? `<div class="hist">${list.slice(0,10).map(t => `<a class="hi" href="${musicUrl(t.title, t.artist)}" target="_blank" rel="noopener" title="Открыть в YouTube Music">${cover(t.cover)}<div class="t"><b>${esc(t.title)}</b>${t.artist?`<small>${esc(t.artist)}</small>`:''}</div><time>${new Date(t.time).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</time></a>`).join('')}</div>` : '';
   if (!card && !hist){ box.innerHTML = ''; return; }
   box.innerHTML = `<div class="sub">Музыка${tracks.length ? `<small>сегодня ${tracks.length >= 10 ? '10+' : tracks.length} ${tracks.length === 1 ? 'трек' : tracks.length < 5 ? 'трека' : 'треков'}</small>` : ''}</div>${card}${hist}`;
