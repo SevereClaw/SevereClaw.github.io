@@ -965,8 +965,15 @@ function renderGames(){
   const box = $('games'); if (!box || !ACT || !ACT.games) return;
   const rbxSet = new Set(ACT.games.roblox || []);    // режимы Roblox (их название вместо «Roblox»)
   const gImg = g => {                                // картинка игры: своя → от бота (Steam, обложка режима Roblox) → запасная Roblox
+    if (g === 'Другие игры') return `<svg class="gother" viewBox="0 0 48 22" aria-hidden="true"><defs><linearGradient id="goG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d2a6e"/><stop offset="1" stop-color="#050d26"/></linearGradient></defs>
+      <rect width="48" height="22" fill="url(#goG)"/><rect x="4" y="5" width="9" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-opacity=".35" transform="rotate(-10 8.5 11)"/><rect x="7" y="4" width="9" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-opacity=".6" transform="rotate(-4 11.5 10)"/>
+      <path d="M24 7.5h12a5 5 0 0 1 4.7 3.3l1.6 4.6a2.3 2.3 0 0 1-3.7 2.5L35.8 15h-11.6l-2.8 2.9a2.3 2.3 0 0 1-3.7-2.5l1.6-4.6A5 5 0 0 1 24 7.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M25.5 10v3M24 11.5h3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="34.5" cy="10.6" r=".9" fill="currentColor"/><circle cx="36.6" cy="12.6" r=".9" fill="currentColor"/></svg>`;
     const fb = rbxSet.has(g) || /^roblox$/i.test(g) ? "art/roblox-bar.png" : "";
-    const src = ownArt(g)?.bar || ownArt(g)?.header || art[g] || fb;
+    // нет картинки от бота — берём из моего списка Steam по названию (Dying Light 2: Stay Human = Dying Light 2 Stay Human)
+    const nrm = x => String(x || '').toLowerCase().replace(/[^a-zа-яё0-9]/g, '');
+    const st = !art[g] && ((ACT.steam && ACT.steam.games) || []).find(x => nrm(x.name) === nrm(g));
+    const src = ownArt(g)?.bar || ownArt(g)?.header || art[g] || (st && (st.img || (st.appid && steamHeader(st.appid)))) || fb;
     return src ? `<img src="${esc(src)}" alt=""${fb && src !== fb ? ` data-fb="${fb}"` : ""} onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute('data-fb')}else this.remove()">` : "";
   };
   const alias = g => /^shinri\s*(tracker|trial)$/i.test(g) ? "Shinri Trial" : g;   // статус трекера называется «Shinri Tracker»

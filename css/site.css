@@ -896,3 +896,4 @@ html.dark-hour .dhtag{display:inline-flex;align-items:center;gap:6px;color:#6dff
 .momtabs button.on{color:#0a1a4a;border-color:transparent;font-weight:600}
 .momtabs button.on small{color:#0a1a4a}
 .momtabs button.on::before{transform:skewX(-10deg) scaleX(1)}
+.gb .nm svg.gother{width:48px;height:22px;flex:none;color:var(--acc);filter:drop-shadow(0 0 4px color-mix(in srgb,var(--acc) 50%,transparent))}
