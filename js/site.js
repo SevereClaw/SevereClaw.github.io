@@ -592,19 +592,22 @@ async function setTheme(game){
   if (game){ const t = GAME_THEME.find(([re]) => re.test(name)); c = t ? t[1] : await artColor(art); }
   if (accKey !== key) return;
   themeLock = c || null;
-  if (c) paint(c, hueShift(c, 42), 1.8); else { paint(...PALETTES[palIdx], 2.4); }
+  if (c) paint(c, hueShift(c, 42), 1.8); else { paint(...(isDarkHour() ? DARK_HOUR : PALETTES[palIdx]), 2.4); }
 }
 
 /* ===== живая палитра: два цвета темы (--acc и --acc2) плавно перетекают друг в друга.
    Пока я ни во что не играю — сайт сам медленно переходит между палитрами в духе Persona;
    запустил игру — всё мягко уходит в её цвета. */
-const PALETTES = [
-  ["#66e0ff", "#7b8cff"],   // Persona 3 — лунный голубой
-  ["#a78bfa", "#ff6bcb"],   // сумеречный фиолетовый
-  ["#ff4a5f", "#ffa94d"],   // Persona 5 — красный с янтарём
-  ["#ffd23f", "#6cf0b0"],   // Persona 4 — жёлтый с мятой
-  ["#ff4ddb", "#4de1ff"],   // киберпанк — неон
+const PALETTES = [         // Persona 3 Reload: лунная синева, море, лаванда
+  ["#3ad5ff", "#2f6bff"],   // лунный голубой → лазурь
+  ["#5ee0ff", "#8a7dff"],   // аква → лаванда
+  ["#1fb6ff", "#14e0c4"],   // глубокая синь → бирюза
+  ["#8fdcff", "#3a7bff"],   // светлое небо → синий
+  ["#45a8ff", "#b48cff"],   // синий → сиреневый
 ];
+// «Тёмный час» (00:00–01:00): зелёная луна, как в P3
+const DARK_HOUR = ["#4dff9e", "#d4ff5a"];
+const isDarkHour = () => new Date().getHours() === 0;
 let themeLock = null, palIdx = 0;
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function toRgb(c){ const x = toRgb.cx || (toRgb.cx = document.createElement('canvas').getContext('2d')); x.fillStyle = '#000'; x.fillStyle = c;
@@ -621,10 +624,15 @@ function paint(a, b, sec){
   r.setProperty('--acc', a); r.setProperty('--acc2', b);
 }
 setInterval(() => {
+  const dh = isDarkHour();
+  document.documentElement.classList.toggle('dark-hour', dh);
   if (themeLock || REDUCED || document.hidden) return;
+  if (dh){ paint(...DARK_HOUR, 4); return; }
   palIdx = (palIdx + 1) % PALETTES.length;
   paint(...PALETTES[palIdx], 7);
 }, 11000);
+document.documentElement.classList.toggle('dark-hour', isDarkHour());
+paint(...(isDarkHour() ? DARK_HOUR : PALETTES[0]), 0);       // сразу в палитру P3R (или «Тёмного часа»)
 
 /* ===== фон-видео (без звука), пока я слушаю музыку или смотрю что-то, но не играю ===== */
 const BG_CLIPS = ["art/bg/bg1", "art/bg/bg2", "art/bg/bg3", "art/bg/bg4"];
@@ -1445,11 +1453,13 @@ const P5 = (() => {
     const f = a.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(f1, t); f.frequency.exponentialRampToValueAtTime(f2, t + dur);
     n.buffer = b; n.connect(f); f.connect(env(a, t, peak, dur)); n.start(t);
   };
+  // P3R: мягкие стеклянные колокольчики и «вода» вместо резких щелчков
+  const bell = (a, t, f, peak, dur) => { tone(a, t, 'sine', f, f * .998, peak, dur); tone(a, t, 'sine', f * 2.01, f * 2, peak * .35, dur * .6); tone(a, t + .09, 'sine', f, f, peak * .25, dur); };
   const SOUNDS = {
-    hover:  (a, t) => { tone(a, t, 'square', 2400, 1500, .025, .03); },
-    select: (a, t) => { tone(a, t, 'sawtooth', 520, 780, .05, .06); tone(a, t + .05, 'square', 1040, 1560, .04, .09); noise(a, t, 3000, 6000, .03, .05); },
-    swoosh: (a, t) => { noise(a, t, 400, 5000, .09, .28); tone(a, t + .22, 'square', 180, 90, .06, .12); noise(a, t + .3, 5000, 900, .05, .25); },
-    toggle: (a, t) => { tone(a, t, 'triangle', 880, 1320, .07, .08); tone(a, t + .07, 'triangle', 1320, 1760, .06, .1); },
+    hover:  (a, t) => { bell(a, t, 2093, .035, .18); },
+    select: (a, t) => { bell(a, t, 1568, .05, .3); bell(a, t + .07, 2349, .045, .4); },
+    swoosh: (a, t) => { noise(a, t, 300, 2200, .07, .45); noise(a, t + .25, 2600, 500, .05, .5); bell(a, t + .38, 1760, .05, .5); bell(a, t + .46, 2637, .04, .6); },
+    toggle: (a, t) => { bell(a, t, 1319, .06, .25); bell(a, t + .08, 1976, .05, .35); },
   };
   function play(k){ if (!on) return; const a = ctx(); if (a) try { SOUNDS[k](a, a.currentTime); } catch(e){} }
 
@@ -1480,11 +1490,20 @@ const P5 = (() => {
     const land = () => { if (h){ h.classList.remove('slam'); void h.offsetWidth; h.classList.add('slam'); } };
     if (REDUCE || busy){ sec.scrollIntoView({ behavior: 'instant' }); land(); return; }
     busy = true; play('swoosh');
+    const vis = [...document.querySelectorAll('nav a[href^="#"]')].filter(a => !a.hidden);
+    const idx = vis.findIndex(a => a.getAttribute('href') === '#' + sec.id) + 1;
     wipe.querySelector('b').textContent = name;
+    wipe.querySelector('small').textContent = `${String(idx).padStart(2, '0')} / ${String(vis.length).padStart(2, '0')}`;
+    wipe.querySelectorAll('.bb').forEach(b => b.remove());
+    for (let k = 0; k < 16; k++){                               // пузырьки по ходу волны
+      const b = document.createElement('span'), r = 6 + Math.random() * 22;
+      b.className = 'bb'; b.style.cssText = `width:${r}px;height:${r}px;left:${10 + Math.random() * 80}%;top:${35 + Math.random() * 60}%;animation-delay:${(.15 + Math.random() * .35).toFixed(2)}s`;
+      wipe.appendChild(b);
+    }
     wipe.classList.remove('go'); void wipe.offsetWidth; wipe.classList.add('go');
-    setTimeout(() => { sec.scrollIntoView({ behavior: 'instant' }); history.replaceState(null, '', '#' + sec.id); }, 320);
-    setTimeout(land, 380);
-    setTimeout(() => { wipe.classList.remove('go'); busy = false; }, 700);
+    setTimeout(() => { sec.scrollIntoView({ behavior: 'instant' }); history.replaceState(null, '', '#' + sec.id); }, 430);
+    setTimeout(land, 520);
+    setTimeout(() => { wipe.classList.remove('go'); busy = false; }, 1050);
   }
   document.querySelectorAll('nav a[href^="#"]').forEach(a => a.addEventListener('click', e => {
     const sec = document.getElementById(a.getAttribute('href').slice(1)); if (!sec) return;
@@ -1796,8 +1815,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
     ps.length = n;
   }
   function mk(any){
-    return { x: Math.random()*W, y: any ? Math.random()*H : H + 10, r: Math.random()*1.6 + .3,
-             vy: -(Math.random()*.25 + .05), vx: (Math.random()-.5)*.08, a: Math.random()*.6 + .15,
+    const bub = Math.random() < .22;             // часть частиц — пузырьки, всплывающие как в толще воды
+    return { x: Math.random()*W, y: any ? Math.random()*H : H + 10, r: bub ? Math.random()*3 + 1.8 : Math.random()*1.6 + .3,
+             vy: -(Math.random()*.25 + (bub ? .25 : .05)), vx: (Math.random()-.5)*.08, a: Math.random()*.6 + .15, bub,
              tw: Math.random()*Math.PI*2, ts: Math.random()*.02 + .005, z: Math.random()*.8 + .2 };
   }
   addEventListener('resize', size); size();
@@ -1811,8 +1831,15 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
     for (const p of ps){
       p.y += p.vy; p.x += p.vx; p.tw += p.ts;
       if (p.y < -10 || p.x < -10 || p.x > W+10) Object.assign(p, mk(false));
-      const px = p.x - mx*30*p.z, py = p.y - my*30*p.z;
+      const px = p.x - mx*30*p.z + (p.bub ? Math.sin(p.tw * 3) * 3 : 0), py = p.y - my*30*p.z;
       const al = p.a * (.55 + .45*Math.sin(p.tw));
+      if (p.bub){
+        const rr = p.r * p.z * 1.8, cc = c1;
+        x.shadowBlur = 0; x.lineWidth = 1;
+        x.beginPath(); x.arc(px, py, rr, 0, 6.283); x.strokeStyle = `rgba(${cc[0]},${cc[1]},${cc[2]},${al * .8})`; x.stroke();
+        x.beginPath(); x.arc(px - rr * .35, py - rr * .35, rr * .28, 0, 6.283); x.fillStyle = `rgba(255,255,255,${al * .7})`; x.fill();
+        continue;
+      }
       x.beginPath(); x.arc(px, py, p.r*p.z*1.6, 0, 6.283);
       const cc = p.z > .6 ? c2 : c1, lt = cc.map(v => Math.round(v + (255 - v) * .35));
       x.fillStyle = `rgba(${lt[0]},${lt[1]},${lt[2]},${al})`;

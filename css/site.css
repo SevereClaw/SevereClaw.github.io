@@ -702,41 +702,74 @@ footer #dh{color:var(--acc);font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){.aurora i,h1 i,.now .ava::before{animation:none!important}}
 @media (max-width:640px){.aurora i{opacity:.16}}
 
-/* ================= Persona 5: меню, переходы, звук ================= */
+/* ================= Persona 3 Reload: меню, переходы, звук ================= */
 .chip.me b{color:var(--acc)}
 .chip.bd.today{border-color:var(--acc);color:var(--fg);box-shadow:0 0 22px -4px var(--acc);animation:bdp 1.6s ease-in-out infinite}
 @keyframes bdp{50%{box-shadow:0 0 34px 0 color-mix(in srgb,var(--acc) 70%,transparent)}}
-.chip{transition:transform .18s cubic-bezier(.7,0,.3,1),border-color .3s,color .3s,box-shadow .3s,background .3s}
-.chip:hover{transform:skewX(-10deg)}
+.chip{transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .3s,color .3s,box-shadow .3s,background .3s}
+.chip:hover{transform:translateY(-2px) skewX(-6deg)}
 
-/* пункты меню: при наведении — косая плашка цвета темы, как в меню P5 */
-nav a{isolation:isolate;padding-left:4px;padding-right:4px;margin:0 -4px}
-nav a::before{content:"";position:absolute;inset:9px -6px;background:var(--acc);z-index:-1;transform:skewX(-16deg) scaleX(0);transform-origin:0 50%;transition:transform .16s cubic-bezier(.7,0,.3,1)}
-nav a:hover::before{transform:skewX(-16deg) scaleX(1)}
-nav a:hover{color:#05070d;font-weight:600}
+/* лучи света сверху — как сквозь толщу воды */
+.rays{position:fixed;inset:0;z-index:-2;pointer-events:none;overflow:hidden;opacity:.55;mix-blend-mode:screen}
+.rays i{position:absolute;top:-30vh;height:130vh;width:14vw;transform-origin:50% 0;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 22%,transparent),transparent 75%);filter:blur(18px);animation:ray 11s ease-in-out infinite alternate}
+.rays i:nth-child(1){left:8%;transform:rotate(14deg);animation-duration:13s}
+.rays i:nth-child(2){left:34%;width:9vw;transform:rotate(9deg);animation-delay:-4s}
+.rays i:nth-child(3){left:58%;width:18vw;transform:rotate(18deg);animation-duration:15s;animation-delay:-7s}
+.rays i:nth-child(4){left:80%;width:7vw;transform:rotate(11deg);animation-delay:-2s}
+@keyframes ray{0%{opacity:.25}50%{opacity:1}100%{opacity:.4}}
 
-/* переход между разделами: чёрная полоса с акцентом наискосок через весь экран */
+/* пункты меню: выбранный — белая наклонная плашка с голубой тенью, текст тёмно-синий (меню P3R) */
+nav a{isolation:isolate;padding-left:6px;padding-right:6px;margin:0 -6px;transition:color .2s,transform .25s cubic-bezier(.2,.8,.2,1)}
+nav a::before{content:"";position:absolute;inset:8px -4px;background:#f2fbff;z-index:-1;
+  box-shadow:4px 4px 0 var(--acc),0 0 18px color-mix(in srgb,var(--acc) 60%,transparent);
+  transform:skewX(-12deg) scaleX(0);transform-origin:0 50%;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+nav a:hover::before{transform:skewX(-12deg) scaleX(1)}
+nav a:hover{color:#0a1a4a;transform:translateX(3px);font-weight:600}
+nav a.on{color:var(--acc)}
+
+/* переход между разделами: накатывающая синяя волна из нескольких слоёв, пузырьки и название раздела */
 #p5w{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden;visibility:hidden}
 #p5w.go{visibility:visible}
-#p5w i{position:absolute;left:0;top:-25%;bottom:-25%;width:260vw;
-  background:linear-gradient(90deg,#05070d 0 80%,var(--acc) 80% 93%,#fff 93% 95.5%,transparent 95.5%);
-  transform:translateX(-270vw) skewX(-16deg)}
-#p5w.go i{animation:p5sweep .66s cubic-bezier(.75,0,.25,1) forwards}
-@keyframes p5sweep{0%{transform:translateX(-270vw) skewX(-16deg)}45%,55%{transform:translateX(-62vw) skewX(-16deg)}100%{transform:translateX(112vw) skewX(-16deg)}}
-#p5w b{position:absolute;left:50%;top:50%;font:italic 800 clamp(44px,9vw,120px)/1 Rubik,sans-serif;letter-spacing:-.02em;text-transform:uppercase;color:#fff;white-space:nowrap;
-  text-shadow:6px 6px 0 var(--acc);opacity:0;transform:translate(-50%,-50%) rotate(-7deg) scale(1.4)}
-#p5w.go b{animation:p5word .66s cubic-bezier(.2,.9,.3,1) forwards}
-@keyframes p5word{0%,30%{opacity:0;transform:translate(-50%,-50%) rotate(-7deg) scale(1.5)}42%{opacity:1;transform:translate(-50%,-50%) rotate(-7deg) scale(1)}58%{opacity:1;transform:translate(-50%,-50%) rotate(-7deg) scale(1)}70%,100%{opacity:0;transform:translate(-40%,-50%) rotate(-7deg) scale(.95)}}
+#p5w i{position:absolute;inset:-5% -10%;transform:translateX(120%)}
+#p5w i.w1{background:linear-gradient(115deg,color-mix(in srgb,var(--acc) 90%,#fff),var(--acc));clip-path:polygon(14% 0,100% 0,100% 100%,0 100%)}
+#p5w i.w2{background:linear-gradient(115deg,var(--acc2),color-mix(in srgb,var(--acc2) 55%,#06123a));clip-path:polygon(10% 0,100% 0,100% 100%,0 100%)}
+#p5w i.w3{background:radial-gradient(120% 90% at 70% 40%,#0d2a6e,#050d26 70%);clip-path:polygon(8% 0,100% 0,100% 100%,0 100%)}
+#p5w.go i{animation:p3wave .9s cubic-bezier(.65,0,.35,1) forwards}
+#p5w.go i.w2{animation-delay:.05s}
+#p5w.go i.w3{animation-delay:.1s}
+@keyframes p3wave{0%{transform:translateX(120%) skewX(-10deg)}42%,58%{transform:translateX(0) skewX(-10deg)}100%{transform:translateX(-130%) skewX(-10deg)}}
+#p5w .ptt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:left;opacity:0}
+#p5w .ptt small{display:block;font:600 13px/1 Rubik,sans-serif;letter-spacing:.35em;color:color-mix(in srgb,var(--acc) 80%,#fff);margin:0 0 10px 6px;text-transform:uppercase}
+#p5w .ptt b{display:block;font:italic 800 clamp(44px,9vw,118px)/.95 Rubik,sans-serif;color:#f2fbff;letter-spacing:-.01em;white-space:nowrap;text-transform:uppercase;
+  text-shadow:0 0 30px color-mix(in srgb,var(--acc) 70%,transparent);transform:skewX(-8deg)}
+#p5w .ptt::after{content:"";display:block;height:4px;margin-top:12px;background:linear-gradient(90deg,var(--acc),transparent);transform-origin:0 50%;transform:scaleX(0)}
+#p5w.go .ptt{animation:p3tt .9s cubic-bezier(.2,.8,.2,1) forwards}
+#p5w.go .ptt::after{animation:p3line .9s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes p3tt{0%,28%{opacity:0;transform:translate(-44%,-50%);filter:blur(8px)}44%,60%{opacity:1;transform:translate(-50%,-50%);filter:none}76%,100%{opacity:0;transform:translate(-58%,-50%);filter:blur(6px)}}
+@keyframes p3line{0%,34%{transform:scaleX(0)}58%{transform:scaleX(1)}100%{transform:scaleX(1)}}
+#p5w .bb{position:absolute;border-radius:50%;border:1.5px solid rgba(220,245,255,.8);box-shadow:inset -2px -2px 0 rgba(255,255,255,.35),0 0 8px color-mix(in srgb,var(--acc) 60%,transparent);
+  animation:p3bub .9s cubic-bezier(.2,.7,.3,1) both}
+@keyframes p3bub{0%{opacity:0;transform:translateY(40px) scale(.4)}30%{opacity:1}100%{opacity:0;transform:translateY(-220px) scale(1)}}
 
-/* заголовок раздела «влетает», когда к нему перешли */
-h2.slam{animation:slam .6s cubic-bezier(.2,1.3,.4,1)}
-@keyframes slam{0%{opacity:0;transform:translateX(-60px) skewX(-24deg) scale(1.2)}55%{opacity:1;transform:translateX(6px) skewX(-6deg)}100%{transform:none}}
+/* заголовок раздела «вплывает», когда к нему перешли */
+h2.slam{animation:p3in .8s cubic-bezier(.2,.8,.2,1)}
+@keyframes p3in{0%{opacity:0;transform:translateX(50px) skewX(-8deg);filter:blur(8px)}60%{opacity:1;filter:none}100%{transform:none}}
+h2.slam::after{animation:p3bar .9s cubic-bezier(.2,.8,.2,1)}
+@keyframes p3bar{0%{transform:scaleX(0);transform-origin:0 50%}100%{transform:scaleX(1);transform-origin:0 50%}}
 
-/* кнопка звука */
-#snd{position:fixed;left:18px;bottom:18px;z-index:40;width:44px;height:44px;border:0;cursor:pointer;color:#05070d;background:var(--acc);
-  clip-path:polygon(12% 0,100% 6%,88% 100%,0 92%);transition:transform .18s cubic-bezier(.7,0,.3,1),filter .2s;
-  display:grid;place-items:center;box-shadow:0 0 20px color-mix(in srgb,var(--acc) 50%,transparent)}
-#snd:hover{transform:rotate(-8deg) scale(1.08)}
+/* «Тёмный час»: с 00:00 до 01:00 сайт уходит в зелёный */
+html.dark-hour body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(120% 80% at 50% 0,rgba(60,255,150,.09),rgba(10,40,20,.25));mix-blend-mode:screen}
+.dhtag{display:none}
+html.dark-hour .dhtag{display:inline-flex;align-items:center;gap:6px;color:#6dffab;border-color:#2e7a4f;text-shadow:0 0 8px #3aff8a}
+
+/* кнопка звука — белый ромб, как значки меню P3R */
+#snd{position:fixed;left:18px;bottom:18px;z-index:40;width:46px;height:46px;border:0;cursor:pointer;color:#0a1a4a;background:#f2fbff;
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);transition:transform .3s cubic-bezier(.2,.8,.2,1),background .3s;
+  display:grid;place-items:center;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--acc) 70%,transparent))}
+#snd::after{content:"";position:absolute;inset:3px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);border:0;background:transparent;box-shadow:inset 0 0 0 2px var(--acc)}
+#snd:hover{transform:rotate(45deg) scale(1.06)}
+#snd:hover svg{transform:rotate(-45deg)}
 #snd.off{background:#2a3142;color:var(--dim)}
-#snd svg{width:22px;height:22px}
-@media (prefers-reduced-motion:reduce){#p5w{display:none}h2.slam{animation:none}}
+#snd svg{width:20px;height:20px;transition:transform .3s}
+@media (prefers-reduced-motion:reduce){#p5w{display:none}h2.slam,h2.slam::after,.rays i{animation:none}}
