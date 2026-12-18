@@ -1165,15 +1165,26 @@ addEventListener('resize', () => {
   const n = Math.max(1, Math.floor(($('tgl').clientWidth + 14) / 334));
   if (n !== tgCols && tgCards.length){ tgCols = n; tgLayout(); }
 });
+/* фото постов: копии от бота (telegram-media.json) — ссылки Telegram через несколько дней протухают */
+let TGM = {}, tgmV = null, tgmBusy = false;
+async function loadTgMedia(){
+  const v = ACT && ACT.tgMediaV;
+  if (!v || v === tgmV || tgmBusy || !gistId) return;
+  tgmBusy = true;
+  try { const t = await rawFile(gistId, 'telegram-media.json'); if (t){ TGM = (JSON.parse(t).m) || {}; tgmV = v; renderTelegram(); } } catch(e){}
+  tgmBusy = false;
+}
+const tgImg = (key, url) => TGM[key] || url;
 function tgPhotos(p){
   const ph = (p.photos && p.photos.length ? p.photos : p.photo ? [p.photo] : []).slice(0, 4);
-  const one = u => `<div class="ph" style="background-image:url('${esc(u)}')"></div>`;
+  const one = (u, i) => `<div class="ph"><img src="${esc(tgImg(`${p.id}#${i}`, u))}" alt="" loading="lazy" onerror="this.parentNode.classList.add('nf');this.remove()"></div>`;
   if (ph.length < 2) return ph.map(one).join('');
   return `<div class="phs n${ph.length}">${ph.map(one).join('')}</div>`;
 }
 function renderTelegram(){
   const chans = (ACT && ACT.telegram) || [];
   // новая программа присылает posts; старая — один post (+ texts)
+  loadTgMedia();
   const list = chans.flatMap(c => (c.posts || [c.post, ...(c.texts || [])]).filter(Boolean).map(p => ({ c, p })))
     .sort((a, b) => (b.p.date || 0) - (a.p.date || 0));
   $('telegram').style.display = list.length ? '' : 'none';
@@ -1181,7 +1192,7 @@ function renderTelegram(){
   const shown = tgAll ? list : list.slice(0, TG_SHOW);
   tgCards = shown.map(({ c, p }) =>
     `<a class="tp" href="${esc(p.url)}" target="_blank" rel="noopener">
-      <div class="hd">${c.avatar ? `<img src="${esc(c.avatar)}" alt="" onerror="this.outerHTML='<span class=&quot;noav&quot;>${ICONS.tg.replace(/"/g,'&quot;')}</span>'">` : `<span class="noav">${ICONS.tg}</span>`}<div><b>${esc(c.title)}</b><small>@${esc(c.channel)}</small></div></div>
+      <div class="hd">${c.avatar ? `<img src="${esc(tgImg('avatar:' + c.channel, c.avatar))}" alt="" onerror="this.outerHTML='<span class=&quot;noav&quot;>${ICONS.tg.replace(/"/g,'&quot;')}</span>'">` : `<span class="noav">${ICONS.tg}</span>`}<div><b>${esc(c.title)}</b><small>@${esc(c.channel)}</small></div></div>
       ${tgPhotos(p)}
       ${p.text ? `<p>${esc(p.text)}</p>` : ''}
       <div class="ft"><span>${p.date ? agoLong(p.date) : ''}${p.views ? ' · ' + esc(p.views) + ' просм.' : ''}</span><span>Открыть в Telegram ↗</span></div></a>`);

@@ -773,3 +773,10 @@ html.dark-hour .dhtag{display:inline-flex;align-items:center;gap:6px;color:#6dff
 #snd.off{background:#2a3142;color:var(--dim)}
 #snd svg{width:20px;height:20px;transition:transform .3s}
 @media (prefers-reduced-motion:reduce){#p5w{display:none}h2.slam,h2.slam::after,.rays i{animation:none}}
+
+/* Telegram: фото картинкой (а не фоном), чтобы заметить битую ссылку и показать заглушку */
+.tp .ph{position:relative;overflow:hidden}
+.tp .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.tp .ph.nf{display:grid;place-items:center;background:linear-gradient(135deg,color-mix(in srgb,#2aabee 14%,#0b1220),#0b1220)}
+.tp .ph.nf::after{content:"📷  Фото — открыть в Telegram";font-size:13px;color:var(--dim);letter-spacing:.02em}
+.tp .phs .ph.nf::after{content:"📷"}
