@@ -718,7 +718,7 @@ buildFriends(FRIENDS);
 
 /* ================= гости ================= */
 const VIA = { discord:["Discord","ds"], telegram:["Telegram","tg"] };
-const SRC = { tg:"Telegram", ds:"Discord", yt:"YouTube", steam:"Steam", gh:"GitHub", search:"поиск", direct:"напрямую", other:"с других сайтов" };
+const SRC = { tg:"Telegram", ds:"Discord", vk:"VK", tt:"TikTok", yt:"YouTube", steam:"Steam", gh:"GitHub", search:"поиск", direct:"напрямую", other:"с других сайтов" };
 function ago(t){
   const s = (Date.now() - t)/1000;
   if (s < 90) return "только что";
@@ -772,24 +772,37 @@ async function ntfy(payload, beacon){
     } catch(e){ return; }                               // Discord недоступен (например, без VPN) — молча
   }
 }
+/* откуда пришёл гость: ссылка с ?from=, адрес предыдущей страницы или встроенный браузер приложения.
+   source.how — как поняли: link (?from=), ref (адрес страницы), app (браузер внутри Telegram/Discord/VK/Steam) */
 function source(){
   const q = new URLSearchParams(location.search).get('from');
-  if (q) return SRC[q] ? q : "other";
+  if (q){ source.how = "link"; return SRC[q] ? q : "other"; }
   let h = ""; try { h = new URL(document.referrer).hostname; } catch(e){}
-  if (!h) return "direct";
-  if (/(^|\.)t\.me$|telegram/.test(h)) return "tg";
-  if (/discord/.test(h)) return "ds";
-  if (/youtube|youtu\.be/.test(h)) return "yt";
-  if (/steam/.test(h)) return "steam";
-  if (/github/.test(h)) return "gh";
-  if (/google|yandex|bing|duckduckgo|ya\.ru/.test(h)) return "search";
   if (h === location.hostname) return null;
-  return "other";
+  const u = navigator.userAgent;
+  // встроенные браузеры приложений чаще всего не сообщают, с какой страницы пришли
+  const app = window.TelegramWebviewProxy || /Telegram/i.test(u) ? "tg" : /Discord/i.test(u) ? "ds" : /VKAndroidApp|vkclient/i.test(u) ? "vk"
+    : /Valve Steam|Steam Client/i.test(u) ? "steam" : /musical_ly|TikTok|BytedanceWebview/i.test(u) ? "tt" : "";
+  if (h){
+    source.how = "ref";
+    if (/(^|\.)t\.me$|telegram/.test(h)) return "tg";
+    if (/discord/.test(h)) return "ds";
+    if (/(^|\.)vk\.(com|ru)$|vkontakte|vk\.me$/.test(h)) return "vk";
+    if (/tiktok/.test(h)) return "tt";
+    if (/youtube|youtu\.be/.test(h)) return "yt";
+    if (/steam/.test(h)) return "steam";
+    if (/github/.test(h)) return "gh";
+    if (/google|yandex|bing|duckduckgo|ya\.ru/.test(h)) return "search";
+    if (!app) return "other";
+  }
+  if (app){ source.how = "app"; return app; }
+  return "direct";
 }
 function browser(){
   const u = navigator.userAgent;
   return /YaBrowser|Yowser/.test(u) ? "Яндекс" : /SamsungBrowser/.test(u) ? "Samsung" : /OPR\/|Opera/.test(u) ? "Opera" : /Edg\//.test(u) ? "Edge"
-    : /Telegram/i.test(u) ? "Telegram" : /Discord/i.test(u) ? "Discord" : /VKAndroidApp|vkclient/i.test(u) ? "VK"
+    : /Telegram/i.test(u) || window.TelegramWebviewProxy ? "Telegram" : /Discord/i.test(u) ? "Discord" : /VKAndroidApp|vkclient/i.test(u) ? "VK"
+    : /Valve Steam|Steam Client/i.test(u) ? "Steam"
     : /Firefox|FxiOS/.test(u) ? "Firefox" : /Chrome|CriOS/.test(u) ? "Chrome" : /Safari/.test(u) ? "Safari" : "?";
 }
 function device(){
@@ -810,7 +823,7 @@ function device(){
   let tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch(e){}
   ntfy({ t:"visit", src, dev:device(), br:browser(), mob: matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600,
     scr: screen.width + "x" + screen.height, back, vid, lang:(navigator.language||"").slice(0,5), tz, ref: ref === location.hostname ? "" : ref,
-    at: location.hash.slice(1, 20) });
+    how: source.how || "", at: location.hash.slice(1, 20) });
   trackStay(vid);
 })();
 
