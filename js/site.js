@@ -1637,6 +1637,70 @@ const HomieTune = (() => {
   return { play, stop, state: () => ({ over: isOver(), playing: !!cur, loaded: !!buf, audio: ac && ac.state, loop: [loopA, loopB] }) };
 })();
 
+/* ===== совместимость: какой у гостя браузер и что в нём не будет работать на полную =====
+   Проверяем сами возможности (а не только название): звук, память, цвета, размытие, наведение, Steam, Discord.
+   Если важное не работает — через пару секунд снизу карточка с объяснением и советом (закрыл — больше не показываем,
+   пока набор проблем тот же). Полный список ✓/✗ — по ссылке «Проверить браузер» в подвале. */
+const Compat = (() => {
+  const ua = navigator.userAgent;
+  const ver = re => { const m = ua.match(re); return m ? m[1].split('.')[0] : ''; };
+  const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(ua));
+  const inapp = /Telegram|TelegramBot/i.test(ua) || (/iPhone|Android/.test(ua) && typeof window.TelegramWebviewProxy !== 'undefined') ? 'Telegram'
+    : /Discord/i.test(ua) ? 'Discord' : /VKAndroidApp|vkclient|VKCOM/i.test(ua) ? 'ВКонтакте' : /Instagram/i.test(ua) ? 'Instagram'
+    : /FBAN|FBAV/i.test(ua) ? 'Facebook' : /TikTok|musical_ly|BytedanceWebview/i.test(ua) ? 'TikTok' : /; wv\)/.test(ua) ? 'приложения' : '';
+  const name = /YaBrowser/.test(ua) ? 'Яндекс Браузер ' + ver(/YaBrowser\/([\d.]+)/) : /SamsungBrowser/.test(ua) ? 'Samsung Internet ' + ver(/SamsungBrowser\/([\d.]+)/)
+    : /OPR\//.test(ua) ? 'Opera ' + ver(/OPR\/([\d.]+)/) : /Edg\//.test(ua) ? 'Edge ' + ver(/Edg\/([\d.]+)/)
+    : /Firefox\//.test(ua) ? 'Firefox ' + ver(/Firefox\/([\d.]+)/) : /FxiOS/.test(ua) ? 'Firefox (iOS)'
+    : /CriOS/.test(ua) ? 'Chrome (iOS)' : /Chrome\//.test(ua) ? 'Chrome ' + ver(/Chrome\/([\d.]+)/)
+    : /Safari\//.test(ua) ? 'Safari ' + ver(/Version\/([\d.]+)/) : 'неизвестный браузер';
+  const browser = inapp ? `встроенный браузер ${inapp}` : name.trim();
+  const sup = (p, v) => { try { return CSS.supports(p, v); } catch(e){ return false; } };
+  const storeOk = (() => { try { localStorage.setItem('_c', '1'); localStorage.removeItem('_c'); return true; } catch(e){ return false; } })();
+  const openHint = inapp ? 'Открой сайт в обычном браузере: меню ⋯ (или ↗) → «Открыть в браузере».' : '';
+  // sev: 2 — важное (показываем карточку), 1 — заметное (карточка, если не одно), 0 — просто к сведению
+  const checks = [
+    { id: 'inapp', ok: !inapp, sev: 2, title: 'Обычный браузер', bad: `Ты во встроенном браузере ${inapp}: там часто не работают звук, вход через Discord и Telegram, ролики TikTok и кнопка «Зайти» в Steam. ${openHint}` },
+    { id: 'audio', ok: !!(window.AudioContext || window.webkitAudioContext), sev: 2, title: 'Звук', bad: 'Браузер не умеет Web Audio: не будет звуков интерфейса и музыки в «Домашних».' },
+    { id: 'colors', ok: sup('color', 'color-mix(in srgb, red, blue)') && !!(window.CSS && CSS.registerProperty), sev: 1, title: 'Живые цвета', bad: 'Браузер устарел для живой палитры: цвета будут переключаться рывком, часть подсветок пропадёт. Обнови браузер.' },
+    { id: 'store', ok: storeOk, sev: 1, title: 'Память браузера', bad: 'Сайт не может ничего запомнить (приватный режим или запрет данных сайтов): звук, опрос и прочее будут сбрасываться.' },
+    { id: 'io', ok: 'IntersectionObserver' in window, sev: 1, title: 'Появление блоков', bad: 'Нет IntersectionObserver: блоки появятся без анимации, часть счётчиков не обновится. Обнови браузер.' },
+    { id: 'blur', ok: sup('backdrop-filter', 'blur(2px)') || sup('-webkit-backdrop-filter', 'blur(2px)'), sev: 0, title: 'Стекло под меню', bad: 'Меню будет без размытия фона.' },
+    { id: 'hover', ok: matchMedia('(hover: hover)').matches, sev: 0, title: 'Наведение курсором', bad: 'На сенсорном экране нет наведения: музыку «Домашних» включай касанием списка.' },
+    { id: 'steam', ok: !mobile && !inapp, sev: 0, title: 'Кнопка «Зайти ко мне» (Steam)', bad: mobile ? 'Работает только на компьютере с установленным Steam.' : 'Во встроенном браузере ссылки steam:// не открываются.' },
+    { id: 'motion', ok: !matchMedia('(prefers-reduced-motion: reduce)').matches, sev: 0, title: 'Анимации', bad: 'В системе включено «уменьшить движение» — анимации и переходы отключены (это твоя настройка).' },
+    { id: 'discord', ok: null, sev: 1, title: 'Discord доступен', bad: 'Discord у тебя не открывается (часто — без VPN): не получится отметиться через Discord, и я не узнаю о твоём заходе. Отметься через Telegram или включи VPN.' },
+  ];
+  // Discord: доступен ли вообще (через него сайт сообщает мне о гостях и через него вход)
+  const discordP = fetch('https://discord.com/api/v10/gateway', { signal: AbortSignal.timeout ? AbortSignal.timeout(7000) : undefined, cache: 'no-store' })
+    .then(r => r.ok).catch(() => false).then(ok => { checks.find(c => c.id === 'discord').ok = ok; return ok; });
+
+  const box = $('compat');
+  const problems = minSev => checks.filter(c => c.ok === false && c.sev >= minSev);
+  function render(full){
+    const list = full ? checks : problems(1);
+    box.innerHTML = `<div class="cmp-h"><span class="cmp-ic">${full ? 'ⓘ' : '!'}</span><div><b>${full ? 'Твой браузер' : 'Сайт работает не на полную'}</b><small>${esc(browser)}${mobile ? ' · телефон' : ''}</small></div>
+        <button type="button" class="cmp-x" aria-label="Закрыть">×</button></div>
+      <ul>${list.map(c => `<li class="${c.ok === false ? 'no' : c.ok ? 'ok' : 'wait'}"><span>${c.ok === false ? '✗' : c.ok ? '✓' : '…'}</span><div><b>${esc(c.title)}</b>${c.ok === false ? `<small>${esc(c.bad)}</small>` : ''}</div></li>`).join('')}</ul>
+      ${full ? '' : `<div class="cmp-f"><button type="button" class="cmp-more">Все проверки</button><button type="button" class="cmp-ok">Понятно</button></div>`}`;
+    box.hidden = false; requestAnimationFrame(() => box.classList.add('on'));
+    const key = problems(1).map(c => c.id).join(',');
+    const close = () => { box.classList.remove('on'); setTimeout(() => { box.hidden = true; }, 350); if (!full) store.set('compatSeen', key); };
+    box.querySelector('.cmp-x').onclick = close;
+    const ok = box.querySelector('.cmp-ok'); if (ok) ok.onclick = close;
+    const more = box.querySelector('.cmp-more'); if (more) more.onclick = () => { store.set('compatSeen', key); render(true); };
+  }
+  // сама карточка — если есть важное или несколько заметных проблем, и этот набор ещё не закрывали
+  setTimeout(async () => {
+    await Promise.race([discordP, new Promise(ok => setTimeout(ok, 7500))]);
+    const p = problems(1), key = p.map(c => c.id).join(',');
+    if (!p.length || store.get('compatSeen') === key) return;
+    if (!p.some(c => c.sev >= 2) && p.length < 2 && p[0].id !== 'discord') return;
+    render(false);
+  }, 3500);
+  $('cmpOpen').onclick = async () => { render(true); await discordP; if (!box.hidden) render(true); };
+  return { browser, mobile, inapp, checks };
+})();
+
 /* ===== навигация: подсветка текущего раздела, скрытые разделы не показываем ===== */
 (() => {
   const links = [...document.querySelectorAll('nav a[href^="#"]')];
