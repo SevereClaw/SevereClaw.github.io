@@ -1589,7 +1589,7 @@ const HomieTune = (() => {
     g.gain.setValueAtTime(0.0001, ac.currentTime); g.gain.exponentialRampToValueAtTime(VOL, ac.currentTime + .6);
     s.start(0, from); startAt = ac.currentTime - (from - loopA);
     cur = { s, g, an };
-    document.querySelectorAll('.homies').forEach(h => h.classList.add('playing'));
+    document.querySelectorAll('.homies').forEach(h => h.classList.add('hm-on'));
     beat();
   }
   function stop(){
@@ -1599,7 +1599,7 @@ const HomieTune = (() => {
     g.gain.cancelScheduledValues(ac.currentTime); g.gain.setValueAtTime(Math.max(.0001, g.gain.value), ac.currentTime);
     g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + .7);
     setTimeout(() => { try { s.stop(); s.disconnect(); g.disconnect(); } catch(e){} }, 800);
-    document.querySelectorAll('.homies').forEach(h => { h.classList.remove('playing'); h.style.setProperty('--beat', 0); });
+    document.querySelectorAll('.homies').forEach(h => { h.classList.remove('hm-on'); h.style.setProperty('--beat', 0); });
   }
   function beat(){                                   // басы → --beat (0…1): подсветка и «пульс» списка
     cancelAnimationFrame(raf);
@@ -1608,7 +1608,7 @@ const HomieTune = (() => {
       an.getByteFrequencyData(data);
       let sum = 0; for (let i = 1; i < 9; i++) sum += data[i];
       const v = Math.min(1, Math.max(0, (sum / 8 - 110) / 120));
-      document.querySelectorAll('.homies').forEach(h => { h.style.setProperty('--beat', v.toFixed(3)); h.classList.add('playing'); });   // список мог перерисоваться
+      document.querySelectorAll('.homies').forEach(h => { h.style.setProperty('--beat', v.toFixed(3)); h.classList.add('hm-on'); });   // список мог перерисоваться
       raf = requestAnimationFrame(step);
     };
     step();
