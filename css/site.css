@@ -897,3 +897,62 @@ html.dark-hour .dhtag{display:inline-flex;align-items:center;gap:6px;color:#6dff
 .momtabs button.on small{color:#0a1a4a}
 .momtabs button.on::before{transform:skewX(-10deg) scaleX(1)}
 .gb .nm svg.gother{width:48px;height:22px;flex:none;color:var(--acc);filter:drop-shadow(0 0 4px color-mix(in srgb,var(--acc) 50%,transparent))}
+
+/* ================= P3R: единый стиль для всех разделов ================= */
+/* контраст: подписи читаются и на телефоне */
+:root{--dim:#a3b1c6;--faint:#6f7e96;--card:rgba(110,170,255,.045);--plate:#f2fbff;--ink:#0a1a4a;--panel:color-mix(in srgb,var(--acc) 3%,#08101f)}
+
+/* заголовок раздела: номер — белая наклонная плашка с тенью цвета темы, название — крупно */
+h2{align-items:center;gap:16px;font:600 20px/1 Oswald,sans-serif;letter-spacing:.06em;color:var(--fg);margin-bottom:24px}
+h2 span{position:relative;isolation:isolate;display:inline-block;padding:6px 11px 5px;margin-left:4px;font:600 17px/1 Oswald,sans-serif;letter-spacing:.04em;
+  background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--ink)}
+h2 span::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--plate);transform:skewX(-14deg);
+  box-shadow:4px 4px 0 var(--acc),0 0 18px color-mix(in srgb,var(--acc) 45%,transparent)}
+h2::after{height:2px;background:linear-gradient(90deg,var(--acc),color-mix(in srgb,var(--acc2) 40%,transparent) 30%,transparent)}
+@media (max-width:640px){h2{font-size:18px;gap:12px}h2 span{font-size:15px}}
+
+/* подзаголовки внутри раздела: ромбик, как значки меню */
+.sub{color:color-mix(in srgb,var(--fg) 78%,var(--acc));font-weight:500}
+.sub::before{width:7px;height:7px;transform:rotate(45deg)}
+.sub small{color:var(--faint)}
+
+/* все плитки и списки — одна синяя «стеклянная» панель вместо чёрных таблиц */
+:is(.row,.hi,.shc .c,.shtr .k,.shr article,.pj,.ci){background-color:var(--panel)}
+.cm{background:var(--panel)}
+:is(.qai,.tp,.yv,.tt){background-color:var(--card)}
+
+/* при наведении — полоса цвета темы слева, как курсор в меню P3R */
+:is(a.act,a.track,.sg,a.shp,.tp,.yv,.qai):hover{box-shadow:inset 3px 0 0 var(--acc),0 10px 34px -14px color-mix(in srgb,var(--acc) 55%,transparent)}
+:is(.row,a.hi,.ci):hover{box-shadow:inset 3px 0 0 var(--acc),0 0 0 1px color-mix(in srgb,var(--acc) 55%,transparent),0 12px 30px -14px color-mix(in srgb,var(--acc) 60%,transparent)}
+:is(.shc a.c,.shl a.c):hover{box-shadow:inset 3px 0 0 currentColor,0 0 0 1px var(--line2)}
+.pj:hover{box-shadow:inset 3px 0 0 var(--d,var(--acc)),0 0 0 1px color-mix(in srgb,var(--d,var(--acc)) 55%,transparent),0 18px 40px -18px color-mix(in srgb,var(--d,var(--acc)) 60%,transparent)}
+.pj h3::before{transform:rotate(45deg)}
+
+/* кнопки: при наведении — белая наклонная плашка, как пункты меню */
+:is(.btn,.askbtn,.tt .ph a){position:relative;isolation:isolate}
+:is(.btn,.askbtn,.tt .ph a)::before{content:"";position:absolute;inset:-1px;z-index:-1;background:var(--plate);box-shadow:3px 3px 0 var(--acc);
+  transform:skewX(-10deg) scaleX(0);transform-origin:0 50%;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+:is(.btn,.askbtn,.tt .ph a):hover{color:var(--ink);border-color:transparent;background-color:transparent}
+:is(.btn,.askbtn,.tt .ph a):hover::before{transform:skewX(-10deg) scaleX(1)}
+.askbtn::before{border-radius:999px;transform:scaleX(0)}
+.askbtn:hover::before{transform:scaleX(1)}
+
+/* окна (опрос, отзывы): тёмно-синяя панель с полосой цвета темы и наклонной полосой света */
+:is(.ask,.rwm) .box{border:1px solid var(--line2);border-left:4px solid var(--acc);
+  background:linear-gradient(115deg,transparent 64%,color-mix(in srgb,var(--acc) 9%,transparent) 64% 71%,transparent 71%),linear-gradient(160deg,#0d1f4d,#070d1e 62%)}
+.ask .opts button:hover,.ask .opts button:focus-visible{background:var(--plate);color:var(--ink);border-color:var(--plate);box-shadow:4px 4px 0 var(--acc);transform:translateX(6px)}
+.ask .opts button:hover .ic svg,.ask .opts button:focus-visible .ic svg{stroke:var(--ink)}
+.ask .opts button[data-who=friend]:hover .ic svg{stroke:#d6338f;fill:rgba(214,51,143,.18)}
+
+/* шапка: чипы — наклонные плашки */
+.chip{position:relative;transform:skewX(-8deg);border-left:3px solid color-mix(in srgb,var(--acc) 70%,transparent)}
+.chip > *{display:inline-block;transform:skewX(8deg)}
+.chip:hover{transform:translateY(-2px) skewX(-8deg)}
+.lead{color:color-mix(in srgb,var(--fg) 72%,var(--acc))}
+
+/* мелкие подписи — не меньше 12px */
+:is(.act em,.shm em,.track em,.act .chips span,.shm .chips span,.hi time,.glab,.shtg button){font-size:12px}
+footer{color:var(--dim)}
+/* соигрок без известного персонажа: буква ника в наклонной плашке */
+.shc .c .ini{width:44px;height:44px;flex:none;display:grid;place-items:center;font:600 20px/1 Oswald,sans-serif;color:var(--ink);background:var(--plate);
+  clip-path:polygon(14% 0,100% 0,86% 100%,0 100%);box-shadow:inset -4px -4px 0 color-mix(in srgb,var(--acc) 70%,transparent)}

@@ -1112,10 +1112,12 @@ function renderShinri(){
       <div class="k"><b>${T.framed}</b><small>казнили невиновным</small></div>
       <div class="k"><b>${T.votes}</b><small>${pl(T.votes, "голос", "голоса", "голосов").replace(/^\d+ /, "")} против меня · подозревали в ${pl(T.suspected, "суде", "судах", "судах")}</small></div>
     </div>` : "";
-  // С кем чаще всего попадаю в один матч
+  // С кем чаще всего попадаю в один матч; персонаж не известен — плашка с первой буквой ника, а не общая картинка игры
+  const mateImg = v => { const id = v.charId || (shinriChar(v.char) || {}).id;
+    return id ? shImg(id) : `<span class="ini" aria-hidden="true">${esc([...String(v.nick || "?").replace(/^[^\p{L}\p{N}]+/u, "") || "?"][0].toUpperCase())}</span>`; };
   const ml = (K && K.mates) || [];
   const mates = ml.length ? `<div class="sub" style="margin-top:26px">С кем играю<small>чаще всего в одном матче</small></div>
-    <div class="shc shk shm8">${ml.slice(0, 8).map(v => `<a class="c" href="${esc(SHINRI_URL + "/p/" + encodeURIComponent(v.id))}" target="_blank" rel="noopener" title="Профиль ${esc(v.nick)} на Shinri Reviews">${shImg(v.charId || (shinriChar(v.char) || {}).id)}
+    <div class="shc shk shm8">${ml.slice(0, 8).map(v => `<a class="c" href="${esc(SHINRI_URL + "/p/" + encodeURIComponent(v.id))}" target="_blank" rel="noopener" title="Профиль ${esc(v.nick)} на Shinri Reviews">${mateImg(v)}
       <div class="t"><b>${esc(v.nick)}</b><small>${esc([nMatch(v.n) + " вместе", v.char ? "был " + v.char : "", v.last ? ago(v.last) : ""].filter(Boolean).join(" · "))}</small></div><em>×${esc(v.n)}</em><i style="width:${v.n / ml[0].n * 100}%"></i></a>`).join("")}</div>` : "";
   // персонаж недели — крупно, с портретом во весь блок
   const wk = S.week && (S.week.chars || []).find(c => c.matches > 0 && isCh(c));
@@ -1702,6 +1704,10 @@ const Compat = (() => {
     const p = problems(1), key = p.map(c => c.id).join(',');
     if (!p.length || store.get('compatSeen') === key) return;
     if (!p.some(c => c.sev >= 2) && p.length < 2 && p[0].id !== 'discord') return;
+    // не поверх опроса «Кто ты мне?»: сначала его закрывают, потом — карточка
+    const ask = $('ask');
+    while (ask && ask.classList.contains('on')) await new Promise(ok => setTimeout(ok, 400));
+    await new Promise(ok => setTimeout(ok, 600));
     render(false);
   }, 3500);
   $('cmpOpen').onclick = async () => { render(true); await discordP; if (!box.hidden) render(true); };
