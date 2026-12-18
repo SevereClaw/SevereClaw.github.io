@@ -1891,9 +1891,20 @@ function clipLazy(v){ if (clipIO) clipIO.observe(v); else { v.preload = 'metadat
   if (!j || !/^[\d.]{7,15}:\d{2,5}$/.test(j)) return;
   history.replaceState(null, '', location.pathname + location.hash);
   setTimeout(() => { location.href = 'steam://connect/' + j; try { toast('Открываю Steam — подключение к лобби…'); } catch(e){} }, 300); })();
+let momCat = store.get('momCat') || 'all';
+const clipCat = c => c.cat || (c.game === 'Shinri Trial' ? 'shinri' : 'games');
 function renderMoments(){
-  const list = ((ACT && ACT.clips) || []).filter(c => c && c.url && clipAlive(c));
-  $('moments').style.display = list.length ? '' : 'none';
+  const alive = ((ACT && ACT.clips) || []).filter(c => c && c.url && clipAlive(c));
+  $('moments').style.display = alive.length ? '' : 'none';
+  // вкладки — когда есть клипы и из Shinri, и из других игр (у них разные каналы в Discord)
+  const n = { all: alive.length, shinri: alive.filter(c => clipCat(c) === 'shinri').length };
+  n.games = n.all - n.shinri;
+  const tabs = n.shinri && n.games;
+  if (!tabs || !n[momCat]) momCat = 'all';
+  $('momTabs').innerHTML = tabs ? [['all', 'Все'], ['shinri', 'Shinri Trial'], ['games', 'Другие игры']].map(([k, t]) =>
+    `<button type="button" role="tab" data-cat="${k}" class="${k === momCat ? 'on' : ''}" aria-selected="${k === momCat}">${t}<small>${n[k]}</small></button>`).join('') : '';
+  $('momTabs').onclick = e => { const b = e.target.closest('[data-cat]'); if (!b) return; momCat = b.dataset.cat; store.set('momCat', momCat); renderMoments(); };
+  const list = momCat === 'all' ? alive : alive.filter(c => clipCat(c) === momCat);
   $('mom').innerHTML = list.slice(0, 9).map((c, i) => {
     const info = c.char ? shinriChar(c.charId || c.char) || shinriChar(c.char) : null;
     const face = c.char ? shImg(c.charId || (info && info.id)) : "";
