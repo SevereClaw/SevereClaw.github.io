@@ -635,10 +635,12 @@ document.documentElement.classList.toggle('dark-hour', isDarkHour());
 paint(...(isDarkHour() ? DARK_HOUR : PALETTES[0]), 0);       // сразу в палитру P3R (или «Тёмного часа»)
 
 /* ===== фон-видео (без звука), пока я слушаю музыку или смотрю что-то, но не играю ===== */
-const BG_CLIPS = ["art/bg/bg1", "art/bg/bg2", "art/bg/bg3", "art/bg/bg4"];
+const BG_CLIPS = ["art/bg/bg1", "art/bg/bg2", "art/bg/bg3", "art/bg/bg4", "art/bg/bg5", "art/bg/bg6", "art/bg/bg7"];
 let chillOn = false, chillIdx = Math.floor(Math.random() * BG_CLIPS.length);
+// широкие ролики на обычном экране обрезаются по бокам — держим в кадре главное
+const BG_POS = { "art/bg/bg6": "18% 50%" };
 function chillLoad(v, c, play){
-  v.poster = c + ".jpg";
+  v.poster = c + ".jpg"; v.style.objectPosition = BG_POS[c] || "";
   const lite = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData);
   if (lite){ v.removeAttribute('src'); v.load(); return; }            // экономия трафика / без движения — только картинка
   v.src = c + ".mp4"; if (play) v.play().catch(() => {});
