@@ -1411,6 +1411,88 @@ async function loadGist(){
   } catch(e){ console.warn('loadGist', e); }
 }
 
+/* ===== обо мне: возраст считается сам по дате рождения, 16 декабря — праздник ===== */
+(() => {
+  const BORN = [2005, 11, 16];                         // 16 декабря 2005
+  const now = new Date(), y = now.getFullYear();
+  let age = y - BORN[0]; if (now.getMonth() < BORN[1] || (now.getMonth() === BORN[1] && now.getDate() < BORN[2])) age--;
+  const word = age % 10 === 1 && age % 100 !== 11 ? 'год' : [2,3,4].includes(age % 10) && ![12,13,14].includes(age % 100) ? 'года' : 'лет';
+  $('age').textContent = `${age} ${word}`;
+  const bd = $('bday'), today = now.getMonth() === BORN[1] && now.getDate() === BORN[2];
+  let next = new Date(y, BORN[1], BORN[2]); if (next < new Date(y, now.getMonth(), now.getDate())) next = new Date(y + 1, BORN[1], BORN[2]);
+  const days = Math.round((next - new Date(y, now.getMonth(), now.getDate())) / 864e5);
+  if (today){
+    bd.classList.add('today'); bd.innerHTML = '<b>🎂 ДР</b>сегодня!';
+    if (!sessionStorage.getItem('bdToast')){ try { sessionStorage.setItem('bdToast', 1); } catch(e){} setTimeout(() => toast(`🎂 Сегодня у Максима день рождения — ${age}!`), 1200); }
+  } else bd.title = `16 декабря · через ${days} ${days % 10 === 1 && days % 100 !== 11 ? 'день' : [2,3,4].includes(days % 10) && ![12,13,14].includes(days % 100) ? 'дня' : 'дней'}`;
+})();
+
+/* ===== Persona 5: звуки интерфейса и резкие переходы между разделами =====
+   Звуки синтезируются прямо в браузере (Web Audio), файлов нет. Браузер разрешает звук только после
+   первого нажатия на странице — до этого всё тихо. Кнопка внизу слева выключает звук (запоминается). */
+const P5 = (() => {
+  let on = store.get('snd') !== '0', ac = null, lastHover = 0, lastEl = null;
+  const ctx = () => {
+    if (!ac){ try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ return null; } }
+    if (ac.state === 'suspended') ac.resume().catch(() => {});
+    return ac.state === 'running' ? ac : null;
+  };
+  const env = (a, t, peak, dur) => { const g = a.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + .004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); g.connect(a.destination); return g; };
+  const tone = (a, t, type, f1, f2, peak, dur) => { const o = a.createOscillator(); o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur); o.connect(env(a, t, peak, dur)); o.start(t); o.stop(t + dur + .02); };
+  const noise = (a, t, f1, f2, peak, dur) => {
+    const n = a.createBufferSource(), b = a.createBuffer(1, Math.ceil(a.sampleRate * dur), a.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const f = a.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(f1, t); f.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    n.buffer = b; n.connect(f); f.connect(env(a, t, peak, dur)); n.start(t);
+  };
+  const SOUNDS = {
+    hover:  (a, t) => { tone(a, t, 'square', 2400, 1500, .025, .03); },
+    select: (a, t) => { tone(a, t, 'sawtooth', 520, 780, .05, .06); tone(a, t + .05, 'square', 1040, 1560, .04, .09); noise(a, t, 3000, 6000, .03, .05); },
+    swoosh: (a, t) => { noise(a, t, 400, 5000, .09, .28); tone(a, t + .22, 'square', 180, 90, .06, .12); noise(a, t + .3, 5000, 900, .05, .25); },
+    toggle: (a, t) => { tone(a, t, 'triangle', 880, 1320, .07, .08); tone(a, t + .07, 'triangle', 1320, 1760, .06, .1); },
+  };
+  function play(k){ if (!on) return; const a = ctx(); if (a) try { SOUNDS[k](a, a.currentTime); } catch(e){} }
+
+  // щелчки при наведении и нажатии
+  const HOVER = 'nav a,.chip,.row,.pj,.btn,.act,.track,.shp,.sach a,.run a,.sg,.ci,.hi,button,#snd';
+  document.addEventListener('pointerover', e => {
+    if (e.pointerType === 'touch') return;
+    const el = e.target.closest(HOVER); if (!el || el === lastEl) return; lastEl = el;
+    const t = performance.now(); if (t - lastHover < 45) return; lastHover = t; play('hover');
+  }, { passive: true });
+  document.addEventListener('pointerout', e => { if (lastEl && !lastEl.contains(e.relatedTarget)) lastEl = null; }, { passive: true });
+  document.addEventListener('pointerdown', () => ctx(), { passive: true });             // «разбудить» звук первым нажатием
+  document.addEventListener('click', e => { const el = e.target.closest('a[href],button'); if (el && !el.closest('nav') && el.id !== 'snd') play('select'); }, true);
+
+  // кнопка звука
+  const btn = $('snd');
+  const ICON_ON = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1A9 9 0 0 0 14 3.2z"/></svg>';
+  const ICON_OFF = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 4V5L7 9H3zm17.6 3 2.2-2.2-1.4-1.4-2.2 2.2-2.2-2.2-1.4 1.4 2.2 2.2-2.2 2.2 1.4 1.4 2.2-2.2 2.2 2.2 1.4-1.4z"/></svg>';
+  const sync = () => { btn.innerHTML = on ? ICON_ON : ICON_OFF; btn.classList.toggle('off', !on); btn.title = on ? 'Звук интерфейса: вкл' : 'Звук интерфейса: выкл'; btn.setAttribute('aria-pressed', on); };
+  btn.onclick = () => { on = !on; store.set('snd', on ? '1' : '0'); sync(); if (on){ ctx(); setTimeout(() => play('toggle'), 30); } };
+  sync();
+
+  // переход между разделами: полоса через экран с названием раздела, прыжок под ней, заголовок «влетает»
+  const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wipe = $('p5w'); let busy = false;
+  function go(sec, name){
+    const h = sec.querySelector('h2');
+    const land = () => { if (h){ h.classList.remove('slam'); void h.offsetWidth; h.classList.add('slam'); } };
+    if (REDUCE || busy){ sec.scrollIntoView({ behavior: 'instant' }); land(); return; }
+    busy = true; play('swoosh');
+    wipe.querySelector('b').textContent = name;
+    wipe.classList.remove('go'); void wipe.offsetWidth; wipe.classList.add('go');
+    setTimeout(() => { sec.scrollIntoView({ behavior: 'instant' }); history.replaceState(null, '', '#' + sec.id); }, 320);
+    setTimeout(land, 380);
+    setTimeout(() => { wipe.classList.remove('go'); busy = false; }, 700);
+  }
+  document.querySelectorAll('nav a[href^="#"]').forEach(a => a.addEventListener('click', e => {
+    const sec = document.getElementById(a.getAttribute('href').slice(1)); if (!sec) return;
+    e.preventDefault(); go(sec, a.textContent.trim());
+  }));
+  return { play, go };
+})();
+
 /* ===== навигация: подсветка текущего раздела, скрытые разделы не показываем ===== */
 (() => {
   const links = [...document.querySelectorAll('nav a[href^="#"]')];

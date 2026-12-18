@@ -701,3 +701,42 @@ footer #dh{color:var(--acc);font-variant-numeric:tabular-nums}
 
 @media (prefers-reduced-motion:reduce){.aurora i,h1 i,.now .ava::before{animation:none!important}}
 @media (max-width:640px){.aurora i{opacity:.16}}
+
+/* ================= Persona 5: меню, переходы, звук ================= */
+.chip.me b{color:var(--acc)}
+.chip.bd.today{border-color:var(--acc);color:var(--fg);box-shadow:0 0 22px -4px var(--acc);animation:bdp 1.6s ease-in-out infinite}
+@keyframes bdp{50%{box-shadow:0 0 34px 0 color-mix(in srgb,var(--acc) 70%,transparent)}}
+.chip{transition:transform .18s cubic-bezier(.7,0,.3,1),border-color .3s,color .3s,box-shadow .3s,background .3s}
+.chip:hover{transform:skewX(-10deg)}
+
+/* пункты меню: при наведении — косая плашка цвета темы, как в меню P5 */
+nav a{isolation:isolate;padding-left:4px;padding-right:4px;margin:0 -4px}
+nav a::before{content:"";position:absolute;inset:9px -6px;background:var(--acc);z-index:-1;transform:skewX(-16deg) scaleX(0);transform-origin:0 50%;transition:transform .16s cubic-bezier(.7,0,.3,1)}
+nav a:hover::before{transform:skewX(-16deg) scaleX(1)}
+nav a:hover{color:#05070d;font-weight:600}
+
+/* переход между разделами: чёрная полоса с акцентом наискосок через весь экран */
+#p5w{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden;visibility:hidden}
+#p5w.go{visibility:visible}
+#p5w i{position:absolute;left:0;top:-25%;bottom:-25%;width:260vw;
+  background:linear-gradient(90deg,#05070d 0 80%,var(--acc) 80% 93%,#fff 93% 95.5%,transparent 95.5%);
+  transform:translateX(-270vw) skewX(-16deg)}
+#p5w.go i{animation:p5sweep .66s cubic-bezier(.75,0,.25,1) forwards}
+@keyframes p5sweep{0%{transform:translateX(-270vw) skewX(-16deg)}45%,55%{transform:translateX(-62vw) skewX(-16deg)}100%{transform:translateX(112vw) skewX(-16deg)}}
+#p5w b{position:absolute;left:50%;top:50%;font:italic 800 clamp(44px,9vw,120px)/1 Rubik,sans-serif;letter-spacing:-.02em;text-transform:uppercase;color:#fff;white-space:nowrap;
+  text-shadow:6px 6px 0 var(--acc);opacity:0;transform:translate(-50%,-50%) rotate(-7deg) scale(1.4)}
+#p5w.go b{animation:p5word .66s cubic-bezier(.2,.9,.3,1) forwards}
+@keyframes p5word{0%,30%{opacity:0;transform:translate(-50%,-50%) rotate(-7deg) scale(1.5)}42%{opacity:1;transform:translate(-50%,-50%) rotate(-7deg) scale(1)}58%{opacity:1;transform:translate(-50%,-50%) rotate(-7deg) scale(1)}70%,100%{opacity:0;transform:translate(-40%,-50%) rotate(-7deg) scale(.95)}}
+
+/* заголовок раздела «влетает», когда к нему перешли */
+h2.slam{animation:slam .6s cubic-bezier(.2,1.3,.4,1)}
+@keyframes slam{0%{opacity:0;transform:translateX(-60px) skewX(-24deg) scale(1.2)}55%{opacity:1;transform:translateX(6px) skewX(-6deg)}100%{transform:none}}
+
+/* кнопка звука */
+#snd{position:fixed;left:18px;bottom:18px;z-index:40;width:44px;height:44px;border:0;cursor:pointer;color:#05070d;background:var(--acc);
+  clip-path:polygon(12% 0,100% 6%,88% 100%,0 92%);transition:transform .18s cubic-bezier(.7,0,.3,1),filter .2s;
+  display:grid;place-items:center;box-shadow:0 0 20px color-mix(in srgb,var(--acc) 50%,transparent)}
+#snd:hover{transform:rotate(-8deg) scale(1.08)}
+#snd.off{background:#2a3142;color:var(--dim)}
+#snd svg{width:22px;height:22px}
+@media (prefers-reduced-motion:reduce){#p5w{display:none}h2.slam{animation:none}}
