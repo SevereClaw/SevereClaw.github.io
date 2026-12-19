@@ -1411,6 +1411,7 @@ function renderAnimePanel(){
   const bar = `<div class="anBar" role="img" aria-label="${segs.map(x => x[1] + ' ' + x[2]).join(', ')}">${segs.map(x => `<i class="s-${x[0]}" style="flex:${x[2] / sum}"></i>`).join('')}</div>
     <div class="anLeg">${segs.map(x => `<span><i class="s-${x[0]}"></i>${x[1]} <b>${n(x[2])}</b></span>`).join('')}</div>`;
   const kinds = (st.kinds || []).length > 1 ? `<div class="anK">${st.kinds.map(k => `<span>${esc(k.name)} <b>${k.n}</b></span>`).join('')}</div>` : '';
+  const hasBest = !!(a.best && a.best.length); if (!hasBest) anpTab = 'recent';
   const list = (anpTab === 'best' ? a.best : a.done) || [];
   const row = x => { const u = safe(x.url), img = safe(x.img), tag = u ? `a href="${esc(u)}" target="_blank" rel="noopener"` : 'div';
     const meta = [KIND_SHORT[x.kind] || '', x.year || '', x.ep ? x.ep + ' эп.' : ''].filter(Boolean).join(' · ');
@@ -1418,7 +1419,7 @@ function renderAnimePanel(){
       <span class="tx"><b>${esc(x.title)}</b><small>${esc(meta)}${anpTab === 'recent' && x.updated ? ' · ' + esc(ago(x.updated)) : ''}</small></span>${x.score ? `<em>★ ${x.score}</em>` : ''}</${u ? 'a' : 'div'}>`; };
   const more = safe(a.doneUrl);
   $('anpBody').innerHTML = `<div class="anSt">${tiles}</div>${bar}${kinds}
-    <div class="anT" role="tablist">${[['recent', 'Недавние'], ['best', 'Лучшие по моей оценке']].map(([k, t]) => `<button type="button" role="tab" data-anpt="${k}" class="${k === anpTab ? 'on' : ''}" aria-selected="${k === anpTab}">${t}</button>`).join('')}</div>
+    <div class="anT" role="tablist">${[['recent', 'Недавние'], ['best', 'Лучшие по моей оценке']].filter(([k]) => k !== 'best' || hasBest).map(([k, t]) => `<button type="button" role="tab" data-anpt="${k}" class="${k === anpTab ? 'on' : ''}" aria-selected="${k === anpTab}">${t}</button>`).join('')}</div>
     <div class="anL">${list.length ? list.map(row).join('') : `<p class="anE">${anpTab === 'best' ? 'Пока ничего не оценено.' : 'Пока ничего не досмотрено.'}</p>`}</div>
     ${more ? `<a class="anAll" href="${esc(more)}" target="_blank" rel="noopener">Весь список на ${name} →</a>` : ''}`;
 }
