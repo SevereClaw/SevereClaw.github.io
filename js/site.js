@@ -1386,8 +1386,52 @@ function renderAnime(){
       <div class="t"><b title="${esc(x.title)}">${esc(x.title)}</b>${x.alt ? `<small class="al">${esc(x.alt)}</small>` : ''}<small>${esc(eps(x))}</small>
       ${top ? `<span class="pr" role="img" aria-label="Просмотрено ${x.ep} из ${top}"><i style="width:${(k * 100).toFixed(1)}%"></i></span>` : ''}</div></${u ? 'a' : 'div'}>`; }).join('');
   const prof = safe(a.url), name = a.src === 'anilist' ? 'AniList' : 'Shikimori';
-  $('anNote').innerHTML = `Список берётся с ${prof ? `<a href="${esc(prof)}" target="_blank" rel="noopener">${name}</a>` : name}${a.checked ? ', обновлён ' + esc(ago(a.checked)) : ''}.`;
+  $('anNote').innerHTML = `Список берётся с ${prof ? `<a href="${esc(prof)}" target="_blank" rel="noopener">${name}</a>` : name}${a.checked ? ', обновлён ' + esc(ago(a.checked)) : ''}.`
+    + (a.stats && a.stats.completed ? ` <button class="anMore" type="button" data-anp>Просмотрено: ${a.stats.completed} →</button>` : '');
 }
+
+/* Боковая панель «Просмотрено»: статистика и список досмотренного */
+let anpTab = store.get('anpTab') || 'recent';
+const KIND_SHORT = { tv: 'TV', tv_short: 'TV', movie: 'Фильм', ova: 'OVA', ona: 'ONA', special: 'Спешл', tv_special: 'Спешл', music: 'Клип' };
+function renderAnimePanel(){
+  const a = ACT && ACT.anime, st = a && a.stats;
+  const has = !!(st && (st.completed || st.watching));
+  $('anTab').hidden = !has; if (!has){ closeAnp(); return; }
+  $('anTabN').textContent = st.completed;
+  const safe = u => /^https:\/\//.test(u || '') ? u : '', name = a.src === 'anilist' ? 'AniList' : 'Shikimori';
+  const prof = safe(a.profile || a.url); $('anpProf').textContent = prof ? name + ' ↗' : ''; if (prof) $('anpProf').href = prof; else $('anpProf').removeAttribute('href');
+  const n = x => (+x || 0).toLocaleString('ru-RU');
+  const tile = (v, l) => `<div class="anS"><b>${v}</b><small>${l}</small></div>`;
+  const tiles = tile(n(st.completed), plural(st.completed, 'тайтл досмотрен', 'тайтла досмотрено', 'тайтлов досмотрено'))
+    + tile(n(st.episodes), plural(st.episodes, 'серия', 'серии', 'серий'))
+    + tile('≈' + n(st.hours), `${plural(st.hours, 'час', 'часа', 'часов')}${st.hours >= 48 ? ' · ' + Math.round(st.hours / 24) + ' дн.' : ''}`)
+    + tile(st.avg != null ? '★ ' + String(st.avg).replace('.', ',') : '—', st.scored ? `средняя оценка · ${st.scored}` : 'оценок нет');
+  const segs = [['completed', 'Досмотрено', st.completed], ['watching', 'Смотрю', st.watching], ['onHold', 'Отложено', st.onHold], ['dropped', 'Брошено', st.dropped], ['planned', 'В планах', st.planned]].filter(x => x[2]);
+  const sum = segs.reduce((s, x) => s + x[2], 0) || 1;
+  const bar = `<div class="anBar" role="img" aria-label="${segs.map(x => x[1] + ' ' + x[2]).join(', ')}">${segs.map(x => `<i class="s-${x[0]}" style="flex:${x[2] / sum}"></i>`).join('')}</div>
+    <div class="anLeg">${segs.map(x => `<span><i class="s-${x[0]}"></i>${x[1]} <b>${n(x[2])}</b></span>`).join('')}</div>`;
+  const kinds = (st.kinds || []).length > 1 ? `<div class="anK">${st.kinds.map(k => `<span>${esc(k.name)} <b>${k.n}</b></span>`).join('')}</div>` : '';
+  const list = (anpTab === 'best' ? a.best : a.done) || [];
+  const row = x => { const u = safe(x.url), img = safe(x.img), tag = u ? `a href="${esc(u)}" target="_blank" rel="noopener"` : 'div';
+    const meta = [KIND_SHORT[x.kind] || '', x.year || '', x.ep ? x.ep + ' эп.' : ''].filter(Boolean).join(' · ');
+    return `<${tag} class="anR"><span class="po">${img ? `<img src="${esc(img)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>
+      <span class="tx"><b>${esc(x.title)}</b><small>${esc(meta)}${anpTab === 'recent' && x.updated ? ' · ' + esc(ago(x.updated)) : ''}</small></span>${x.score ? `<em>★ ${x.score}</em>` : ''}</${u ? 'a' : 'div'}>`; };
+  const more = safe(a.doneUrl);
+  $('anpBody').innerHTML = `<div class="anSt">${tiles}</div>${bar}${kinds}
+    <div class="anT" role="tablist">${[['recent', 'Недавние'], ['best', 'Лучшие по моей оценке']].map(([k, t]) => `<button type="button" role="tab" data-anpt="${k}" class="${k === anpTab ? 'on' : ''}" aria-selected="${k === anpTab}">${t}</button>`).join('')}</div>
+    <div class="anL">${list.length ? list.map(row).join('') : `<p class="anE">${anpTab === 'best' ? 'Пока ничего не оценено.' : 'Пока ничего не досмотрено.'}</p>`}</div>
+    ${more ? `<a class="anAll" href="${esc(more)}" target="_blank" rel="noopener">Весь список на ${name} →</a>` : ''}`;
+}
+function openAnp(){ renderAnimePanel(); if ($('anTab').hidden) return; const p = $('anp'); p.hidden = false; requestAnimationFrame(() => p.classList.add('on')); $('anTab').setAttribute('aria-expanded', 'true'); $('anpX').focus({ preventScroll: true }); }
+function closeAnp(){ const p = $('anp'); if (p.hidden) return; p.classList.remove('on'); $('anTab').setAttribute('aria-expanded', 'false'); setTimeout(() => { if (!p.classList.contains('on')) p.hidden = true; }, 300); }
+$('anTab').onclick = () => $('anp').classList.contains('on') ? closeAnp() : openAnp();
+$('anpX').onclick = closeAnp;
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-anp]')){ openAnp(); return; }
+  const t = e.target.closest('[data-anpt]'); if (t){ anpTab = t.dataset.anpt; store.set('anpTab', anpTab); renderAnimePanel(); $('anpBody').querySelector('.anT').scrollIntoView({ block: 'nearest' }); return; }
+  if ($('anp').classList.contains('on') && !e.target.closest('#anp,#anTab')) closeAnp();
+});
+addEventListener('keydown', e => { if (e.key === 'Escape') closeAnp(); });
 
 
 /* в голосовом: я и друзья из списка; остальные — числом */
@@ -1693,7 +1737,7 @@ async function loadGist(){
     FRIENDS.forEach((f,i) => renderFriend(f, i, users[f.id] ? (alive ? users[f.id] : off(users[f.id])) : null));
     if (vTxt) renderGuests(JSON.parse(vTxt));
     if (rTxt){ try { const rj = JSON.parse(rTxt); REVIEWS = (rj.reviews || []).filter(r => r && r.repo && r.stars >= 1 && r.stars <= 5); ASKS = rj.asks || []; } catch(e){} renderRatings(); renderQA(); }
-    if (aTxt){ const first = !ACT; ACT = JSON.parse(aTxt); if (first && P) renderNow(); renderMusic(); renderGames(); renderShinri(); renderMoments(); renderAnime(); renderYouTube(); renderTelegram(); renderSteam(); renderCommits(); }
+    if (aTxt){ const first = !ACT; ACT = JSON.parse(aTxt); if (first && P) renderNow(); renderMusic(); renderGames(); renderShinri(); renderMoments(); renderAnime(); renderAnimePanel(); renderYouTube(); renderTelegram(); renderSteam(); renderCommits(); }
     renderPrograms(); renderRunning(); renderYear();
     if (STALE_P) renderLastSeen();
   } catch(e){ console.warn('loadGist', e); }

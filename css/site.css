@@ -536,6 +536,55 @@ footer b{color:var(--dim);font-weight:500}
 .ac .pr{display:block;height:3px;margin-top:7px;background:var(--line);border-radius:2px;overflow:hidden}
 .ac .pr i{display:block;height:100%;background:var(--acc)}
 @media (max-width:600px){.an{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:9px}}
+.anMore{margin-left:6px;padding:3px 10px;font:500 12px Rubik,sans-serif;color:var(--acc);background:transparent;border:1px solid var(--line2);border-radius:999px;cursor:pointer}
+.anMore:hover{border-color:var(--acc)}
+/* язычок у правого края и боковая панель «Просмотрено» */
+.anTab{position:fixed;right:0;top:50%;z-index:60;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 7px;transform:translateY(-50%);
+  writing-mode:vertical-rl;font:600 12px Rubik,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#e6f9ff;background:rgba(8,12,24,.86);
+  border:1px solid var(--line2);border-right:0;border-radius:8px 0 0 8px;cursor:pointer;box-shadow:-4px 0 18px rgba(0,0,0,.35);transition:padding .2s,color .2s,border-color .2s}
+.anTab[hidden]{display:none}
+.anTab:hover,.anTab[aria-expanded="true"]{padding-right:11px;color:var(--acc);border-color:var(--acc)}
+.anTab small{writing-mode:horizontal-tb;font:700 11px Rubik,sans-serif;letter-spacing:0;color:#111;background:var(--acc);padding:1px 5px;border-radius:3px}
+.anp{position:fixed;top:0;right:0;bottom:0;z-index:70;width:min(420px,94vw);display:flex;flex-direction:column;background:rgba(7,10,20,.97);border-left:1px solid var(--line2);
+  box-shadow:-20px 0 60px rgba(0,0,0,.5);transform:translateX(102%);transition:transform .3s cubic-bezier(.2,.8,.3,1)}
+.anp[hidden]{display:none}
+.anp.on{transform:none}
+.anp-h{display:flex;align-items:center;gap:10px;padding:16px 18px 12px;border-bottom:1px solid var(--line)}
+.anp-h b{font:600 20px Oswald,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.anp-h a{margin-left:auto;font-size:12px;color:var(--acc);text-decoration:none}
+.anp-h button{width:34px;height:34px;font:400 24px/1 Rubik,sans-serif;color:#fff;background:transparent;border:1px solid var(--line2);border-radius:50%;cursor:pointer}
+.anp-h a:empty+button,.anp-h a:not([href])+button{margin-left:auto}
+.anp-b{flex:1;overflow-y:auto;padding:14px 18px 22px;overscroll-behavior:contain}
+.anSt{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.anS{padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:8px}
+.anS b{display:block;font:600 24px/1.1 Oswald,sans-serif;color:var(--acc)}
+.anS small{display:block;margin-top:2px;font-size:11.5px;color:var(--dim)}
+.anBar{display:flex;height:8px;margin:14px 0 8px;border-radius:4px;overflow:hidden;background:var(--line)}
+.anBar i,.anLeg i{display:block}
+.anLeg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--dim)}
+.anLeg span{display:flex;align-items:center;gap:5px}
+.anLeg i{width:8px;height:8px;border-radius:2px}
+.anLeg b{color:#e6e9f2;font-weight:500}
+.s-completed{background:#5be3a1}.s-watching{background:var(--acc)}.s-onHold{background:#f0c040}.s-dropped{background:#ff5a73}.s-planned{background:#7c86a3}
+.anK{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.anK span{padding:3px 9px;font-size:12px;color:var(--dim);border:1px solid var(--line2);border-radius:999px}
+.anK b{color:#e6e9f2;font-weight:500}
+.anT{display:flex;gap:6px;margin:16px 0 8px;scroll-margin-top:10px}
+.anT button{padding:6px 12px;font:500 13px Rubik,sans-serif;color:var(--dim);background:transparent;border:1px solid var(--line2);border-radius:999px;cursor:pointer}
+.anT button.on{color:#111;background:var(--acc);border-color:var(--acc)}
+.anL{display:flex;flex-direction:column;gap:2px}
+.anR{display:flex;align-items:center;gap:10px;padding:6px;color:inherit;text-decoration:none;border-radius:6px}
+a.anR:hover{background:rgba(255,255,255,.05)}
+.anR .po{position:relative;flex:none;width:40px;height:56px;border-radius:4px;overflow:hidden;background:#111827}
+.anR .po img{width:100%;height:100%;object-fit:cover}
+.anR .tx{flex:1;min-width:0}
+.anR .tx b{display:block;font-weight:500;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.anR .tx small{display:block;font-size:11.5px;color:var(--dim)}
+.anR em{flex:none;font-style:normal;font-size:12px;font-weight:600;color:#f0c040}
+.anE{color:var(--dim);font-size:13px}
+.anAll{display:block;margin-top:14px;font-size:13px;color:var(--acc);text-decoration:none}
+@media (max-width:600px){.anTab{padding:10px 5px;font-size:11px}}
+@media (prefers-reduced-motion:reduce){.anp{transition:none}}
 .mc .t b{display:block;font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mc .t small{display:block;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vidm .box{width:min(980px,calc(100vw - 24px))}
