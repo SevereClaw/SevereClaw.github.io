@@ -1686,3 +1686,54 @@ body.kgone :is(header,nav,main,footer,#sbar,#snd,#dusthint,#wander,#saber,#peekr
 .tmu.load .pp{animation:tmuLoad 1s ease-in-out infinite}
 @keyframes tmuLoad{50%{opacity:.5}}
 .tmu .bar{cursor:default}
+
+/* ================= Достижения: редкость, медали, прогресс ================= */
+.achhd{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:10px 0 12px;padding:12px 16px;border:1px solid var(--line);
+  background:linear-gradient(100deg,rgba(240,192,64,.08),transparent 55%),var(--card)}
+.achhd .ring{position:relative;width:54px;height:54px;flex:none}
+.achhd .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.achhd .ring circle{fill:none;stroke:rgba(255,255,255,.08);stroke-width:4}
+.achhd .ring .v{stroke:#f0c040;stroke-linecap:round;stroke-dasharray:var(--p) 100;filter:drop-shadow(0 0 4px rgba(240,192,64,.6))}
+.achhd .ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;font-weight:600}
+.achhd .ah-t b{display:block;font:600 22px/1 Oswald,sans-serif}.achhd .ah-t b small{font-size:14px;color:var(--dim);font-weight:400}
+.achhd .ah-t span{font-size:12px;color:var(--dim)}
+.achhd .ah-tiers{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.achhd .tc{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);padding:4px 9px;border:1px solid var(--line);background:rgba(0,0,0,.2)}
+.achhd .tc b{color:var(--fg,#e6edf3);font-weight:600}
+.achhd .tc i{width:9px;height:9px;transform:rotate(45deg);background:var(--tc)}
+.tc.br,.shach .t0{--tc:#cd7f4a;--tc2:#f3b07e}.tc.sv,.shach .t1{--tc:#a9b6c6;--tc2:#eef3f9}
+.tc.gd,.shach .t2{--tc:#f0c040;--tc2:#fff0a8}.tc.pt,.shach .t3{--tc:#7fe3ff;--tc2:#e5b8ff}
+
+.shach{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.shach .bd{position:relative;overflow:hidden;gap:14px;padding:12px 14px;opacity:1;filter:none;transition:transform .2s,border-color .2s,box-shadow .2s;
+  animation:achIn .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 25ms)}
+.shach .bd:not(.on){background:rgba(10,16,24,.55)}
+.shach .bd:not(.on) .ic i{filter:grayscale(1) brightness(.55);opacity:.7}
+.shach .bd:not(.on) b{color:var(--dim)}
+.shach .bd.on{border-color:color-mix(in srgb,var(--tc) 55%,transparent);
+  background:radial-gradient(120% 140% at 0 50%,color-mix(in srgb,var(--tc) 16%,transparent),transparent 60%),var(--card);
+  box-shadow:inset 3px 0 0 var(--tc)}
+.shach .bd:hover{transform:translateY(-2px)}
+.shach .bd.on:hover{box-shadow:inset 3px 0 0 var(--tc),0 6px 22px -8px var(--tc)}
+/* медаль: ромб с ободком цвета редкости */
+.shach .ic{position:relative;width:46px;height:46px;flex:none;display:grid;place-items:center;font-size:22px}
+.shach .ic::before{content:"";position:absolute;inset:5px;transform:rotate(45deg);border:2px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03)}
+.shach .bd.on .ic::before{border-color:var(--tc);background:linear-gradient(135deg,color-mix(in srgb,var(--tc) 35%,transparent),rgba(0,0,0,.35));
+  box-shadow:0 0 14px -2px var(--tc),inset 0 0 8px color-mix(in srgb,var(--tc2) 40%,transparent)}
+.shach .ic i{position:relative;font-style:normal}
+.shach .bd.on.t3 .ic::before{background:conic-gradient(from 0deg,#7fe3ff,#e5b8ff,#ffd6f0,#7fe3ff);animation:achPlat 6s linear infinite;opacity:.85}
+/* блик по полученным */
+.shach .bd.on::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.14),transparent);transform:skewX(-20deg);animation:achShine 7s ease-in-out infinite;animation-delay:calc(var(--i) * .37s)}
+.shach .tl{display:inline-block;margin-top:5px;font-style:normal;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--tc)}
+.shach .pg{height:4px;margin-top:7px;background:rgba(255,255,255,.07);border-radius:2px;overflow:hidden}
+.shach .pg u{background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 45%,#334),var(--tc));border-radius:2px}
+.shach .pn{display:block;margin-top:4px;font-style:normal;font-size:11px;color:var(--faint)}
+.shach .bd.near{border-color:color-mix(in srgb,var(--tc) 35%,var(--line))}
+.shach .bd.near .pn{color:var(--tc)}
+.shach .bd.near .ic i{filter:grayscale(.4) brightness(.85);opacity:1}
+@keyframes achIn{from{opacity:0;transform:translateY(10px) scale(.97)}}
+@keyframes achShine{0%,70%{left:-60%}100%{left:130%}}
+@keyframes achPlat{to{filter:hue-rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.shach .bd,.shach .bd.on::after,.shach .bd.on.t3 .ic::before{animation:none}}
+@media (max-width:620px){.achhd .ah-tiers{margin-left:0}}
