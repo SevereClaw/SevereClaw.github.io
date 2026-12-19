@@ -1698,7 +1698,7 @@ const HomieTune = (() => {
   let ac = null, buf = null, loading = null, cur = null, startAt = 0, offset = 0, loopA = 0, loopB = 0, an = null, data = null, raf = 0, touchOn = false;
   let px = -1, py = -1;
   addEventListener('pointermove', e => { if (e.pointerType !== 'touch'){ px = e.clientX; py = e.clientY; } }, { passive: true });
-  const isOver = () => { if (touchOn) return true; if (px < 0) return false; const el = document.elementFromPoint(px, py); return !!(el && el.closest('.homies')); };
+  const isOver = () => { if (document.body.classList.contains('kgone')) return false; if (touchOn) return true; if (px < 0) return false; const el = document.elementFromPoint(px, py); return !!(el && el.closest('.homies')); };
   const ctx = () => { if (!ac){ try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ return null; } } return ac; };
   async function load(){
     if (buf) return buf;
@@ -2521,54 +2521,67 @@ function fx(kind, ms, word){
   });
 })();
 
-/* ===== «Домашние»: жертва навела на свой ник — интерфейс гаснет, ник уезжает в угол и остаётся на виду, идёт видео =====
-   Узнаём по личной ссылке (?k=…) или по кнопке «это я?» на карточке. Пропустить — кнопкой или Esc. */
+/* ===== «Домашние»: жертва нажала «это я?» (или навела на свой ник) — резкая склейка: экран чёрный, сразу идёт видео,
+   ник уезжает в угол и остаётся на виду. Своя ссылка (?k=…) — видео по наведению на ник. Пропустить — кнопкой или Esc. */
 (() => {
   const box = $('shinri'); if (!box) return;
-  // кнопка «это я?» / «это ты»
-  box.addEventListener('click', e => {
-    const b = e.target.closest('[data-me]'); if (!b) return;
-    e.preventDefault(); e.stopPropagation();
-    const c = b.closest('[data-knick]'), v = { id: c.dataset.kid, nick: c.dataset.knick };
-    if (isMyVictim(v)){ store.del('myShinri'); toast('Ладно, это не ты.'); }
-    else { store.set('myShinri', JSON.stringify({ id: v.id || '', nick: v.nick })); toast(`Запомнил: ты — ${v.nick}. Наведи на свой ник…`); }
-    box.dataset.h = ''; renderShinri();
-  }, true);
-  box.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-me]')){ e.preventDefault(); e.target.click(); } });
-
   const sc = document.createElement('div'); sc.id = 'kscene'; sc.setAttribute('role', 'dialog'); sc.setAttribute('aria-label', 'Сцена');
   sc.innerHTML = `<video playsinline preload="none" poster="art/kill.jpg"><source src="art/kill.webm" type='video/webm; codecs="av01.0.08M.08"'><source src="art/kill.mp4" type="video/mp4"></video>
     <div class="kbars"><i></i><i></i></div><div class="knick"><b></b><small></small></div>
     <button class="kskip" type="button">Пропустить ›</button><button class="ksnd" type="button" hidden>🔊 Со звуком</button>`;
   document.body.appendChild(sc);
   const v = sc.querySelector('video'), nick = sc.querySelector('.knick'), skip = sc.querySelector('.kskip'), snd = sc.querySelector('.ksnd');
-  let t = null, open = false;
+  let t = null, open = false, kicked = false, rest = '';
+  // заранее подгружаем: навёл на карточку — только начало, навёл на «это я?» — по-настоящему (чтобы после нажатия пошло без паузы)
+  function warm(full){
+    if (open) return;
+    if (full) v.preload = 'auto'; else if (v.preload === 'none') v.preload = 'metadata';
+    if (!kicked && v.readyState === 0){ kicked = true; v.load(); }
+  }
   function play(card){
-    if (open) return; open = true; secret('victim');
+    if (open) return; open = true; secret('victim'); clearTimeout(t); HomieTune.stop();
     const r = (card.querySelector('b') || card).getBoundingClientRect(), n = +card.dataset.kn || 1;
     nick.querySelector('b').textContent = card.dataset.knick;
     nick.querySelector('small').textContent = `убит SevereClaw · ×${n} ${n%10===1 && n%100!==11 ? 'раз' : [2,3,4].includes(n%10) && ![12,13,14].includes(n%100) ? 'раза' : 'раз'}`;
     // ник стартует ровно с карточки, потом уезжает в левый нижний угол
     nick.style.setProperty('--x0', r.left + 'px'); nick.style.setProperty('--y0', r.top + 'px'); nick.style.setProperty('--w0', r.width + 'px');
-    sc.classList.remove('out'); sc.classList.add('on'); document.body.classList.add('kgone');
-    requestAnimationFrame(() => requestAnimationFrame(() => sc.classList.add('fly')));
-    v.currentTime = 0; v.muted = false; snd.hidden = true;
-    setTimeout(() => { if (!open) return; v.play().catch(() => { v.muted = true; snd.hidden = false; v.play().catch(() => {}); }); }, 900);
+    // видео — сразу, прямо в нажатии: так браузер разрешает звук; не разрешил — без звука и кнопка «Со звуком»
+    v.preload = 'auto'; v.currentTime = 0; v.muted = false; snd.hidden = true;
+    const p = v.play(); if (p) p.catch(() => { if (!open) return; v.muted = true; snd.hidden = false; v.play().catch(() => {}); });
+    sc.classList.remove('out', 'fly'); sc.classList.add('on'); document.body.classList.add('kgone');
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (open) sc.classList.add('fly'); }));
   }
   function close(){
     if (!open) return; open = false; v.pause();
+    rest = nick.querySelector('b').textContent;     // курсор остался на нике — не запускать снова, пока не уведёт
     sc.classList.remove('fly'); sc.classList.add('out'); document.body.classList.remove('kgone');
-    setTimeout(() => sc.classList.remove('on', 'out'), 900);
+    setTimeout(() => { if (!open) sc.classList.remove('on', 'out'); }, 900);
   }
   skip.onclick = close; v.addEventListener('ended', () => setTimeout(close, 400));
   snd.onclick = () => { v.muted = false; v.currentTime = 0; v.play().catch(() => {}); snd.hidden = true; };
   addEventListener('keydown', e => { if (e.key === 'Escape' && open) close(); });
-  // мышь: подержать курсор на своём нике; телефон: нажать на свою карточку
+
+  // кнопка «это я?» — запоминаем ник и сразу запускаем; «это ты» — снять отметку
+  box.addEventListener('click', e => {
+    const b = e.target.closest('[data-me]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const c = b.closest('[data-knick]'), who = { id: c.dataset.kid, nick: c.dataset.knick };
+    if (isMyVictim(who)){ store.del('myShinri'); toast('Ладно, это не ты.'); }
+    else { store.set('myShinri', JSON.stringify({ id: who.id || '', nick: who.nick })); play(c); }
+    box.dataset.h = ''; renderShinri();
+  }, true);
+  box.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-me]')){ e.preventDefault(); e.target.click(); } });
+  box.addEventListener('pointerover', e => { const c = e.target.closest('[data-knick]'); if (c) warm(!!e.target.closest('[data-me]')); });
+  box.addEventListener('focusin', e => { if (e.target.matches('[data-me]')) warm(true); });
+  box.addEventListener('pointerdown', e => { if (e.target.closest('[data-me]')) warm(true); });
+
+  // свой ник: мышь — подержать на нём курсор; телефон — нажать на свою карточку
+  document.addEventListener('pointerover', e => { if (rest && !(e.target.closest && e.target.closest('.mine'))) rest = ''; });
   box.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return;
-    const c = e.target.closest('.mine'); if (!c || e.target.closest('[data-me]')) return;
+    const c = e.target.closest('.mine'); if (!c || e.target.closest('[data-me]') || c.dataset.knick === rest) return;
     clearTimeout(t); t = setTimeout(() => { if (c.matches(':hover')) play(c); }, 650); });
   box.addEventListener('pointerout', e => { const c = e.target.closest('.mine'); if (c && !c.contains(e.relatedTarget)) clearTimeout(t); });
   box.addEventListener('click', e => { const c = e.target.closest('.mine'); if (!c || e.target.closest('[data-me]') || matchMedia('(hover:hover)').matches) return;
     e.preventDefault(); play(c); });
-  addEventListener('load', () => setTimeout(() => { if (myVictim()) v.preload = 'auto'; }, 3000));
+  addEventListener('load', () => setTimeout(() => { if (myVictim()) warm(true); }, 3000));
 })();
