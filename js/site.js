@@ -1391,7 +1391,7 @@ function renderAnime(){
 }
 
 /* Боковая панель «Просмотрено»: статистика и список досмотренного */
-let anpTab = store.get('anpTab') || 'recent';
+let anpTab = store.get('anpTab') || 'all';
 const KIND_SHORT = { tv: 'TV', tv_short: 'TV', movie: 'Фильм', ova: 'OVA', ona: 'ONA', special: 'Спешл', tv_special: 'Спешл', music: 'Клип' };
 function renderAnimePanel(){
   const a = ACT && ACT.anime, st = a && a.stats;
@@ -1411,25 +1411,55 @@ function renderAnimePanel(){
   const bar = `<div class="anBar" role="img" aria-label="${segs.map(x => x[1] + ' ' + x[2]).join(', ')}">${segs.map(x => `<i class="s-${x[0]}" style="flex:${x[2] / sum}"></i>`).join('')}</div>
     <div class="anLeg">${segs.map(x => `<span><i class="s-${x[0]}"></i>${x[1]} <b>${n(x[2])}</b></span>`).join('')}</div>`;
   const kinds = (st.kinds || []).length > 1 ? `<div class="anK">${st.kinds.map(k => `<span>${esc(k.name)} <b>${k.n}</b></span>`).join('')}</div>` : '';
-  const hasBest = !!(a.best && a.best.length); if (!hasBest) anpTab = 'recent';
-  const list = (anpTab === 'best' ? a.best : a.done) || [];
-  const row = x => { const u = safe(x.url), img = safe(x.img), tag = u ? `a href="${esc(u)}" target="_blank" rel="noopener"` : 'div';
-    const meta = [KIND_SHORT[x.kind] || '', x.year || '', x.ep ? x.ep + ' эп.' : ''].filter(Boolean).join(' · ');
-    return `<${tag} class="anR"><span class="po">${img ? `<img src="${esc(img)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>
-      <span class="tx"><b>${esc(x.title)}</b><small>${esc(meta)}${anpTab === 'recent' && x.updated ? ' · ' + esc(ago(x.updated)) : ''}</small></span>${x.score ? `<em>★ ${x.score}</em>` : ''}</${u ? 'a' : 'div'}>`; };
-  const more = safe(a.doneUrl);
+  const pr = safe(a.profile), more = pr ? pr + (a.src === 'anilist' ? '/animelist' : '/list/anime') : safe(a.doneUrl || a.url);
   $('anpBody').innerHTML = `<div class="anSt">${tiles}</div>${bar}${kinds}
-    <div class="anT" role="tablist">${[['recent', 'Недавние'], ['best', 'Лучшие по моей оценке']].filter(([k]) => k !== 'best' || hasBest).map(([k, t]) => `<button type="button" role="tab" data-anpt="${k}" class="${k === anpTab ? 'on' : ''}" aria-selected="${k === anpTab}">${t}</button>`).join('')}</div>
-    <div class="anL">${list.length ? list.map(row).join('') : `<p class="anE">${anpTab === 'best' ? 'Пока ничего не оценено.' : 'Пока ничего не досмотрено.'}</p>`}</div>
+    <div class="anF"><div class="anT" role="tablist" aria-label="Что показать"></div>
+      <div class="anQ"><input id="anpQ" type="search" placeholder="Найти в списке…" autocomplete="off" aria-label="Найти в списке" value="${esc(anpQ)}">
+      <select id="anpS" aria-label="Порядок">${ANP_SORT.filter(([k]) => k !== 'score' || anpAll().some(x => x.score)).map(([k, t]) => `<option value="${k}"${k === anpSort ? ' selected' : ''}>${t}</option>`).join('')}</select></div></div>
+    <div class="anL" id="anpL"></div>
     ${more ? `<a class="anAll" href="${esc(more)}" target="_blank" rel="noopener">Весь список на ${name} →</a>` : ''}`;
+  renderAnpList();
 }
+/* список в панели: фильтр по статусу, поиск, порядок — перерисовывается без пересборки панели */
+const ANP_ST = [['all', 'Все'], ['c', 'Просмотрено'], ['w', 'Смотрю'], ['h', 'Отложено'], ['d', 'Брошено'], ['p', 'В планах']];
+const ANP_MARK = { c: ['✓', 'просмотрено'], w: ['▶', 'смотрю'], h: ['⏸', 'отложено'], d: ['✕', 'брошено'], p: ['☆', 'в планах'] };
+const ANP_SORT = [['recent', 'Недавние'], ['abc', 'По алфавиту'], ['year', 'По году'], ['score', 'По оценке']];
+let anpSort = store.get('anpSort') || 'recent', anpQ = '';
+if (!['all', 'c', 'w', 'h', 'd', 'p'].includes(anpTab)) anpTab = 'all';
+// весь список со статусами; со старой версии бота — только досмотренное
+function anpAll(){ const a = ACT && ACT.anime; if (!a) return [];
+  return a.all || (a.done || []).map(x => Object.assign({ st: 'c', total: x.ep }, x)); }
+function renderAnpList(){
+  const L = $('anpL'); if (!L) return;
+  const all = anpAll(), cnt = { all: all.length }; for (const x of all) cnt[x.st] = (cnt[x.st] || 0) + 1;
+  if (anpTab !== 'all' && !cnt[anpTab]) anpTab = 'all';
+  const T = L.parentNode.querySelector('.anT');
+  T.innerHTML = ANP_ST.filter(([k]) => cnt[k]).map(([k, t]) => `<button type="button" role="tab" data-anpt="${k}" class="st-${k}${k === anpTab ? ' on' : ''}" aria-selected="${k === anpTab}">${t} <small>${cnt[k]}</small></button>`).join('');
+  const q = anpQ.trim().toLocaleLowerCase('ru');
+  let list = all.filter(x => (anpTab === 'all' || x.st === anpTab) && (!q || (x.title + ' ' + (x.alt || '')).toLocaleLowerCase('ru').includes(q)));
+  const byT = (x, y) => x.title.localeCompare(y.title, 'ru');
+  if (anpSort === 'abc') list = list.slice().sort(byT);
+  else if (anpSort === 'year') list = list.slice().sort((x, y) => (y.year || 0) - (x.year || 0) || byT(x, y));
+  else if (anpSort === 'score') list = list.slice().sort((x, y) => (y.score || 0) - (x.score || 0) || byT(x, y));
+  const safe = u => /^https:\/\//.test(u || '') ? u : '';
+  const row = x => { const u = safe(x.url), img = safe(x.img), tag = u ? `a href="${esc(u)}" target="_blank" rel="noopener"` : 'div', m = ANP_MARK[x.st] || ANP_MARK.w;
+    const prog = x.st === 'c' ? (x.total || x.ep ? (x.total || x.ep) + ' эп.' : '') : x.st === 'p' || (x.st === 'd' && x.ep) ? (x.total ? x.total + ' эп.' : '') : (x.ep || 0) + (x.total ? ' из ' + x.total : '') + ' эп.';
+    const meta = [KIND_SHORT[x.kind] || '', x.year || '', prog].filter(Boolean).join(' · ');
+    const k = x.total && x.st !== 'c' && x.st !== 'p' ? Math.min(1, (x.ep || 0) / x.total) : 0;
+    return `<${tag} class="anR st-${esc(x.st)}"><span class="po">${img ? `<img src="${esc(img)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<i class="mk" title="${m[1]}">${m[0]}</i></span>
+      <span class="tx"><b title="${esc(x.title)}">${esc(x.title)}</b><small><span class="sl">${m[1]}${x.st === 'd' && x.ep ? ' на ' + x.ep + '-й' : ''}</span>${meta ? ' · ' + esc(meta) : ''}</small>
+      ${k ? `<span class="pr" role="img" aria-label="Просмотрено ${x.ep} из ${x.total}"><i style="width:${(k * 100).toFixed(1)}%"></i></span>` : ''}</span>${x.score ? `<em>★ ${x.score}</em>` : ''}</${u ? 'a' : 'div'}>`; };
+  L.innerHTML = list.length ? list.map(row).join('') : `<p class="anE">${q ? 'Ничего не нашлось.' : 'Тут пока пусто.'}</p>`;
+}
+document.addEventListener('input', e => { if (e.target.id === 'anpQ'){ anpQ = e.target.value; renderAnpList(); } });
+document.addEventListener('change', e => { if (e.target.id === 'anpS'){ anpSort = e.target.value; store.set('anpSort', anpSort); renderAnpList(); } });
 function openAnp(){ renderAnimePanel(); if ($('anTab').hidden) return; const p = $('anp'); p.hidden = false; requestAnimationFrame(() => p.classList.add('on')); $('anTab').setAttribute('aria-expanded', 'true'); $('anpX').focus({ preventScroll: true }); }
 function closeAnp(){ const p = $('anp'); if (p.hidden) return; p.classList.remove('on'); $('anTab').setAttribute('aria-expanded', 'false'); setTimeout(() => { if (!p.classList.contains('on')) p.hidden = true; }, 300); }
 $('anTab').onclick = () => $('anp').classList.contains('on') ? closeAnp() : openAnp();
 $('anpX').onclick = closeAnp;
 document.addEventListener('click', e => {
   if (e.target.closest('[data-anp]')){ openAnp(); return; }
-  const t = e.target.closest('[data-anpt]'); if (t){ anpTab = t.dataset.anpt; store.set('anpTab', anpTab); renderAnimePanel(); $('anpBody').querySelector('.anT').scrollIntoView({ block: 'nearest' }); return; }
+  const t = e.target.closest('[data-anpt]'); if (t){ anpTab = t.dataset.anpt; store.set('anpTab', anpTab); renderAnpList(); return; }
   if ($('anp').classList.contains('on') && !e.target.closest('#anp,#anTab')) closeAnp();
 });
 addEventListener('keydown', e => { if (e.key === 'Escape') closeAnp(); });
