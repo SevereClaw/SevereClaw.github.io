@@ -1459,3 +1459,12 @@ body.kgone :is(header,nav,main,footer,#sbar,#snd,#dusthint,#wander,#saber,#peekr
 .tr-k small{display:block;font-size:11px;line-height:1.3;color:#c79aa8;margin-top:3px}
 @media (max-width:760px){.tr-stand{grid-template-columns:repeat(3,1fr)}.tr-k{margin-bottom:0!important}.tr-head{flex-direction:column}}
 @media (max-width:760px){.tr-bar{margin-bottom:40px;clip-path:none}.tr-bar u{top:auto;bottom:-28px;transform:translateX(-50%)}.tr-bar u{left:clamp(48px,var(--p),calc(100% - 48px))}}
+/* шкала вердикта: фон с косыми краями — отдельным слоем, чтобы подпись с процентом не обрезалась; подпись всегда под шкалой и не вылезает за края */
+.tr-bar{clip-path:none!important;background:none!important;margin-bottom:44px}
+.tr-bar::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#1d5c38 0 var(--p),#6b1426 var(--p) 100%);clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+.trial:not(.go):not(.done) .tr-bar::before{background:#2a1520}
+.trial.go .tr-bar{animation:none}
+.trial.go .tr-bar::before{animation:trBar 1.2s cubic-bezier(.2,.8,.2,1) both}
+.tr-bar span{z-index:1}
+.tr-bar i{z-index:1;left:clamp(2px,var(--p),calc(100% - 5px))}
+.tr-bar u{z-index:1;top:auto!important;bottom:-30px;transform:translateX(-50%)!important;left:clamp(56px,var(--p),calc(100% - 56px))!important}
