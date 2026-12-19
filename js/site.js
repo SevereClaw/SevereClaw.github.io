@@ -1328,11 +1328,16 @@ function renderShinri(){
   if (wk){
     const inf = shinriChar(wk.id || wk.name) || shinriChar(wk.name);
     const pid = wk.id || (inf && inf.id), src = shAvatar(pid) || shFb();
-    hero = `<div class="shw"><div class="bgp" style="background-image:url('${esc(src)}')"></div>
-      <img class="por" src="${esc(src)}" alt="" data-fb="${esc(shFb())}" onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute('data-fb')}else this.remove()">
-      <div class="t"><em>Персонаж недели</em><strong>${esc(wk.name)}</strong>${inf ? `<q>${esc(inf.quote)}</q>` : ""}
-      <div class="kv"><div><b>${esc(wk.matches)}</b><small>${nMatch(wk.matches).replace(/^\d+ /, "")} за 7 дней</small></div><div><b>${esc(hm(wk.min))}</b><small>в игре</small></div>
-      ${S.week.total && S.week.total.matches ? `<div><b>${Math.round(wk.matches / S.week.total.matches * 100)}%</b><small>всех матчей недели</small></div>` : ""}</div></div></div>`;
+    const share = S.week.total && S.week.total.matches ? Math.round(wk.matches / S.week.total.matches * 100) : 0;
+    const letters = [...wk.name].map((ch, i) => ch === " " ? `<span class="sp"> </span>` : `<span style="--i:${i}">${esc(ch)}</span>`).join("");
+    const mq = esc((wk.name + " · ").toUpperCase().repeat(6));
+    hero = `<div class="shw">
+      <div class="bgp" style="background-image:url('${esc(src)}')"></div><i class="stripes"></i><div class="mq" aria-hidden="true"><span>${mq}</span><span>${mq}</span></div>
+      <i class="dots"></i><i class="sweep"></i><span class="crn c1"></span><span class="crn c2"></span><span class="crn c3"></span><span class="crn c4"></span>
+      <div class="pw"><img class="por" src="${esc(src)}" alt="" data-fb="${esc(shFb())}" onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute('data-fb')}else this.remove()"><img class="por gl" src="${esc(src)}" alt="" aria-hidden="true"></div>
+      <div class="t"><em><b class="star">★</b> Персонаж недели</em><strong>${letters}</strong>${inf ? `<q data-q="${esc(inf.quote)}">${esc(inf.quote)}</q>` : ""}
+      <div class="kv"><div><b data-cnt="${esc(wk.matches)}">${esc(wk.matches)}</b><small>${nMatch(wk.matches).replace(/^\d+ /, "")} за 7 дней</small></div><div><b data-min="${esc(wk.min)}">${esc(hm(wk.min))}</b><small>в игре</small></div>
+      ${share ? `<div class="ring" style="--p:${share}"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="v" cx="22" cy="22" r="19" pathLength="100"/></svg><div><b data-cnt="${share}" data-suf="%">${share}%</b><small>всех матчей недели</small></div></div>` : ""}</div></div></div>`;
   }
   // достижения: полученные — цветные, остальные — серые с прогрессом
   // свои достижения сайта сверх тех, что считает бот: по тем же данным (убийства, суды, соигроки, лобби, часы)
@@ -1372,7 +1377,7 @@ function renderShinri(){
   const tot = S.total || {};
   const html = `<div class="sub">Shinri Trial${tot.matches ? `<small>${nMatch(tot.matches)} · ${hrs(tot.min || 0)} за ${S.days || 30} дней</small>` : ""}</div>${last}${hist}${hero}${grid}${homies}${trials}${mates}${lobbies}${badges}${prof}`;
   if (box.dataset.h === html) return;          // ничего не изменилось — не трогаем (под курсором может играть музыка «Домашних»)
-  box.dataset.h = html; box.innerHTML = html; trialAnim(box);
+  box.dataset.h = html; box.innerHTML = html; trialAnim(box); shwAnim(box);
   box.querySelectorAll('[data-shp]').forEach(b => b.onclick = () => { shPeriod = b.dataset.shp; store.set('shPeriod', shPeriod); renderShinri(); });
   box.querySelectorAll('[data-acht]').forEach(b => b.onclick = () => { achTab = b.dataset.acht; store.set('achTab', achTab); renderShinri(); });
 }
@@ -2575,7 +2580,7 @@ function fx(kind, ms, word){
 (() => {
   const test = /[?&]dust\b/.test(location.search);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches && !test) return;
-  const CARDS = '.shach .bd,.pj,.list > a,.list > .row,.row,.shc .c,.sg,.hi,.shtr .k,.mc,.qa > *,.cm > *,.tgl > *,.guests > *,.sach a,.hm-p,.hm-r,.shw';
+  const CARDS = '.shach .bd,.pj,.list > a,.list > .row,.row,.shc .c,.sg,.hi,.shtr .k,.mc,.qa > *,.cm > *,.tgl > *,.guests > *,.sach a,.hm-p,.hm-r';
   const LIVE = '#acts,#running,#voice,#music,.playing,#secrets,nav,footer,header';    // то, что меняется само каждую минуту, не пылим
   let seen = new Set(), dirty = new Set();
   try { if (!test){ seen = new Set(JSON.parse(store.get('dustSeen') || '[]')); dirty = new Set(JSON.parse(store.get('dustDirty') || '[]')); } } catch(e){}
@@ -3276,4 +3281,30 @@ function trialAnim(box){
     setTimeout(() => el.classList.add('done'), 700 + 6 * 160 + 200);
   }, { threshold: .35 });
   io.observe(el);
+}
+
+/* «Персонаж недели»: появление (буквы, печать цитаты, счётчики), наклон за курсором, редкие глитчи портрета */
+function shwAnim(box){
+  const el = box.querySelector('.shw'); if (!el) return;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (still){ el.classList.add('in', 'still'); return; }
+  const io = new IntersectionObserver(es => { if (!es.some(e => e.isIntersecting)) return; io.disconnect();
+    el.classList.add('in');
+    // счётчики
+    el.querySelectorAll('[data-cnt],[data-min]').forEach(b => { const isMin = b.hasAttribute('data-min'), fin = +(b.dataset.cnt || b.dataset.min) || 0, suf = b.dataset.suf || '', t0 = performance.now(), dur = 1100;
+      (function step(now){ const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3), v = Math.round(fin * e);
+        b.textContent = isMin ? hm(v) : v + suf; if (k < 1) requestAnimationFrame(step); })(t0); });
+    // цитата печатается
+    const q = el.querySelector('q[data-q]');
+    if (q){ const full = q.dataset.q; q.textContent = ''; q.classList.add('typing'); let i = 0;
+      setTimeout(function type(){ q.textContent = full.slice(0, ++i); if (i < full.length) setTimeout(type, 22 + Math.random() * 30); else q.classList.remove('typing'); }, 650); }
+  }, { threshold: .3 });
+  io.observe(el);
+  // наклон и параллакс за курсором
+  el.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const r = el.getBoundingClientRect();
+    el.style.setProperty('--mx', ((e.clientX - r.left) / r.width - .5).toFixed(3)); el.style.setProperty('--my', ((e.clientY - r.top) / r.height - .5).toFixed(3)); });
+  el.addEventListener('pointerleave', () => { el.style.setProperty('--mx', 0); el.style.setProperty('--my', 0); });
+  // редкий глитч портрета
+  (function glitch(){ if (!el.isConnected) return; setTimeout(() => { if (!el.isConnected) return;
+    el.classList.add('glt'); setTimeout(() => el.classList.remove('glt'), 260); glitch(); }, 3500 + Math.random() * 5000); })();
 }
