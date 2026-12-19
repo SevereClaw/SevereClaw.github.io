@@ -811,7 +811,31 @@ function device(){
 }
 /* ?me=1 — это я: мои заходы не считаются и не приходят в Discord (?me=0 — снова считать) */
 (function(){ const me = new URLSearchParams(location.search).get('me'); if (me === '1' || me === '0'){ store.set('me', me); toast(me === '1' ? 'Твои заходы больше не считаются' : 'Заходы снова считаются'); } })();
-(function logVisit(){
+/* примерно откуда гость: страна и город по IP (сам IP никуда не уходит — только названия).
+   Основной сервис отдаёт по-русски, запасной — по-английски. Ждём не дольше 2,5 с; на сессию запоминаем.
+   vpn: пояс браузера не совпадает с поясом по IP — скорее всего VPN или прокси, и место — не настоящее */
+async function geo(){
+  try { const c = JSON.parse(sessionStorage.getItem('geo') || 'null'); if (c) return c; } catch(e){}
+  const get = (u, t = 2500) => Promise.race([fetch(u, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null), new Promise(ok => setTimeout(() => ok(null), t))]);
+  let g = null;
+  const a = await get('https://ipwho.is/?lang=ru&fields=success,country,country_code,region,city,timezone');
+  if (a && a.success) g = { cc: a.country_code, country: a.country, region: a.region, city: a.city, tzg: a.timezone && a.timezone.id };
+  else {
+    const b = await get('https://get.geojs.io/v1/ip/geo.json');
+    if (b && b.country_code) g = { cc: b.country_code, country: b.country, region: b.region, city: b.city, tzg: b.timezone };
+  }
+  if (!g) return null;
+  // сравниваем смещение от UTC сейчас: разные названия поясов с одним временем — не VPN
+  const off = z => { try { const p = new Intl.DateTimeFormat('en-US', { timeZone: z, timeZoneName: 'longOffset' }).formatToParts(new Date()).find(x => x.type === 'timeZoneName');
+    const m = /GMT([+-])(\d{2}):?(\d{2})?/.exec(p && p.value || ''); return m ? (m[1] === '-' ? -1 : 1) * (+m[2] * 60 + +(m[3] || 0)) : (p && p.value === 'GMT' ? 0 : null); } catch(e){ return null; } };
+  const og = g.tzg ? off(g.tzg) : null;
+  g.vpn = og !== null && og !== -new Date().getTimezoneOffset();
+  delete g.tzg;
+  try { sessionStorage.setItem('geo', JSON.stringify(g)); } catch(e){}
+  return g;
+}
+
+(async function logVisit(){
   const src = source();
   if (!src) return;
   const last = +store.get('visitAt') || 0;
@@ -821,10 +845,10 @@ function device(){
   if (!vid){ vid = Math.random().toString(36).slice(2, 12); store.set('vid', vid); }
   let ref = ""; try { ref = new URL(document.referrer).hostname.replace(/^www\./, ''); } catch(e){}
   let tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch(e){}
+  trackStay(vid);
   ntfy({ t:"visit", src, dev:device(), br:browser(), mob: matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600,
     scr: screen.width + "x" + screen.height, back, vid, lang:(navigator.language||"").slice(0,5), tz, ref: ref === location.hostname ? "" : ref,
-    how: source.how || "", at: location.hash.slice(1, 20) });
-  trackStay(vid);
+    how: source.how || "", at: location.hash.slice(1, 20), geo: await geo() });
 })();
 
 /* что гость делал на сайте: сколько пробыл (только пока вкладка открыта), какие разделы видел,
