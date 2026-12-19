@@ -1560,6 +1560,71 @@ const tgImg = (key, url) => TGM[key] || url;
 const tgAvLocal = ch => `art/tg/${encodeURIComponent(ch || '')}.webp`;
 window.tgAvFail = img => { const alt = img.dataset.alt; if (alt && !img.src.endsWith(alt)){ img.dataset.alt = ''; img.src = alt; return; }
   const s = document.createElement('span'); s.className = 'noav'; s.innerHTML = ICONS.tg; img.replaceWith(s); };
+/* ссылки в тексте поста: карточка сама ссылка, вложить <a> нельзя — кликабельный span */
+const tgLinks = t => esc(t).replace(/(https?:\/\/[^\s<]+[^\s<.,!?;:)»"'])/g, u => `<span class="tl" data-href="${u}" role="link" tabindex="0">${u}</span>`);
+document.addEventListener('click', e => { const l = e.target.closest('.tp .tl'); if (!l) return; e.preventDefault(); e.stopPropagation();
+  window.open(l.dataset.href.replace(/&amp;/g, '&'), '_blank', 'noopener'); }, true);
+/* музыка из канала: сам файл Telegram сайтам не отдаёт — играем 30-секундное превью из iTunes */
+function tgMusicInfo(p){
+  if (p.audio && p.audio.title) return { title: p.audio.title, artist: p.audio.artist || '' };
+  if ((p.photos && p.photos.length) || p.photo || !p.text) return null;
+  const t = p.text.replace(/^♪\s*/, '');
+  const m = /^([^\n—]{1,80}) — ([^\n]{2,120})$/.exec(t);
+  return m ? { title: m[1].trim(), artist: m[2].trim() } : null;
+}
+const tgMusicCache = {};
+function tgMusic(p){
+  const mi = tgMusicInfo(p); if (!mi) return '';
+  const k = mi.title + '|' + mi.artist;
+  return `<div class="tmu" data-k="${esc(k)}" data-t="${esc(mi.title)}" data-a="${esc(mi.artist)}">
+    <div class="cv"><i>♪</i></div>
+    <div class="mi"><b>${esc(mi.title)}</b><small>${esc(mi.artist)}</small>
+      <div class="pl"><button type="button" class="pp" aria-label="Слушать превью" disabled><svg viewBox="0 0 24 24"><path class="i-play" d="M8 5v14l11-7z"/><path class="i-pause" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+      <span class="bar"><i></i></span><em>ищу превью…</em></div></div></div>`;
+}
+function itunesFind(title, artist){
+  const key = title + '|' + artist;
+  if (tgMusicCache[key]) return tgMusicCache[key];
+  return tgMusicCache[key] = new Promise(res => {
+    const cb = 'itcb' + Math.random().toString(36).slice(2), sc = document.createElement('script');
+    const done = v => { delete window[cb]; sc.remove(); clearTimeout(to); res(v); };
+    const to = setTimeout(() => done(null), 8000);
+    const norm = x => (x || '').toLowerCase().replace(/[’'`"«»]/g, '').replace(/\(.*?\)|\[.*?\]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    window[cb] = d => {
+      const nt = norm(title), arts = artist.split(/,|&| feat\.? | x /i).map(norm).filter(Boolean);
+      const ok = ((d && d.results) || []).filter(r => r.previewUrl && norm(r.trackName).startsWith(nt) && arts.some(a => norm(r.artistName).includes(a) || a.includes(norm(r.artistName))));
+      done(ok[0] || null);
+    };
+    sc.onerror = () => done(null);
+    sc.src = `https://itunes.apple.com/search?term=${encodeURIComponent(artist.split(',')[0] + ' ' + title)}&media=music&entity=song&limit=15&callback=${cb}`;
+    document.head.appendChild(sc);
+  });
+}
+let tmuAudio = null, tmuCur = null;
+function tmuInit(){
+  document.querySelectorAll('#tgl .tmu:not([data-on])').forEach(el => {
+    el.dataset.on = '1';
+    itunesFind(el.dataset.t, el.dataset.a).then(r => {
+      const em = el.querySelector('em'), btn = el.querySelector('.pp');
+      if (!r){ el.classList.add('none'); em.textContent = 'превью нет · слушать в Telegram'; return; }
+      el.dataset.src = r.previewUrl;
+      if (r.artworkUrl100) el.querySelector('.cv').innerHTML = `<img src="${esc(r.artworkUrl100.replace('100x100', '300x300'))}" alt="" loading="lazy">`;
+      em.textContent = 'превью 0:30'; btn.disabled = false;
+    });
+  });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.tmu .pp'); if (!b) return; e.preventDefault(); e.stopPropagation();
+  const el = b.closest('.tmu'); if (!el.dataset.src) return;
+  if (!tmuAudio){ tmuAudio = new Audio(); tmuAudio.volume = .7;
+    tmuAudio.addEventListener('timeupdate', () => { if (tmuCur) tmuCur.querySelector('.bar i').style.width = (tmuAudio.currentTime / (tmuAudio.duration || 30) * 100) + '%'; });
+    tmuAudio.addEventListener('ended', () => { if (tmuCur){ tmuCur.classList.remove('play'); tmuCur.querySelector('.bar i').style.width = '0'; } }); }
+  if (tmuCur === el && !tmuAudio.paused){ tmuAudio.pause(); el.classList.remove('play'); return; }
+  if (tmuCur && tmuCur !== el){ tmuCur.classList.remove('play'); tmuCur.querySelector('.bar i').style.width = '0'; }
+  if (tmuCur !== el){ tmuAudio.src = el.dataset.src; }
+  tmuCur = el; tmuAudio.play().then(() => el.classList.add('play')).catch(() => {});
+}, true);
+
 /* фото протухло, а копии от бота нет — показываем официальную вставку поста от Telegram: там картинка всегда свежая */
 const tgEmb = new Set();
 const tgEmbUrl = u => { const m = /^https:\/\/t\.me\/(?:s\/)?([\w]{4,})\/(\d+)/.exec(u || ''); return m ? `https://t.me/${m[1]}/${m[2]}?embed=1&dark=1&userpic=false` : null; };
@@ -1598,9 +1663,10 @@ function renderTelegram(){
     `<a class="tp" href="${esc(p.url)}" target="_blank" rel="noopener">
       <div class="hd"><img src="${esc(c.avatar ? tgImg('avatar:' + c.channel, c.avatar) : tgAvLocal(c.channel))}" data-alt="${esc(tgAvLocal(c.channel))}" alt="" onerror="tgAvFail(this)"><div><b>${esc(c.title)}</b><small>@${esc(c.channel)}</small></div></div>
       ${tgPhotos(p)}
-      ${p.text ? `<p>${esc(p.text)}</p>` : ''}
+      ${tgMusic(p) || (p.text ? `<p>${tgLinks(p.text)}</p>` : '')}
       <div class="ft"><span>${p.date ? agoLong(p.date) : ''}${p.views ? ' · ' + esc(p.views) + ' просм.' : ''}</span><span>Открыть в Telegram ↗</span></div></a>`);
   tgLayout();
+  tmuInit();
   if (tgEmb.size) document.querySelectorAll('#tgl .tp').forEach(c => { if (tgEmb.has(c.getAttribute('href'))) tgEmbed(c); });
   const more = $('tgMore');
   more.hidden = list.length <= TG_SHOW;

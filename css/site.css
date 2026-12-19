@@ -1649,5 +1649,30 @@ body.kgone :is(header,nav,main,footer,#sbar,#snd,#dusthint,#wander,#saber,#peekr
 .tp .tpe{overflow:hidden}
 .tp .tpe.ok{background:#15202b}
 .tp .tpe iframe{width:calc(100% + 8px);margin:0 0 -2px -8px;clip-path:inset(1px 1px 2px 8px round 12px)}
-/* своя шапка с аватаркой остаётся, шапку самой вставки срезаем */
-.tp .tpe iframe{margin-top:-44px;clip-path:inset(44px 1px 2px 8px round 0 0 12px 12px)}
+/* своя шапка с аватаркой; у вставки срезаем только строку с именем канала (34 px), чтобы текст поста не обрезался */
+.tp .tpe iframe{margin-top:-34px;clip-path:inset(34px 1px 2px 8px round 0 0 12px 12px)}
+
+/* ссылки в тексте поста */
+.tp .tl{color:#2aabee;cursor:pointer;text-decoration:underline;text-underline-offset:2px;text-decoration-color:rgba(42,171,238,.4)}
+.tp .tl:hover{text-decoration-color:#2aabee}
+/* музыка из канала: обложка, превью 30 с */
+.tmu{display:flex;gap:12px;align-items:center;margin:4px 14px 6px;padding:10px;border:1px solid rgba(42,171,238,.25);
+  background:linear-gradient(120deg,rgba(42,171,238,.12),rgba(42,171,238,.03))}
+.tmu .cv{flex:none;width:64px;height:64px;display:grid;place-items:center;background:#0e2233;overflow:hidden;position:relative}
+.tmu .cv i{font-style:normal;font-size:26px;color:#2aabee}
+.tmu .cv img{width:100%;height:100%;object-fit:cover;display:block}
+.tmu.play .cv img{animation:tmuSpin 8s linear infinite;border-radius:50%}
+.tmu .mi{min-width:0;flex:1}
+.tmu b{display:block;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tmu small{display:block;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tmu .pl{display:flex;align-items:center;gap:8px;margin-top:7px}
+.tmu .pp{flex:none;width:30px;height:30px;border-radius:50%;border:0;background:#2aabee;display:grid;place-items:center;cursor:pointer;transition:transform .15s,background .2s}
+.tmu .pp:hover{transform:scale(1.1)}.tmu .pp:disabled{background:#33485a;cursor:default;transform:none}
+.tmu .pp svg{width:16px;height:16px;fill:#fff}
+.tmu .pp .i-pause{display:none}.tmu.play .pp .i-pause{display:block}.tmu.play .pp .i-play{display:none}
+.tmu .bar{flex:1;height:4px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden}
+.tmu .bar i{display:block;height:100%;width:0;background:#2aabee;transition:width .25s linear}
+.tmu em{font-style:normal;font-size:11px;color:var(--faint);white-space:nowrap}
+.tmu.none .bar,.tmu.none .pp{display:none}
+@keyframes tmuSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.tmu.play .cv img{animation:none}}
