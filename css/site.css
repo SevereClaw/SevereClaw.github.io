@@ -583,7 +583,9 @@ footer b{color:var(--dim);font-weight:500}
 .anT button.on.st-h{background:#f0c040;border-color:#f0c040}.anT button.on.st-p{background:#7c86a3;border-color:#7c86a3;color:#fff}
 .anQ{display:flex;gap:6px}
 .anQ input,.anQ select{min-width:0;height:32px;padding:0 10px;font:13px Rubik,sans-serif;color:#e6e9f2;background:var(--card);border:1px solid var(--line2);border-radius:6px}
-.anQ input{flex:1}.anQ select{flex:none;cursor:pointer}
+.anQ input{flex:1}.anQ select{flex:none;cursor:pointer;color-scheme:dark}
+.anQ option{color:#e6e9f2;background:#0d1220}.anQ option:checked{color:#111;background:var(--acc)}
+.anQ input{color-scheme:dark}
 .anQ input:focus,.anQ select:focus{outline:none;border-color:var(--acc)}
 .anR .mk{position:absolute;right:0;bottom:0;display:grid;place-items:center;width:17px;height:17px;font:700 10px/1 Rubik,sans-serif;font-style:normal;color:#111;border-top-left-radius:4px}
 .anR.st-c .mk{background:#5be3a1}.anR.st-w .mk{background:var(--acc)}.anR.st-h .mk{background:#f0c040}.anR.st-d .mk{background:#ff5a73;color:#fff}.anR.st-p .mk{background:#7c86a3;color:#fff}
