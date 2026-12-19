@@ -1371,6 +1371,25 @@ function renderYouTube(){
 }
 
 
+/* Аниме «Смотрю»: список с Shikimori или AniList (его приносит бот) */
+function renderAnime(){
+  const a = ACT && ACT.anime, list = ((a && a.list) || []).filter(x => x && x.title);
+  $('anime').style.display = list.length ? '' : 'none';
+  if (!list.length) return;
+  $('anN').textContent = list.length;
+  const safe = u => /^https:\/\//.test(u || '') ? u : '';
+  const eps = x => { const top = x.total || x.aired;
+    return (x.ep ? `${x.ep} серия` : 'начинаю') + (top ? ` из ${top}` : '') + (x.ongoing ? ` · онгоинг${x.aired && x.total && x.total !== x.aired ? ', вышло ' + x.aired : ''}` : ''); };
+  $('anList').innerHTML = list.slice(0, 12).map(x => { const top = x.total || x.aired, k = top ? Math.min(1, x.ep / top) : 0, u = safe(x.url), img = safe(x.img);
+    return `<${u ? `a href="${esc(u)}" target="_blank" rel="noopener"` : 'div'} class="ac">
+      <div class="po">${img ? `<img src="${esc(img)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<span class="ph">${esc(x.title.slice(0, 1))}</span>${x.ongoing ? '<i class="og">онгоинг</i>' : ''}</div>
+      <div class="t"><b title="${esc(x.title)}">${esc(x.title)}</b>${x.alt ? `<small class="al">${esc(x.alt)}</small>` : ''}<small>${esc(eps(x))}</small>
+      ${top ? `<span class="pr" role="img" aria-label="Просмотрено ${x.ep} из ${top}"><i style="width:${(k * 100).toFixed(1)}%"></i></span>` : ''}</div></${u ? 'a' : 'div'}>`; }).join('');
+  const prof = safe(a.url), name = a.src === 'anilist' ? 'AniList' : 'Shikimori';
+  $('anNote').innerHTML = `Список берётся с ${prof ? `<a href="${esc(prof)}" target="_blank" rel="noopener">${name}</a>` : name}${a.checked ? ', обновлён ' + esc(ago(a.checked)) : ''}.`;
+}
+
+
 /* в голосовом: я и друзья из списка; остальные — числом */
 let VOICE = null;
 function renderVoice(){
@@ -1674,7 +1693,7 @@ async function loadGist(){
     FRIENDS.forEach((f,i) => renderFriend(f, i, users[f.id] ? (alive ? users[f.id] : off(users[f.id])) : null));
     if (vTxt) renderGuests(JSON.parse(vTxt));
     if (rTxt){ try { const rj = JSON.parse(rTxt); REVIEWS = (rj.reviews || []).filter(r => r && r.repo && r.stars >= 1 && r.stars <= 5); ASKS = rj.asks || []; } catch(e){} renderRatings(); renderQA(); }
-    if (aTxt){ const first = !ACT; ACT = JSON.parse(aTxt); if (first && P) renderNow(); renderMusic(); renderGames(); renderShinri(); renderMoments(); renderYouTube(); renderTelegram(); renderSteam(); renderCommits(); }
+    if (aTxt){ const first = !ACT; ACT = JSON.parse(aTxt); if (first && P) renderNow(); renderMusic(); renderGames(); renderShinri(); renderMoments(); renderAnime(); renderYouTube(); renderTelegram(); renderSteam(); renderCommits(); }
     renderPrograms(); renderRunning(); renderYear();
     if (STALE_P) renderLastSeen();
   } catch(e){ console.warn('loadGist', e); }
@@ -2100,7 +2119,7 @@ function renderQA(){
 const clipAlive = c => { try { const ex = new URL(c.url, location.href).searchParams.get('ex'); return !ex || parseInt(ex, 16) * 1000 > Date.now() + 5 * 60000; } catch(e){ return false; } };
 function clipTitle(c){ return c.kind === 'montage' ? 'Монтаж' : c.game || 'Клип'; }
 function clipSub(c){
-  return [c.char ? 'за ' + c.char : '', c.stage, c.round ? 'раунд ' + c.round : '', c.time ? ago(c.time) : ''].filter(Boolean).join(' · ');
+  return [c.hub && !c.char ? 'в хабе · ' + c.hub : '', c.char ? 'за ' + c.char : '', c.stage, c.round ? 'раунд ' + c.round : '', c.time ? ago(c.time) : ''].filter(Boolean).join(' · ');
 }
 // Превью клипа — кадр-картинка от медиапрокси Discord (несколько КБ) вместо самого видео:
 // раньше сайт ради превью тянул начало каждого ролика, и с девятью клипами страница грузилась долго.
@@ -2141,7 +2160,7 @@ function renderMoments(){
     const face = c.char ? shImg(c.charId || (info && info.id)) : "";
     const th = clipThumb(c);
     return `<button class="mc" type="button" data-clip="${i}"><div class="pv">${th ? `<img class="th" src="${esc(th)}" alt="" loading="lazy" decoding="async" data-v="${esc(c.url)}" onerror="clipThumbFail(this)">` : `<video data-src="${esc(c.url)}#t=1" muted playsinline preload="none"></video>`}<span class="play"></span>
-      ${face ? `<span class="chr">${face}</span>` : ""}</div><div class="t"><b>${esc(clipTitle(c))}</b><small>${esc(clipSub(c))}</small></div></button>`;
+      ${face ? `<span class="chr">${face}</span>` : ""}${c.hub ? `<span class="hub" title="Хаб, в котором я сидел">${esc(c.hub)}</span>` : ""}</div><div class="t"><b>${esc(clipTitle(c))}</b><small>${esc(clipSub(c))}</small></div></button>`;
   }).join('');
   $('mom').querySelectorAll('video[data-src]').forEach(clipLazy);
   $('mom').onclick = e => { const b = e.target.closest('[data-clip]'); if (b) openClip(list[+b.dataset.clip]); };
