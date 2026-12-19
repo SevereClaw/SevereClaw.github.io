@@ -28,7 +28,7 @@
 <link rel="preload" href="fonts/oswald-600.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="fonts/rubik-400.woff" as="font" type="font/woff" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%2305070d'/%3E%3Ctext x='32' y='46' font-family='Arial' font-weight='700' font-size='38' text-anchor='middle' fill='%2366e0ff'%3ES%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/site.css?v=915f3a60">
+<link rel="stylesheet" href="css/site.css?v=5d0b387c">
 </head>
 <body>
 <!-- ты читаешь исходник. Напечатай на сайте слово «memento» — это секрет. -->
@@ -112,12 +112,11 @@
   </section>
 
   <section id="guests">
-    <h2><span aria-hidden="true">09</span>Гости сайта</h2>
+    <h2><span aria-hidden="true">09</span>Гости сайта <small class="secn" id="gN"></small></h2>
     <div class="guests rv" id="gl"></div>
     <div class="gstat" id="gs"></div>
     <div class="sign" id="sign"></div>
-    <div class="note">Отметка добавит твою аватарку и ник в этот список. Без неё ты остаёшься анонимным.</div>
-    <div class="note">Для статистики сайт видит примерную страну и город (по IP, сам IP не сохраняется), устройство и какие разделы ты смотрел.</div>
+    <div class="note">Без отметки ты анонимен: для статистики сайт видит только примерную страну и город (по IP, сам IP не сохраняется), устройство и какие разделы открывались.</div>
   </section>
 
   <section id="changes" style="display:none">
@@ -132,7 +131,8 @@
 
   <section id="secrets">
     <h2><span aria-hidden="true">12</span>Секреты <small class="secn" id="secN"></small></h2>
-    <p class="note" style="margin:-8px 0 16px">На сайте спрятаны секреты. Найденные сохраняются в твоём браузере, у закрытых — подсказки.</p>
+    <p class="note" style="margin:-8px 0 16px">На сайте спрятаны секреты. Найденные сохраняются в твоём браузере, у закрытых — подсказки. Застрял — созови суд и выбей правду.</p>
+    <button class="sec-call" id="secTrial" type="button">⚖ Созвать суд</button>
     <div class="shach secs rv" id="secList"></div>
   </section>
 
@@ -179,6 +179,6 @@
 <button id="snd" type="button" aria-label="Звук" title="Звук интерфейса"></button>
 <div class="tip" id="tip"></div>
 
-<script src="js/site.js?v=2b2e7ecf"></script>
+<script src="js/site.js?v=9f3cc47a"></script>
 </body>
 </html>
