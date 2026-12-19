@@ -119,39 +119,39 @@ const SECRETS = [
 ];
 /* «Суд над секретом»: если гость застрял, по экрану плывут утверждения; [жёлтое] — слабое место, в него стреляют — и появляется правда */
 const TRIAL = {
-  upupu:   ["Тот, кто смеётся в углу, [никогда не покажется]", "Напечатай на клавиатуре «упупу» (или upupu) — прямо на странице. Или пять раз быстро нажми «Memento mori» в самом низу.", "Смех в углу"],
-  nagi:    ["Моё лицо на сайте — [просто картинка]", "Наведи курсор на мою аватарку наверху и держи его там. Сначала ничего не будет — подожди пару секунд.", "Взгляд в глаза"],
-  dark:    ["На этот сайт [можно заходить когда угодно]", "Зайди на сайт между 00:00 и 01:00 по своим часам.", "Полночь"],
-  bday:    ["16 декабря — [самый обычный день]", "Зайди на сайт 16 декабря — это мой день рождения.", "16 декабря"],
-  june15:  ["Какой сегодня день — [совершенно неважно]", "Зайди на сайт 15 июня.", "15 июня"],
-  p3:      ["Игры в блоке «Сейчас» — [это просто текст]", "Когда я играю в Persona 3, наведи курсор на неё в блоке «Сейчас» наверху и не убирай.", "Persona 3 на виду"],
-  moon:    ["Часы в самом низу [просто тикают]", "Наведи курсор на часы «до тёмного часа» в самом низу страницы и подержи.", "Часы до Тёмного часа"],
-  konami:  ["Стрелки на клавиатуре [здесь ни к чему]", "Нажми на клавиатуре по очереди: ↑ ↑ ↓ ↓ ← → ← → B A.", "↑↑↓↓←→←→BA"],
-  despair: ["Печатать на этой странице [бесполезно]", "Напечатай на клавиатуре слово «отчаяние» (или despair) — не в поле ввода, а прямо на странице.", "Слово «отчаяние»"],
-  hope:    ["После отчаяния [ничего не остаётся]", "Напечатай прямо на странице слово «надежда» (или hope).", "Слово «надежда»"],
-  name:    ["Моё имя наверху [нельзя нажать]", "Нажми на моё имя наверху 10 раз подряд, быстро.", "Имя ×10"],
-  source:  ["В коде страницы [нет ничего интересного]", "Открой код страницы (Ctrl+U) и найди комментарий со словом. Это «memento» — напечатай его на сайте.", "Слово в коде"],
-  console: ["Консоль браузера — [не для гостей]", "Открой консоль (F12 → Console), напиши severe() и нажми Enter.", "severe()"],
-  sound:   ["Ромб внизу слева — [просто украшение]", "Нажми на ромб внизу слева — он включает звук интерфейса.", "Ромб звука"],
-  ask:     ["Мне [нельзя задать вопрос]", "Нажми «Спросить анонимно» под моим ником наверху.", "Анонимный вопрос"],
-  explore: ["Чтобы всё увидеть, [хватит первого экрана]", "Пролистай сайт до самого низа — так, чтобы на экране побывал каждый раздел.", "Весь сайт до низа"],
-  stay:    ["Здесь [нечего делать дольше минуты]", "Побудь на сайте 10 минут — вкладка должна быть открыта на виду.", "10 минут"],
-  regular: ["Сюда [достаточно зайти один раз]", "Заходи на сайт в 5 разных дней.", "5 разных дней"],
-  persona: ["Персону [отсюда не призвать]", "Напечатай прямо на странице слово «персона» (или persona).", "Слово «персона»"],
-  afk:     ["Сайт ждёт, что ты [всё время что-то делаешь]", "Ничего не трогай 2 минуты: ни мышь, ни клавиатуру.", "2 минуты покоя"],
-  away:    ["Если уйти на другую вкладку, [ничего не изменится]", "Переключись на другую вкладку, посмотри на название этой и вернись.", "Другая вкладка"],
-  y2009:   ["Год в самом низу — [просто цифры]", "Нажми на год в самом низу страницы 7 раз подряд.", "Год внизу ×7"],
-  spin:    ["Моя аватарка [стоит на месте]", "Нажми на мою аватарку наверху 7 раз подряд, быстро.", "Аватарка ×7"],
-  dust:    ["Пыль [исчезает сама]", "Смахни курсором пыль с 8 карточек — води мышью по пыльной карточке. Пыль снова: открой сайт с ?dust в адресе.", "Пыль курсором"],
-  okabe:   ["El Psy… — [это ничего не значит]", "Напечатай прямо на странице «elpsykongroo» (или «эльпсиконгру»).", "El Psy Kongroo"],
-  saber:   ["В самом низу страницы [никого нет]", "Долистай до самого низа и подожди — кто-то выглянет. Успей нажать на неё.", "Самый низ"],
-  wander:  ["По низу экрана [никто не ходит]", "Иногда по низу экрана проходит странник. Нажми на него, пока не ушёл.", "Странник внизу"],
-  copy:    ["Если выделить текст, [никто не увидит]", "Выдели мышью любой текст на сайте.", "Выделенный текст"],
-  daniel:  ["Имя на торте [никому не нужно]", "Напечатай прямо на странице «daniel».", "Имя на торте"],
-  melty:   ["Melty Blood — [это просто старая игра]", "Напечатай прямо на странице «melty» (или «мелти»).", "Слово «melty»"],
-  victim:  ["«Домашние» — [это не про тебя]", "Если я убивал тебя в Shinri Trial — найди свой ник в «Домашних» и нажми «это я?».", "Кнопка «это я?»"],
-  guest:   ["В «Гостях сайта» [никто не отмечается]", "Отметься в «Гостях сайта» через Discord или Telegram — один клик, видно только ник и аватарку.", "Отметка в гостях"],
-  flawless: ["Суд [невозможно выиграть без ошибок]", "Созови суд в «Секретах», выбери верную пулю и попади в жёлтое с первого выстрела — ни одной потерянной жизни.", "Чистый выстрел"],
+  upupu:   ["Тот, кто смеётся в углу, [никогда не покажется]", "Напечатай на клавиатуре «упупу» (или upupu) — прямо на странице. Или пять раз быстро нажми «Memento mori» в самом низу.", "Смех в углу", "УПУПУ"],
+  nagi:    ["Моё лицо на сайте — [просто картинка]", "Наведи курсор на мою аватарку наверху и держи его там. Сначала ничего не будет — подожди пару секунд.", "Взгляд в глаза", "ВЗГЛЯД"],
+  dark:    ["На этот сайт [можно заходить когда угодно]", "Зайди на сайт между 00:00 и 01:00 по своим часам.", "Полночь", "ПОЛНОЧЬ"],
+  bday:    ["16 декабря — [самый обычный день]", "Зайди на сайт 16 декабря — это мой день рождения.", "16 декабря", "ДЕКАБРЬ"],
+  june15:  ["Какой сегодня день — [совершенно неважно]", "Зайди на сайт 15 июня.", "15 июня", "ИЮНЬ"],
+  p3:      ["Игры в блоке «Сейчас» — [это просто текст]", "Когда я играю в Persona 3, наведи курсор на неё в блоке «Сейчас» наверху и не убирай.", "Persona 3 на виду", "PERSONA"],
+  moon:    ["Часы в самом низу [просто тикают]", "Наведи курсор на часы «до тёмного часа» в самом низу страницы и подержи.", "Часы до Тёмного часа", "ЧАСЫ"],
+  konami:  ["Стрелки на клавиатуре [здесь ни к чему]", "Нажми на клавиатуре по очереди: ↑ ↑ ↓ ↓ ← → ← → B A.", "↑↑↓↓←→←→BA", "КОНАМИ"],
+  despair: ["Печатать на этой странице [бесполезно]", "Напечатай на клавиатуре слово «отчаяние» (или despair) — не в поле ввода, а прямо на странице.", "Слово «отчаяние»", "ОТЧАЯНИЕ"],
+  hope:    ["После отчаяния [ничего не остаётся]", "Напечатай прямо на странице слово «надежда» (или hope).", "Слово «надежда»", "НАДЕЖДА"],
+  name:    ["Моё имя наверху [нельзя нажать]", "Нажми на моё имя наверху 10 раз подряд, быстро.", "Имя ×10", "ИМЯ"],
+  source:  ["В коде страницы [нет ничего интересного]", "Открой код страницы (Ctrl+U) и найди комментарий со словом. Это «memento» — напечатай его на сайте.", "Слово в коде", "КОД"],
+  console: ["Консоль браузера — [не для гостей]", "Открой консоль (F12 → Console), напиши severe() и нажми Enter.", "severe()", "SEVERE"],
+  sound:   ["Ромб внизу слева — [просто украшение]", "Нажми на ромб внизу слева — он включает звук интерфейса.", "Ромб звука", "РОМБ"],
+  ask:     ["Мне [нельзя задать вопрос]", "Нажми «Спросить анонимно» под моим ником наверху.", "Анонимный вопрос", "ВОПРОС"],
+  explore: ["Чтобы всё увидеть, [хватит первого экрана]", "Пролистай сайт до самого низа — так, чтобы на экране побывал каждый раздел.", "Весь сайт до низа", "ВНИЗ"],
+  stay:    ["Здесь [нечего делать дольше минуты]", "Побудь на сайте 10 минут — вкладка должна быть открыта на виду.", "10 минут", "ТЕРПЕНИЕ"],
+  regular: ["Сюда [достаточно зайти один раз]", "Заходи на сайт в 5 разных дней.", "5 разных дней", "ВОЗВРАТ"],
+  persona: ["Персону [отсюда не призвать]", "Напечатай прямо на странице слово «персона» (или persona).", "Слово «персона»", "ПЕРСОНА"],
+  afk:     ["Сайт ждёт, что ты [всё время что-то делаешь]", "Ничего не трогай 2 минуты: ни мышь, ни клавиатуру.", "2 минуты покоя", "ПОКОЙ"],
+  away:    ["Если уйти на другую вкладку, [ничего не изменится]", "Переключись на другую вкладку, посмотри на название этой и вернись.", "Другая вкладка", "ВКЛАДКА"],
+  y2009:   ["Год в самом низу — [просто цифры]", "Нажми на год в самом низу страницы 7 раз подряд.", "Год внизу ×7", "ГОД"],
+  spin:    ["Моя аватарка [стоит на месте]", "Нажми на мою аватарку наверху 7 раз подряд, быстро.", "Аватарка ×7", "АВАТАР"],
+  dust:    ["Пыль [исчезает сама]", "Смахни курсором пыль с 8 карточек — води мышью по пыльной карточке. Пыль снова: открой сайт с ?dust в адресе.", "Пыль курсором", "ПЫЛЬ"],
+  okabe:   ["El Psy… — [это ничего не значит]", "Напечатай прямо на странице «elpsykongroo» (или «эльпсиконгру»).", "El Psy Kongroo", "KONGROO"],
+  saber:   ["В самом низу страницы [никого нет]", "Долистай до самого низа и подожди — кто-то выглянет. Успей нажать на неё.", "Самый низ", "СЕЙБЕР"],
+  wander:  ["По низу экрана [никто не ходит]", "Иногда по низу экрана проходит странник. Нажми на него, пока не ушёл.", "Странник внизу", "СТРАННИК"],
+  copy:    ["Если выделить текст, [никто не увидит]", "Выдели мышью любой текст на сайте.", "Выделенный текст", "ВЫДЕЛИ"],
+  daniel:  ["Имя на торте [никому не нужно]", "Напечатай прямо на странице «daniel».", "Имя на торте", "DANIEL"],
+  melty:   ["Melty Blood — [это просто старая игра]", "Напечатай прямо на странице «melty» (или «мелти»).", "Слово «melty»", "MELTY"],
+  victim:  ["«Домашние» — [это не про тебя]", "Если я убивал тебя в Shinri Trial — найди свой ник в «Домашних» и нажми «это я?».", "Кнопка «это я?»", "ДОМАШНИЕ"],
+  guest:   ["В «Гостях сайта» [никто не отмечается]", "Отметься в «Гостях сайта» через Discord или Telegram — один клик, видно только ник и аватарку.", "Отметка в гостях", "СЛЕД"],
+  flawless: ["Суд [невозможно выиграть без ошибок]", "Созови суд в «Секретах», выбери верную пулю и попади в жёлтое с первого выстрела — ни одной потерянной жизни.", "Чистый выстрел", "ЧИСТО"],
 };
 const truthGot = () => { try { return JSON.parse(store.get('secTruth') || '{}') || {}; } catch(e){ return {}; } };
 const secGot = () => { try { return JSON.parse(store.get('secrets') || '{}') || {}; } catch(e){ return {}; } };
@@ -2681,29 +2681,37 @@ function fx(kind, ms, word){
   const test = /[?&]trial\b/.test(location.search);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const FILL = ["Секреты — это выдумка.", "Здесь всё и так на виду.", "Никто ничего не прятал.", "Подсказки только путают.", "Искать дальше бессмысленно.", "Ты уже всё нашёл.", "Тут нечего искать.", "Это обычный сайт."];
-  const FLOOR = 300, SZ = -520, P = 900, LIFE = 5.4, GAP = 4.7, MAXN = 12, BUL = 1.15, FF = 3;
-  const SPK = [{ img: 'art/court/nagito.webp', x: -380, w: 375 }, { img: 'art/court/shiki.webp', x: 380, w: 395 }];
+  const FLOOR = 300, P = 900, LIFE = 5.4, GAP = 4.7, MAXN = 12, BUL = 1.15, FF = 3, SLOW = .35, NLIFE = 2.8, QB = .3;
+  // круг трибун: центр зала, радиус, полуразмер коробки зала
+  const RC = -600, RR = 720, ROOM = 2600;
+  // [файл, ширина, высота картинки, высота спрайта в мире — чтобы головы были одного размера]
+  const SPK = [['nagito', 520, 860, 620], ['k5', 359, 1100, 1500], ['k3', 257, 578, 940], ['shiki', 294, 1100, 1478], ['k7', 504, 1100, 1500], ['k4', 458, 1100, 1350], ['k6', 357, 1100, 1500]]
+    .map(([n, iw, ih, h], i, a) => { const th = i * 2 * Math.PI / a.length;
+      return { img: `art/court/${n}.webp`, w: Math.round(h * iw / ih), th, x: RR * Math.sin(th), z: RC - RR * Math.cos(th) }; });
+  const NOISE = ['Нет!', 'Неправда!', 'Чушь!', 'Враньё!', 'Не слушай!', 'Это ложь!', 'Хватит!', 'Да кто поверит?!', 'Бред!', 'Тишина!'];
   const box = document.createElement('div'); box.id = 'trial';
   box.innerHTML = `<div class="tr-dim"></div><div class="tr-stage"><div class="tr-world">
-      <div class="tr-room tr-sc"></div><div class="tr-wall tr-sc"></div><div class="tr-wall tr-sc"></div><div class="tr-floor tr-sc"></div>
+      <div class="tr-room tr-sc"></div><div class="tr-room tr-sc"></div><div class="tr-wall tr-sc"></div><div class="tr-wall tr-sc"></div><div class="tr-floor tr-sc"></div>
       ${SPK.map((k, i) => `<div class="tr-spk tr-sc" data-i="${i}" style="width:${k.w}px;background-image:url(${k.img})"></div><div class="tr-pod tr-sc"></div>`).join('')}
     </div></div><div class="tr-stage tr-top"><div class="tr-world tr-words"></div></div><div class="tr-scan"></div><div class="tr-flash"></div>
     <div class="tr-hud"><div class="tr-tag"><b>СУД</b><span>над секретом</span></div>
       <div class="tr-lives" role="img" aria-label="Жизни: 3 из 3"><small>ЖИЗНИ</small><i></i><i></i><i></i></div>
       <button class="tr-x" type="button" aria-label="Выйти из суда" title="Выйти (Esc)">×</button>
-      <div class="tr-help">Выбери верную пулю и стреляй в <b>жёлтое</b> слабое место · зажми <kbd>Shift</kbd> — быстрее · <kbd>Esc</kbd> — выйти</div>
-      <button class="tr-ffb" type="button" aria-label="Ускорить (держать)">▶▶</button><div class="tr-ff">▶▶ ×${FF}</div>
+      <div class="tr-focus" role="img" aria-label="Фокус"><small>ФОКУС</small><i><b></b></i></div>
+      <div class="tr-help"><kbd>ЛКМ</kbd> пуля в <b>жёлтое</b> · <kbd>ПКМ</kbd> сбить <em>шум</em> · <kbd>Shift</kbd> быстрее · <kbd>Пробел</kbd> фокус · <kbd>Esc</kbd> выйти</div>
+      <button class="tr-ffb" type="button" aria-label="Ускорить (держать)">▶▶</button><button class="tr-fcb" type="button" aria-label="Фокус — замедлить (держать)">◎</button><div class="tr-ff">▶▶ ×${FF}</div><div class="tr-ff tr-sl">◎ ФОКУС</div>
       <div class="tr-barrel" role="radiogroup" aria-label="Пули правды"><small>ПУЛИ ПРАВДЫ <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> / колёсико</small><div class="slots"></div></div></div>
     <div class="tr-ret"></div>
+    <div class="tr-final" role="dialog" aria-label="Финальный удар"><small>ФИНАЛЬНЫЙ УДАР · собери правду по буквам</small><div class="fw"></div><div class="fl"></div><i class="ft"><b></b></i></div>
     <div class="tr-truth" role="dialog" aria-label="Правда"><div class="tr-rank"><b></b><small></small></div><small>ПРАВДА</small><b></b><p></p><button type="button">Понял</button></div>`;
   document.body.appendChild(box);
   const q = c => box.querySelector(c), world = q('.tr-world'), words = q('.tr-words'), truth = q('.tr-truth'), ret = q('.tr-ret'), lifeEl = q('.tr-lives');
   const spkEl = [...box.querySelectorAll('.tr-spk')], podEl = [...box.querySelectorAll('.tr-pod')];
-  const room = q('.tr-room'), floor = q('.tr-floor');
-  room.style.transform = `translate3d(0px,-420px,-2300px) translate(-50%,-50%)`;
-  // боковые стены из тех же обоев — чтобы при любом повороте камеры за краем зала не было пустоты
-  box.querySelectorAll('.tr-wall').forEach((w, i) => { w.style.transform = `translate3d(${i ? 3400 : -3400}px,-420px,-500px) rotateY(${i ? -90 : 90}deg) translate(-50%,-50%)`; });
-  floor.style.transform = `translate3d(0px,${FLOOR}px,-700px) rotateX(90deg) translate(-50%,-50%)`;
+  const floor = q('.tr-floor'), fin = q('.tr-final'), fbar = q('.tr-focus');
+  // зал — замкнутая коробка вокруг круга трибун: камера крутится на 360°, и пустоты за краем нет нигде
+  box.querySelectorAll('.tr-room').forEach((w, i) => { w.style.transform = `translate3d(0px,-420px,${RC + (i ? ROOM : -ROOM)}px) rotateY(${i ? 180 : 0}deg) translate(-50%,-50%)`; });
+  box.querySelectorAll('.tr-wall').forEach((w, i) => { w.style.transform = `translate3d(${i ? ROOM : -ROOM}px,-420px,${RC}px) rotateY(${i ? -90 : 90}deg) translate(-50%,-50%)`; });
+  floor.style.transform = `translate3d(0px,${FLOOR}px,${RC}px) rotateX(90deg) translate(-50%,-50%)`;
 
   // ----- кто застрял -----
   let armed = test || store.get('secArm') === '1', stuck = 0, lastAct = Date.now();
@@ -2750,28 +2758,41 @@ function fx(kind, ms, word){
   const lerp = (a, b, k) => a + (b - a) * k, clamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
   const eo = k => 1 - Math.pow(1 - k, 3), rnd = (a, b) => a + Math.random() * (b - a);
   const look = (x, y, z, L, roll) => { const dx = L[0] - x, dy = L[1] - y, dz = L[2] - z;
-    return { x, y, z, yaw: Math.max(-.3, Math.min(.3, Math.atan2(dx, -dz))), pitch: Math.atan2(dy, Math.hypot(dx, dz)), roll: roll || 0 }; };
+    return { x, y, z, yaw: Math.atan2(dx, -dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)), roll: roll || 0 }; };
   const mix = (A, B, k) => ({ x: lerp(A.x, B.x, k), y: lerp(A.y, B.y, k), z: lerp(A.z, B.z, k), yaw: lerp(A.yaw, B.yaw, k), pitch: lerp(A.pitch, B.pitch, k), roll: lerp(A.roll, B.roll, k) });
-  let cam = look(0, -160, 1500, [0, -120, SZ]), shot = null, shake = 0;
-  function aim(A, B, swoop, dur){ shot = { from: Object.assign({}, cam), A, B, t0: camT, swoop, dur }; }
+  const TAU = 2 * Math.PI, near = (a, ref) => a + Math.round((ref - a) / TAU) * TAU;   // ближайший к ref тот же угол — камера не крутится лишний круг
+  // перелёт по дуге вокруг центра зала, а не напрямик через него
+  const arc = (A, B, k) => { const m = mix(A, B, k), a1 = Math.atan2(A.x, A.z - RC), a2 = near(Math.atan2(B.x, B.z - RC), a1);
+    const r = lerp(Math.hypot(A.x, A.z - RC), Math.hypot(B.x, B.z - RC), k), a = lerp(a1, a2, k); m.x = r * Math.sin(a); m.z = RC + r * Math.cos(a); return m; };
+  const startCam = () => look(0, -300, RC + 1900, [0, -120, RC]);
+  let cam = startCam(), shot = null, shake = 0;
+  function aim(A, B, swoop, dur){ const from = Object.assign({}, cam);
+    A = Object.assign({}, A, { yaw: near(A.yaw, from.yaw) }); B = Object.assign({}, B, { yaw: near(B.yaw, A.yaw) });
+    shot = { from, A, B, t0: camT, swoop, dur }; }
+  // кадр на говорящего: камера из-за центра круга, с противоположной стороны, смотрит на его трибуну
   function shotFor(i){
-    const S = SPK[i], side = S.x < 0 ? 1 : -1, L = [S.x + side * 40, -150, SZ];
-    const k = still ? .3 : 1;
-    const A = look(S.x * .35 + side * rnd(60, 220) * k, rnd(-260, -80), rnd(260, 520), L, rnd(-.07, .07) * k);
-    const B = look(lerp(A.x, L[0], .18), A.y + rnd(-30, 30), A.z - rnd(120, 220) * k, L, A.roll + rnd(-.05, .05) * k);
+    const S = SPK[i], u = [Math.sin(S.th), -Math.cos(S.th)], r = [Math.cos(S.th), Math.sin(S.th)];
+    const k = still ? .3 : 1, side = Math.random() < .5 ? -1 : 1, L = [S.x - u[0] * 30, -150, S.z - u[1] * 30];
+    const d = rnd(60, 220), lat = side * rnd(40, 150) * k, push = rnd(120, 200) * k;
+    const A = look(-u[0] * d + r[0] * lat, rnd(-260, -80), RC - u[1] * d + r[1] * lat, L, rnd(-.07, .07) * k);
+    const B = look(A.x + u[0] * push - r[0] * lat * .2, A.y + rnd(-30, 30), A.z + u[1] * push - r[1] * lat * .2, L, A.roll + rnd(-.05, .05) * k);
     return [A, B];
   }
   function camUpdate(){
     if (shot){ const lt = camT - shot.t0;
-      const base = lt < shot.swoop ? mix(shot.from, shot.A, eo(lt / shot.swoop)) : mix(shot.A, shot.B, clamp((lt - shot.swoop) / Math.max(.01, shot.dur - shot.swoop)));
-      cam = base; }
+      cam = lt < shot.swoop ? arc(shot.from, shot.A, eo(lt / shot.swoop)) : mix(shot.A, shot.B, clamp((lt - shot.swoop) / Math.max(.01, shot.dur - shot.swoop))); }
     let { x, y, z, yaw, pitch, roll } = cam;
     if (shake > 0){ x += rnd(-1, 1) * 24 * shake; y += rnd(-1, 1) * 18 * shake; roll += rnd(-1, 1) * .04 * shake; }
     words.style.transform = world.style.transform = `translateZ(${P}px) rotateZ(${roll}rad) rotateX(${-pitch}rad) rotateY(${yaw}rad) translate3d(${-x}px,${-y}px,${-z}px)`;
     const face = `rotateY(${-yaw}rad)`;
+    const pk = 1 - 90 / RR;   // трибуна чуть ближе к центру, перед персонажем
     SPK.forEach((S, i) => {
-      spkEl[i].style.transform = `translate3d(${S.x}px,${FLOOR}px,${SZ}px) ${face} translate(-50%,-100%)`;
-      podEl[i].style.transform = `translate3d(${S.x}px,${FLOOR}px,${SZ + 80}px) ${face} translate(-50%,-100%)`;
+      // кто оказался вплотную к камере на перелёте — растворяется, а не закрывает пол-экрана
+      const o = clamp((Math.hypot(S.x - x, S.z - z) - 430) / 260).toFixed(2);
+      const lit = box.classList.contains('lit'), key = lit + o;
+      if (spkEl[i]._o !== key){ spkEl[i]._o = key; spkEl[i].style.opacity = podEl[i].style.opacity = lit ? o : ''; }
+      spkEl[i].style.transform = `translate3d(${S.x}px,${FLOOR}px,${S.z}px) ${face} translate(-50%,-100%)`;
+      podEl[i].style.transform = `translate3d(${S.x * pk}px,${FLOOR}px,${RC + (S.z - RC) * pk}px) ${face} translate(-50%,-100%)`;
     });
     return face;
   }
@@ -2790,8 +2811,10 @@ function fx(kind, ms, word){
     slots.querySelectorAll('button').forEach((b, j) => { b.classList.toggle('on', j === sel); b.setAttribute('aria-checked', j === sel); });
     if (state === 'play') P5.play('hover'); }
   let lines = [], simT = 0, camT = 0, nextAt = 0, made = 0, weakAt = 1, cur = null, state = 'off', lives = 3, bullet = null, raf = 0, last = 0, ffKey = false, ffBtn = false, endT = null;
-  function mkLine(text, spk, weak, C){
-    const el = document.createElement('div'); el.className = 'tr-l' + (weak ? ' weak' : '');
+  let litT = 0, qbs = [], noiseAt = 0, hush = 0, focus = 1, fKey = false, fBtn = false, lastSpk = -1, dirSpk = 1, F = null;
+  // noise: фиолетовый выкрик пролетает поперёк кадра; over — утверждение, которое он закрывает
+  function mkLine(text, weak, C, noise, over){
+    const el = document.createElement('div'); el.className = 'tr-l' + (weak ? ' weak' : '') + (noise ? ' noise' : '');
     let html = '';
     for (const part of text.split(/(\[.+?\])/)){ if (!part) continue;
       const w = /^\[.*\]$/.test(part), str = w ? part.slice(1, -1) : part;
@@ -2800,25 +2823,37 @@ function fx(kind, ms, word){
       if (w) html += '</span>'; }
     el.innerHTML = html; words.appendChild(el);   // свой слой с той же камерой — текст всегда поверх зала
     // висит перед камерой (её конечной точкой кадра) — всегда целиком на экране; дальше/ближе — по ширине текста
-    const side = SPK[spk].x < 0 ? 1 : -1, W = innerWidth, H = innerHeight;
+    const side = Math.random() < .5 ? -1 : 1, W = innerWidth, H = innerHeight;
     const D = Math.max(700, Math.min(3400, Math.max(P * el.offsetWidth / (.68 * W), P * el.offsetHeight / (.42 * H))));
     const f = [Math.sin(C.yaw), 0, -Math.cos(C.yaw)], r = [Math.cos(C.yaw), 0, Math.sin(C.yaw)];
     const hw = D * W / (2 * P), hh = D * H / (2 * P), yc = C.y + Math.tan(C.pitch) * D + hh * rnd(-.42, -.12);
     const at = (lat, d) => [C.x + f[0] * d + r[0] * lat, yc, C.z + f[2] * d + r[2] * lat];
     const drift = hw * .12 * (still ? .3 : 1);
-    const P0 = at(-side * drift, D), P1 = at(side * drift, D * .93);
-    const L = { el, t0: simT, spk, weak, P0, P1, tilt: rnd(-6, 6), letters: [...el.querySelectorAll('i')].map((e, k) => ({ e, k,
+    let P0 = at(-side * drift, D), P1 = at(side * drift, D * .93);
+    if (noise){
+      if (over){   // поперёк жёлтого: чуть ближе к камере, в той же точке, где утверждение будет в середине пролёта
+        const k = clamp((simT - over.t0 + NLIFE / 2) / LIFE), c = [0, 1, 2].map(j => lerp(over.P0[j], over.P1[j], k));
+        const dd = Math.max(500, Math.hypot(c[0] - C.x, c[2] - C.z) - 160), hw2 = dd * W / (2 * P) + el.offsetWidth * dd / P;
+        const b = [c[0] - f[0] * 160, c[1] + rnd(-25, 25), c[2] - f[2] * 160];
+        P0 = [b[0] - r[0] * hw2 * side, b[1], b[2] - r[2] * hw2 * side]; P1 = [b[0] + r[0] * hw2 * side, b[1] + rnd(-40, 40), b[2] + r[2] * hw2 * side];
+      } else { const d = rnd(900, 1500), w2 = d * W / (2 * P) + el.offsetWidth * d / (2 * P), y2 = C.y + Math.tan(C.pitch) * d + d * H / (2 * P) * rnd(-.5, .3);
+        P0 = [C.x + f[0] * d - r[0] * w2 * side, y2, C.z + f[2] * d - r[2] * w2 * side]; P1 = [C.x + f[0] * d + r[0] * w2 * side, y2 + rnd(-60, 60), C.z + f[2] * d + r[2] * w2 * side]; }
+    }
+    const L = { el, t0: simT, weak, noise, life: noise ? NLIFE : LIFE, P0, P1, tilt: noise ? rnd(-12, 12) : rnd(-6, 6), letters: [...el.querySelectorAll('i')].map((e, k) => ({ e, k,
       dx: rnd(-700, 700), dy: rnd(-420, 420), dz: rnd(450, 1100), r: rnd(-200, 200), ox: rnd(-500, 500), oy: rnd(-300, 300), oz: rnd(-900, -300), st: -1, w: !!e.closest('.tr-w') })) };
     lines.push(L); return L;
   }
+  // шум несётся быстро у краёв и зависает посередине — как раз над жёлтым
+  const sweep = k => .5 + 4 * Math.pow(k - .5, 3);
+  const posAt = L => { const k = L.noise ? sweep(clamp((simT - L.t0) / L.life)) : clamp((simT - L.t0) / L.life); return [0, 1, 2].map(j => lerp(L.P0[j], L.P1[j], k)); };
   function lineUpdate(L, face){
-    const lt = simT - L.t0, k = clamp(lt / LIFE);
-    L.el.style.transform = `translate3d(${lerp(L.P0[0], L.P1[0], k)}px,${lerp(L.P0[1], L.P1[1], k)}px,${lerp(L.P0[2], L.P1[2], k)}px) ${face} rotateZ(${L.tilt}deg) translate(-50%,-50%)`;
+    const lt = simT - L.t0, LIFE = L.life, c = posAt(L);
+    L.el.style.transform = `translate3d(${c[0]}px,${c[1]}px,${c[2]}px) ${face} rotateZ(${L.tilt}deg) translate(-50%,-50%)`;
     if (L.hit) return;
     const n = L.letters.length;
     for (const c of L.letters){ if (c.dead) continue;
-      const pin = still ? clamp(lt / .4) : eo(clamp((lt - c.k * Math.min(.035, 1.1 / n)) / .55));
-      const pout = still ? clamp((lt - LIFE + .5) / .5) : clamp((lt - (LIFE - .7) - (n - c.k) * .006) / .6);
+      const pin = still || L.noise ? clamp(lt / (L.noise ? .25 : .4)) : eo(clamp((lt - c.k * Math.min(.035, 1.1 / n)) / .55));
+      const pout = still || L.noise ? clamp((lt - LIFE + .4) / .4) : clamp((lt - (LIFE - .7) - (n - c.k) * .006) / .6);
       if (pin >= 1 && pout <= 0){ if (c.st !== 1){ c.st = 1; c.e.style.transform = ''; c.e.style.opacity = ''; } continue; }
       c.st = 0;
       if (pout > 0){ const e = pout * pout;
@@ -2827,13 +2862,26 @@ function fx(kind, ms, word){
         c.e.style.transform = still ? '' : `translate3d(${c.dx * e}px,${c.dy * e}px,${c.dz * e}px) rotate(${c.r * e}deg)`; c.e.style.opacity = pin; }
     }
   }
+  // чаще — к соседу по кругу (камера плавно обходит зал), иногда — рывок через зал
+  function nextSpk(){
+    if (lastSpk < 0) return lastSpk = Math.floor(Math.random() * SPK.length);
+    if (Math.random() < .2) dirSpk = -dirSpk;
+    const step = Math.random() < .65 ? 1 : 2 + Math.floor(Math.random() * (SPK.length - 3));
+    return lastSpk = (lastSpk + dirSpk * step + SPK.length * 4) % SPK.length;
+  }
   function spawn(){
-    const isWeak = made % 3 === weakAt, spk = made % 2;
+    const isWeak = made % 3 === weakAt, spk = nextSpk();
     const fill = FILL[Math.floor(Math.random() * FILL.length)];
-    const [A, B] = shotFor(spk); aim(A, B, made === 0 ? (still ? .8 : 2.6) : (still ? .3 : .75), LIFE);
-    mkLine(isWeak ? TRIAL[cur][0] : fill, spk, isWeak, B);
+    const [A, B] = shotFor(spk); aim(A, B, made === 0 ? (still ? .8 : 2.6) : (still ? .5 : 1.05), LIFE);
+    mkLine(isWeak ? TRIAL[cur][0] : fill, isWeak, B);
     spkEl.forEach((e, i) => e.classList.toggle('talk', i === spk));
     made++; nextAt = simT + GAP;
+  }
+
+  function spawnNoise(){
+    if (lines.filter(L => L.noise && !L.hit).length >= 2) return;
+    const W = lines.find(L => L.weak && !L.hit && simT - L.t0 > .5 && simT - L.t0 < LIFE - NLIFE * .6);
+    mkLine(NOISE[Math.floor(Math.random() * NOISE.length)], false, shot ? shot.B : cam, true, W && Math.random() < .7 ? W : null);
   }
 
   // ----- стрельба -----
@@ -2845,16 +2893,43 @@ function fx(kind, ms, word){
     bullet = { el: b, id: barrel[sel], sx, sy, tx, ty, t0: simT, ang, flip: Math.abs(ang) > 90 ? ' scaleY(-1)' : '' };
     P5.play('shot');
   }
+  // быстрый выстрел (ПКМ) — только по шуму, жизни не стоит
+  function quick(tx, ty){
+    if (state !== 'play' || qbs.length >= 3) return;
+    const b = document.createElement('div'); b.className = 'tr-qb'; box.appendChild(b);
+    const sx = innerWidth / 2 + rnd(-40, 40), sy = innerHeight + 20;
+    // захват: если в момент выстрела курсор на шуме — пуля догонит именно его
+    qbs.push({ el: b, sx, sy, tx, ty, t0: simT, lock: noiseAt2(tx, ty, 16), ang: Math.atan2(ty - sy, tx - sx) * 180 / Math.PI }); P5.play('toggle');
+  }
+  // прямоугольник видимых букв строки на экране
+  function rectOf(L, pick, minOp){
+    const rs = L.letters.filter(c => !c.dead && pick(c) && +getComputedStyle(c.e).opacity > minOp).map(c => c.e.getBoundingClientRect());
+    if (!rs.length) return null;
+    return { left: Math.min(...rs.map(r => r.left)), right: Math.max(...rs.map(r => r.right)), top: Math.min(...rs.map(r => r.top)), bottom: Math.max(...rs.map(r => r.bottom)) };
+  }
+  const noiseAt2 = (x, y, pad) => lines.find(L => { if (!L.noise || L.hit) return false; const u = rectOf(L, () => true, .3); return u && inRect(u, x, y, pad); });
+  function shatter(L, pick){
+    L.letters.forEach(c => { if (!pick(c) || c.dead) return; c.dead = true; c.e.style.transition = 'transform .9s cubic-bezier(.2,.7,.3,1), opacity .9s';
+      c.e.style.transform = `translate3d(${rnd(-500, 500)}px,${rnd(-400, 300)}px,${rnd(200, 700)}px) rotate(${rnd(-300, 300)}deg)`; c.e.style.opacity = 0; });
+  }
+  function qbUpdate(){
+    qbs = qbs.filter(B => { const k = clamp((simT - B.t0) / QB);
+      B.el.style.transform = `translate(${lerp(B.sx, B.tx, k)}px,${lerp(B.sy, B.ty, k)}px) rotate(${B.ang}deg) scale(${lerp(1.1, .6, k)})`;
+      if (k < 1) return true;
+      B.el.remove(); const N = noiseAt2(B.tx, B.ty, 18) || (B.lock && !B.lock.hit && lines.includes(B.lock) ? B.lock : null);
+      if (N){ N.hit = true; shatter(N, () => true); hush++; pop('tr-boom q', '', B.tx, B.ty, 600); pop('tr-mis hush', 'Тихо!', B.tx, B.ty, 800); P5.play('select'); }
+      else pop('tr-spark', '', B.tx, B.ty, 450);
+      return false; });
+  }
   function bulletUpdate(){
     const B = bullet, k = clamp((simT - B.t0) / BUL), x = lerp(B.sx, B.tx, k), y = lerp(B.sy, B.ty, k);
     B.el.style.transform = `translate(${x}px,${y}px) rotate(${B.ang}deg) scale(${lerp(1.25, .6, k)})${B.flip}`;
     if (k < 1) return;
     B.el.remove(); bullet = null;
-    const hitL = lines.find(L => { if (!L.weak || L.hit) return false;
-      const rs = L.letters.filter(c => c.w && +getComputedStyle(c.e).opacity > .55).map(c => c.e.getBoundingClientRect());
-      if (!rs.length) return false;
-      const u = { left: Math.min(...rs.map(r => r.left)), right: Math.max(...rs.map(r => r.right)), top: Math.min(...rs.map(r => r.top)), bottom: Math.max(...rs.map(r => r.bottom)) };
-      return inRect(u, B.tx, B.ty, 24); });
+    // шум поверх цели глушит пулю правды
+    const N = noiseAt2(B.tx, B.ty, 6);
+    if (N){ N.hit = true; shatter(N, () => true); miss(B.tx, B.ty, 'Заглушили!'); return; }
+    const hitL = lines.find(L => { if (!L.weak || L.hit) return false; const u = rectOf(L, c => c.w, .55); return u && inRect(u, B.tx, B.ty, 24); });
     if (hitL && B.id === cur) win(hitL, B.tx, B.ty);
     else if (hitL){ wrongB++; miss(B.tx, B.ty, 'Не та правда!'); }   // попал в слабое место, но чужой правдой
     else miss(B.tx, B.ty);
@@ -2874,88 +2949,157 @@ function fx(kind, ms, word){
   function win(L, x, y){
     state = 'won'; setFF(false); L.hit = true;
     pop('tr-boom', '', x, y, 700); shake = .7;
-    L.letters.forEach(c => { if (!c.w) return; c.dead = true; c.e.style.transition = 'transform .9s cubic-bezier(.2,.7,.3,1), opacity .9s';
-      c.e.style.transform = `translate3d(${rnd(-500, 500)}px,${rnd(-400, 300)}px,${rnd(200, 700)}px) rotate(${rnd(-300, 300)}deg)`; c.e.style.opacity = 0; });
+    shatter(L, c => c.w);
     lines.forEach(o => { if (o !== L) o.el.classList.add('fade'); });
+    qbs.forEach(B => B.el.remove()); qbs = [];
     // камера — рывком к разбитому утверждению
-    const k = clamp((simT - L.t0) / LIFE), Lp = [lerp(L.P0[0], L.P1[0], k), lerp(L.P0[1], L.P1[1], k), lerp(L.P0[2], L.P1[2], k)];
-    const A = look(Lp[0] * .6, Lp[1] + 40, Lp[2] + 520, Lp, rnd(-.08, .08)); aim(A, look(A.x, A.y, A.z - 120, Lp, A.roll), .45, 3);
+    const Lp = posAt(L), f = [Math.sin(cam.yaw), -Math.cos(cam.yaw)];
+    const A = look(Lp[0] - f[0] * 520, Lp[1] + 40, Lp[2] - f[1] * 520, Lp, rnd(-.08, .08)); aim(A, look(A.x + f[0] * 120, A.y, A.z + f[1] * 120, Lp, A.roll), .45, 3);
     if (navigator.vibrate) try { navigator.vibrate(30); } catch(e){}
     const tr = truthGot(); tr[cur] = Date.now(); store.set('secTruth', JSON.stringify(tr)); renderSecrets();
-    // ранг: S — без промахов и быстро, A — без промахов, B — одна ошибка, C — на последней жизни
-    const rank = lives === 3 ? (simT < 22 ? 'S' : 'A') : lives === 2 ? 'B' : 'C', order = 'SABC';
+    const won = { lives, t: simT, L };
+    pop('tr-cry', 'Ошибаешься!', null, null, 1300);
+    endT = setTimeout(() => finalStart(ok => reveal(won, ok)), still ? 300 : 1100);
+  }
+
+  // ----- финальный удар: буквы правды рассыпаны, ключевое слово собирается по порядку -----
+  const norm = c => c.toUpperCase().replace('Ё', 'Е');
+  const EN = "qwertyuiop[]asdfghjkl;'zxcvbnm,.`", RU = 'йцукенгшщзхъфывапролджэячсмитьбюё';
+  const swapLay = c => { const l = c.toLowerCase(), i = EN.indexOf(l), j = RU.indexOf(l); return i >= 0 ? RU[i] : j >= 0 ? EN[j] : c; };
+  function finalStart(after){
+    const word = [...norm(TRIAL[cur][3] || 'ПРАВДА')], lat = /[A-Z]/.test(word[0]);
+    const extra = [...(lat ? 'QXZJVKWY' : 'ЖЩФЦЭЮШБ')].sort(() => Math.random() - .5).slice(0, word.length > 7 ? 2 : 3);
+    const all = word.concat(extra).sort(() => Math.random() - .5);
+    // раскладка по ячейкам сетки с дрожанием, чтобы буквы не налезали друг на друга
+    const cols = Math.ceil(Math.sqrt(all.length * 1.8)), rows = Math.ceil(all.length / cols);
+    const cells = [...Array(cols * rows).keys()].sort(() => Math.random() - .5);
+    fin.querySelector('.fw').innerHTML = word.map(() => '<span></span>').join('');
+    const fl = fin.querySelector('.fl');
+    fl.innerHTML = all.map((c, i) => `<button type="button" data-c="${esc(c)}" style="--d:${(-Math.random() * 3).toFixed(2)}s">${esc(c)}</button>`).join('');
+    [...fl.children].forEach((b, i) => { const cell = cells[i], cx = cell % cols, cy = Math.floor(cell / cols);
+      b.dataset.x = ((cx + .5 + rnd(-.25, .25)) / cols * 100).toFixed(1); b.dataset.y = ((cy + .5 + rnd(-.22, .22)) / rows * 100).toFixed(1); });
+    const dur = still ? 15000 : Math.min(10000, 4200 + 700 * word.length);
+    F = { word, pos: 0, t0: performance.now(), dur, after, done: false };
+    state = 'final'; fin.className = 'tr-final on'; P5.play('swoosh');
+    requestAnimationFrame(() => [...fl.children].forEach(b => { b.style.left = b.dataset.x + '%'; b.style.top = b.dataset.y + '%'; }));
+  }
+  function finalTry(btn, ch){
+    if (!F || F.done) return;
+    const need = F.word[F.pos];
+    if (!btn) btn = [...fin.querySelectorAll('.fl button:not(.used)')].find(b => b.dataset.c === need && (ch === need || norm(swapLay(ch)) === need));
+    if (btn && btn.dataset.c === need){
+      btn.classList.add('used'); const sl = fin.querySelectorAll('.fw span')[F.pos]; sl.textContent = need; sl.classList.add('on');
+      F.pos++; P5.play('hover'); if (F.pos >= F.word.length) finalEnd(true);
+    } else {
+      F.t0 -= 700; P5.play('miss');   // ошибка съедает время
+      const w = btn || fin.querySelector('.fw'); w.classList.remove('bad'); void w.offsetWidth; w.classList.add('bad');
+    }
+  }
+  function finalEnd(ok){
+    if (!F || F.done) return; F.done = true;
+    fin.classList.add(ok ? 'ok' : 'fail');
+    if (!ok) fin.querySelectorAll('.fw span').forEach((sl, i) => { if (!sl.textContent){ sl.textContent = F.word[i]; sl.classList.add('late'); } });
+    P5.play(ok ? 'select' : 'lose'); if (ok){ shake = .5; box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash'); }
+    const after = F.after;
+    endT = setTimeout(() => { fin.classList.remove('on'); after(ok); }, ok ? 900 : 1400);
+  }
+  function reveal(won, ok){
+    // ранг: S — без промахов и быстро, A — без промахов, B — одна ошибка, C — на последней жизни; не собрал слово — на ступень ниже
+    const order = 'SABC';
+    let rank = won.lives === 3 ? (won.t < 22 ? 'S' : 'A') : won.lives === 2 ? 'B' : 'C';
+    if (!ok) rank = order[Math.min(3, order.indexOf(rank) + 1)];
     const best = store.get('trialBest'), rec = !best || order.indexOf(rank) < order.indexOf(best);
     if (rec) store.set('trialBest', rank);
     store.set('trialWins', (+store.get('trialWins') || 0) + 1);
     const rk = truth.querySelector('.tr-rank'); rk.className = 'tr-rank r' + rank;
-    rk.querySelector('b').textContent = rank; rk.querySelector('small').textContent = rec ? (best ? 'новый рекорд!' : 'первый суд') : 'рекорд: ' + best;
-    pop('tr-cry', 'Ошибаешься!', null, null, 1300);
+    rk.querySelector('b').textContent = rank;
+    rk.querySelector('small').textContent = (ok ? '' : 'удар мимо · ') + (rec ? (best ? 'новый рекорд!' : 'первый суд') : 'рекорд: ' + best);
     const id = cur, s = SECRETS.find(x => x[0] === id);
-    endT = setTimeout(() => {
-      L.el.classList.add('fade');
-      truth.querySelector(':scope > b').textContent = `${s[1]} Секрет «???»`; truth.querySelector(':scope > p').textContent = TRIAL[id][1];
-      truth.classList.add('on'); P5.play('select');
-      if (lives === 3) setTimeout(() => secret('flawless'), 700);
-      endT = setTimeout(end, 16000);
-    }, still ? 300 : 1000);
+    won.L.el.classList.add('fade');
+    truth.querySelector(':scope > b').textContent = `${s[1]} Секрет «???»`; truth.querySelector(':scope > p').textContent = TRIAL[id][1];
+    truth.classList.add('on'); P5.play('select'); state = 'won';
+    if (won.lives === 3 && ok) setTimeout(() => secret('flawless'), 700);
+    endT = setTimeout(end, 16000);
   }
 
   // ----- ускорение -----
-  function setFF(on){ on = on && state === 'play'; box.classList.toggle('ff', on); on ? Tape.on() : Tape.off(); }
+  function setFF(on){ on = on && state === 'play' && !box.classList.contains('slow'); box.classList.toggle('ff', on); on ? Tape.on() : Tape.off(); }
   const ffSync = () => setFF(ffKey || ffBtn);
 
   // ----- кадр -----
   function frame(now){
     raf = requestAnimationFrame(frame);
     const dt = Math.min(.1, (now - last) / 1000 || 0); last = now;
-    const sp = box.classList.contains('ff') ? FF : 1;
+    // фокус: пока зажат пробел, время течёт медленнее, а шкала тает; отпустил — копится снова
+    const slow = state === 'play' && (fKey || fBtn) && focus > 0;
+    if (slow !== box.classList.contains('slow')){ box.classList.toggle('slow', slow); if (slow) P5.play('swoosh'); ffSync(); }
+    focus = slow ? Math.max(0, focus - dt / 3.2) : Math.min(1, focus + dt / 10);
+    fbar.style.setProperty('--f', focus.toFixed(3)); fbar.classList.toggle('empty', focus < .02);
+    const sp = slow ? SLOW : box.classList.contains('ff') ? FF : 1;
     camT += dt * sp; shake = Math.max(0, shake - dt * 2.4);
+    if (state === 'final' && F && !F.done){ const k = clamp((now - F.t0) / F.dur); fin.style.setProperty('--t', (1 - k).toFixed(3)); if (k >= 1) finalEnd(false); }
     if (state === 'play'){
       simT += dt * sp;
+      if (made > 0 && simT >= noiseAt){ spawnNoise(); noiseAt = simT + rnd(1.3, 2.6); }
       if (made < MAXN && simT >= nextAt) spawn();
       else if (made >= MAXN && simT >= nextAt + LIFE - GAP + .3 && !bullet){ state = 'timeout'; setFF(false); pop('tr-lost late', 'Правда ускользнула…', null, null, 2200); endT = setTimeout(end, 2300); }
       if (bullet) bulletUpdate();
+      if (qbs.length) qbUpdate();
     }
     const face = camUpdate();
-    lines = lines.filter(L => { if (state === 'play' && simT - L.t0 > LIFE + .1){ L.el.remove(); return false; } lineUpdate(L, face); return true; });
+    lines = lines.filter(L => { if (state === 'play' && simT - L.t0 > L.life + .1){ L.el.remove(); return false; } lineUpdate(L, face); return true; });
   }
   function start(want){
     const id = want && TRIAL[want] && !secGot()[want] ? want : pick(); if (!id || state !== 'off') return;
     cur = id; stuck = 0; lives = 3; setLives(); wrongB = 0; loadBarrel(); made = 0; simT = camT = 0; nextAt = .7; weakAt = 1 + Math.floor(Math.random() * 2); lines = []; bullet = null;
-    cam = look(0, -160, 1500, [0, -120, SZ]); shot = null;
+    qbs = []; noiseAt = 3.5; hush = 0; focus = 1; lastSpk = -1; F = null; fin.className = 'tr-final';
+    cam = startCam(); shot = null;
     state = 'play'; box.classList.add('on'); P5.play('swoosh');
-    requestAnimationFrame(() => box.classList.add('court'));          // зал проступает медленно, буквы уже летят поверх сайта
+    requestAnimationFrame(() => box.classList.add('court'));
+    clearTimeout(litT); litT = setTimeout(() => box.classList.add('lit'), 3600);   // зал проявился — дальше прозрачность спрайтов ведёт камера          // зал проступает медленно, буквы уже летят поверх сайта
     last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
   }
   function end(){
     clearTimeout(endT); state = 'off'; ffKey = ffBtn = false; setFF(false); Tape.off();
-    box.classList.remove('court', 'ff', 'hurt'); truth.classList.remove('on');
+    fKey = fBtn = false; F = null; clearTimeout(litT); box.classList.remove('court', 'lit', 'ff', 'hurt', 'slow', 'flash');
+    spkEl.concat(podEl).forEach(e => { e.style.opacity = ''; e._o = null; }); truth.classList.remove('on'); fin.classList.remove('on');
     setTimeout(() => { if (state !== 'off') return; box.classList.remove('on'); cancelAnimationFrame(raf);
-      lines.forEach(L => L.el.remove()); lines = []; if (bullet){ bullet.el.remove(); bullet = null; } }, 900);
+      lines.forEach(L => L.el.remove()); lines = []; if (bullet){ bullet.el.remove(); bullet = null; } qbs.forEach(B => B.el.remove()); qbs = []; }, 900);
   }
 
   // ----- ввод -----
   slots.addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (b) pickB(+b.dataset.b); });
   box.addEventListener('wheel', e => { if (state !== 'play') return; e.preventDefault(); pickB(sel + (e.deltaY > 0 ? 1 : -1)); }, { passive: false });
+  box.addEventListener('contextmenu', e => e.preventDefault());
   box.addEventListener('pointerdown', e => {
-    if (e.target.closest('button,.tr-truth,.tr-barrel')) return;
-    if (e.button !== 0) return; e.preventDefault(); fire(e.clientX, e.clientY);
+    if (e.target.closest('button,.tr-truth,.tr-barrel,.tr-final')) return;
+    if (e.button === 2){ e.preventDefault(); quick(e.clientX, e.clientY); return; }
+    if (e.button !== 0) return; e.preventDefault();
+    // на телефоне правой кнопки нет: тап по шуму — быстрый выстрел
+    if (e.pointerType !== 'mouse' && noiseAt2(e.clientX, e.clientY, 14)){ quick(e.clientX, e.clientY); return; }
+    fire(e.clientX, e.clientY);
   });
+  fin.addEventListener('click', e => { const b = e.target.closest('.fl button'); if (b && !b.classList.contains('used')) finalTry(b); });
   box.addEventListener('pointermove', e => { if (e.pointerType === 'mouse'){ ret.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; ret.classList.add('on'); } });
   box.addEventListener('pointerleave', () => ret.classList.remove('on'));
   q('.tr-x').onclick = end; truth.querySelector('button').onclick = end;
   const ffb = q('.tr-ffb');
   ffb.addEventListener('pointerdown', e => { e.preventDefault(); ffBtn = true; ffSync(); });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(k => ffb.addEventListener(k, () => { ffBtn = false; ffSync(); }));
+  const fcb = q('.tr-fcb');
+  fcb.addEventListener('pointerdown', e => { e.preventDefault(); fBtn = true; });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(k => fcb.addEventListener(k, () => { fBtn = false; }));
   addEventListener('keydown', e => {
     if (state === 'off') return;
     if (e.key === 'Escape'){ end(); return; }
+    if (e.key === ' ' || e.code === 'Space'){ e.preventDefault(); fKey = true; return; }
+    if (state === 'final'){ if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey){ e.preventDefault(); finalTry(null, norm(e.key)); } return; }
     if (e.key === 'Shift' && !ffKey){ ffKey = true; ffSync(); }
     if (state === 'play' && /^[123]$/.test(e.key)) pickB(+e.key - 1);
     if (state === 'play' && /^[qeйу]$/i.test(e.key)) pickB(sel + (/^[eу]$/i.test(e.key) ? 1 : -1));
   });
-  addEventListener('keyup', e => { if (e.key === 'Shift'){ ffKey = false; ffSync(); } });
-  addEventListener('blur', () => { ffKey = ffBtn = false; ffSync(); });
+  addEventListener('keyup', e => { if (e.key === 'Shift'){ ffKey = false; ffSync(); } if (e.key === ' ' || e.code === 'Space') fKey = false; });
+  addEventListener('blur', () => { ffKey = ffBtn = fKey = fBtn = false; ffSync(); });
 
   setInterval(() => {
     if (!armed || state !== 'off' || document.hidden || Date.now() - lastAct > 25000 || busy()) return;
@@ -2966,7 +3110,8 @@ function fx(kind, ms, word){
     const b = e.target.closest('[data-trial],#secTrial'); if (!b || b.disabled) return;
     e.preventDefault(); start(b.dataset.trial || null);
   });
-  window.__trial = { start, end, state: () => ({ state, lives, cur, simT, made, lines: lines.length, weakAge: (lines.find(L => L.weak) || {}).t0 != null ? simT - lines.find(L => L.weak).t0 : null, sel: barrel[sel] }) };
+  window.__trial = { start, end, state: () => ({ state, lives, cur, simT, made, lines: lines.length, weakAge: (lines.find(L => L.weak) || {}).t0 != null ? simT - lines.find(L => L.weak).t0 : null, sel: barrel[sel],
+    focus, hush, noise: lines.filter(L => L.noise && !L.hit).length, final: F && { word: F.word.join(''), pos: F.pos, done: F.done }, yaw: cam.yaw }) };
 })();
 
 /* ===== видео-пасхалки по слову: «daniel» — торт со свечами, «melty» — опенинг Melty Blood ===== */
