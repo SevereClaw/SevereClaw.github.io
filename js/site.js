@@ -73,6 +73,44 @@ const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return
                 del(k){ try { localStorage.removeItem(k); } catch(e){} } };
 function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.h); toast.h=setTimeout(()=>el.classList.remove('on'),4000); }
 
+/* ================= секреты для гостей: найденные хранятся в браузере гостя, в разделе «Секреты» — подсказки ================= */
+const SECRETS = [
+  ["upupu",   "🐻", "У-пу-пу",            "Нашёл того, кто живёт в углу",          "Кто-то смеётся «у-пу-пу». Набери его смех — или постучи пять раз по смерти внизу"],
+  ["nagi",    "🍀", "Абсолютная удача",    "Посмотрел мне в глаза",                 "Задержи курсор на моём лице. Подольше"],
+  ["dark",    "🌕", "Тёмный час",          "Зашёл между 00:00 и 01:00",             "Часы внизу считают до какого-то часа. Приходи, когда дойдут до нуля"],
+  ["bday",    "🎂", "Именинник",           "Зашёл 16 декабря",                      "Загляни в мой день рождения"],
+  ["june15",  "📼", "Пятнадцатое июня",    "Узнал, какой сегодня день",             "What day is it?"],
+  ["konami",  "🎮", "Старая школа",        "Ввёл код Konami",                       "↑ ↑ ↓ ↓ … ты знаешь, как дальше"],
+  ["despair", "🖤", "Отчаяние",            "Напечатал «отчаяние»",                  "Чем глубже это, тем ярче надежда. Напечатай это слово"],
+  ["hope",    "🤍", "Надежда",             "Напечатал «надежда»",                   "А теперь — противоположное"],
+  ["name",    "👆", "Назойливый",          "Тыкнул в моё имя 10 раз",               "Моё имя наверху не любит, когда в него тыкают. Раз десять"],
+  ["source",  "🧾", "Читатель исходников", "Нашёл слово в коде страницы",           "Посмотри, из чего сделана страница (Ctrl+U), и напечатай найденное"],
+  ["console", "🛠️", "Хакер",               "Вызвал меня из консоли",                "Загляни туда, куда смотрят разработчики (F12)"],
+  ["sound",   "🔊", "Меломан",             "Переключил звук интерфейса",            "Ромб внизу слева умеет звучать"],
+  ["ask",     "💬", "Любопытный",          "Открыл анонимный вопрос",               "Спроси меня о чём-нибудь"],
+  ["explore", "🗺️", "Исследователь",       "Пролистал все разделы сайта",           "Пройди сайт сверху донизу"],
+  ["stay",    "⏳", "Не тороплюсь",        "Провёл на сайте 10 минут",              "Побудь здесь подольше"],
+  ["regular", "🏠", "Свой человек",        "Заходил в 5 разных дней",               "Возвращайся. Пять разных дней"],
+  ["master",  "👑", "Абсолютный сыщик",    "Нашёл все остальные секреты",           "Найди всё остальное"],
+];
+const secGot = () => { try { return JSON.parse(store.get('secrets') || '{}') || {}; } catch(e){ return {}; } };
+function secret(id){
+  const got = secGot(); if (got[id] || !SECRETS.some(x => x[0] === id)) return;
+  got[id] = Date.now(); store.set('secrets', JSON.stringify(got));
+  const s = SECRETS.find(x => x[0] === id);
+  setTimeout(() => toast(`${s[1]} Секрет найден: ${s[2]}`), id === 'master' ? 4300 : 0);
+  if (id !== 'master' && SECRETS.every(x => x[0] === 'master' || got[x[0]])) secret('master');
+  renderSecrets();
+}
+function renderSecrets(){
+  const box = $('secList'); if (!box) return;
+  const got = secGot(), n = SECRETS.filter(x => got[x[0]]).length;
+  $('secN').textContent = `${n} из ${SECRETS.length}`;
+  box.innerHTML = SECRETS.map(([id, icon, title, desc, hint]) => got[id]
+    ? `<div class="bd on" title="${esc(desc + " · найдено " + new Date(got[id]).toLocaleDateString("ru-RU", { day: "numeric", month: "long" }))}"><span class="ic">${icon}</span><div class="t"><b>${esc(title)}</b><small>${esc(desc)}</small></div></div>`
+    : `<div class="bd lk" title="${esc(hint)}"><span class="ic">🔒</span><div class="t"><b>???</b><small>${esc(hint)}</small></div></div>`).join("");
+}
+
 /* ================= разметка ================= */
 $('social').innerHTML = SOCIAL.map(s => `<a class="row" href="${esc(s.url)}" target="_blank" rel="noopener">
   ${ICONS[s.icon]||''}<div class="t"><b>${esc(s.name)}</b><small>${esc(s.note)}</small></div><span class="ar">→</span></a>`).join('');
@@ -1149,7 +1187,28 @@ function renderShinri(){
       ${S.week.total && S.week.total.matches ? `<div><b>${Math.round(wk.matches / S.week.total.matches * 100)}%</b><small>всех матчей недели</small></div>` : ""}</div></div></div>`;
   }
   // достижения: полученные — цветные, остальные — серые с прогрессом
-  const ach = (S.achievements || []).slice().sort((a, b) => (b.done - a.done) || ((b.at || 0) - (a.at || 0)) || (b.progress[0] / b.progress[1] - a.progress[0] / a.progress[1]));
+  // свои достижения сайта сверх тех, что считает бот: по тем же данным (убийства, суды, соигроки, лобби, часы)
+  const KT = (K && K.trials) || {}, wkT = (S.week && S.week.total) || {}, chN = (S.chars || []).filter(isCh).length;
+  const EXTRA = [
+    ["🩸", "Первая кровь", "Убить кого-то в матче", K ? K.total || 0 : 0, 1],
+    ["🔪", "Серийный убийца", "10 убийств", K ? K.total || 0 : 0, 10],
+    ["☠️", "Мясник", "30 убийств", K ? K.total || 0 : 0, 30],
+    ["📒", "Список жертв", "Убить 10 разных игроков", K ? K.victims || kl.length : 0, 10],
+    ["🎭", "Идеальное преступление", "Уйти безнаказанным после убийства", KT.escaped || 0, 1],
+    ["🕶️", "Мастер алиби", "Уйти безнаказанным 5 раз", KT.escaped || 0, 5],
+    ["⛓️", "Пойман с поличным", "Меня вычислили на суде", KT.caught || 0, 1],
+    ["🥀", "Козёл отпущения", "Казнён невиновным", KT.framed || 0, 1],
+    ["🗳️", "Главный подозреваемый", "20 голосов против меня", KT.votes || 0, 20],
+    ["⚖️", "Завсегдатай суда", "Пройти 25 судов", KT.rounds || 0, 25],
+    ["🤝", "Старый знакомый", "10 матчей с одним и тем же игроком", ((K && K.mates) || [])[0] ? K.mates[0].n : 0, 10],
+    ["👥", "Душа компании", "Играть с 8 разными людьми", ((K && K.mates) || []).length, 8],
+    ["🧭", "Бродяга", "Побывать в 5 разных лобби", (S.hubs || []).length, 5],
+    ["📅", "Неделя в деле", "20 матчей за 7 дней", wkT.matches || 0, 20],
+    ["🕰️", "Ветеран", "50 часов в Shinri за месяц", Math.floor(((S.total || {}).min || 0) / 60), 50],
+    ["🎎", "Весь класс", "Сыграть за 25 разных персонажей", chN, 25],
+  ].map(([icon, title, desc, cur, goal]) => ({ icon, title, desc, done: cur >= goal, progress: [Math.min(cur, goal), goal], extra: 1 }));
+  const botT = new Set((S.achievements || []).map(a => a.title));
+  const ach = (S.achievements || []).concat(EXTRA.filter(a => !botT.has(a.title))).sort((a, b) => (b.done - a.done) || ((b.at || 0) - (a.at || 0)) || (b.progress[0] / b.progress[1] - a.progress[0] / a.progress[1]));
   const got = ach.filter(a => a.done).length;
   const badges = ach.length ? `<div class="sub" style="margin-top:26px">Достижения<small>${got} из ${ach.length}</small></div>
     <div class="shach">${ach.map(a => `<div class="bd${a.done ? " on" : ""}" title="${esc(a.desc + (a.done && a.at ? " · получено " + new Date(a.at).toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) : ` · ${a.progress[0]} из ${a.progress[1]}`))}">
@@ -1543,7 +1602,7 @@ const P5 = (() => {
   const ICON_ON = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1A9 9 0 0 0 14 3.2z"/></svg>';
   const ICON_OFF = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 4V5L7 9H3zm17.6 3 2.2-2.2-1.4-1.4-2.2 2.2-2.2-2.2-1.4 1.4 2.2 2.2-2.2 2.2 1.4 1.4 2.2-2.2 2.2 2.2 1.4-1.4z"/></svg>';
   const sync = () => { btn.innerHTML = on ? ICON_ON : ICON_OFF; btn.classList.toggle('off', !on); btn.title = on ? 'Звук интерфейса: вкл' : 'Звук интерфейса: выкл'; btn.setAttribute('aria-pressed', on); };
-  btn.onclick = () => { on = !on; store.set('snd', on ? '1' : '0'); sync(); if (on){ ctx(); setTimeout(() => play('toggle'), 30); } dispatchEvent(new Event('sndchange')); };
+  btn.onclick = () => { on = !on; store.set('snd', on ? '1' : '0'); sync(); secret('sound'); if (on){ ctx(); setTimeout(() => play('toggle'), 30); } dispatchEvent(new Event('sndchange')); };
   sync();
 
   // переход между разделами: полоса через экран с названием раздела, прыжок под ней, заголовок «влетает»
@@ -1845,7 +1904,7 @@ const Compat = (() => {
   const open = () => {
     if (q){ const r = ava.getBoundingClientRect(), low = r.bottom > innerHeight * .55; q.style.top = low ? '14vh' : ''; q.style.bottom = low ? 'auto' : ''; }
     box.classList.remove('out'); void box.offsetWidth;            // перезапуск анимаций появления
-    box.classList.add('on'); document.body.classList.add('nagi');
+    box.classList.add('on'); document.body.classList.add('nagi'); secret('nagi');
     t0 = performance.now(); if (!raf) raf = requestAnimationFrame(loop);
     if (navigator.vibrate) try { navigator.vibrate(30); } catch(e){}
   };
@@ -1868,6 +1927,7 @@ const Compat = (() => {
 
 /* ===== «Спросить анонимно»: вопрос уходит боту через ntfy, на сайте — только вместе с ответом ===== */
 function openAsk(){
+  secret('ask');
   const sentAt = +store.get('askAt') || 0, wait = 10 * 60000 - (Date.now() - sentAt);
   $('askF').innerHTML = wait > 0 ? `<div class="done">Вопрос отправлен. Следующий можно задать через ${Math.ceil(wait / 60000)} мин.</div>` : `
     <textarea id="askText" maxlength="500" placeholder="О чём хочешь спросить? Имя не нужно"></textarea>
@@ -1975,7 +2035,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape'){ if ($('vidm').classL
   let busy = false, n = +store.get('peekN') || 0;
   function peek(){
     if (busy) return; busy = true;
-    el.querySelector('.say').textContent = LINES[n++ % LINES.length]; store.set('peekN', n);
+    el.querySelector('.say').textContent = LINES[n++ % LINES.length]; store.set('peekN', n); secret('upupu');
     el.classList.remove('go'); el.classList.add('on');
     setTimeout(() => { el.classList.add('go'); el.classList.remove('on'); setTimeout(() => { el.classList.remove('go'); busy = false; }, 400); }, 3200);
   }
@@ -2008,7 +2068,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape'){ if ($('vidm').classL
   box.querySelector('.x').onclick = close;
   v.addEventListener('ended', () => setTimeout(close, 700));
   snd.onclick = () => { v.muted = false; v.currentTime = 0; v.play().catch(() => {}); snd.hidden = true; };
-  requestAnimationFrame(() => box.classList.add('on'));
+  requestAnimationFrame(() => box.classList.add('on')); secret('june15');
   // сначала со звуком; если браузер не разрешает звук без нажатия — без звука и кнопка «Со звуком»
   v.play().catch(() => { v.muted = true; snd.hidden = false; v.play().catch(() => { snd.hidden = false; }); });
 })();
@@ -2089,3 +2149,47 @@ function tick(){
 }
 tick(); setInterval(tick, 1000);
 $('yr').textContent = new Date().getFullYear();
+
+
+/* ===== секреты: что ловим сами ===== */
+(() => {
+  renderSecrets();
+  const d = new Date();
+  if (d.getMonth() === 11 && d.getDate() === 16) secret('bday');
+  const dark = () => { if (new Date().getHours() === 0) secret('dark'); };
+  dark(); setInterval(dark, 60000);
+  // разные дни заходов
+  const day = d.toISOString().slice(0, 10); let days = [];
+  try { days = JSON.parse(store.get('secDays') || '[]'); } catch(e){}
+  if (!days.includes(day)){ days = days.concat(day).slice(-10); store.set('secDays', JSON.stringify(days)); }
+  if (days.length >= 5) secret('regular');
+  // 10 минут на открытой вкладке
+  let vis = 0; setInterval(() => { if (!document.hidden && (vis += 5) >= 600) secret('stay'); }, 5000);
+  // слова и код Konami
+  const KON = ['arrowup','arrowup','arrowdown','arrowdown','arrowleft','arrowright','arrowleft','arrowright','b','a'];
+  let buf = "", kon = [];
+  const RU = { "вуызфшк": "despair", "рщзу": "hope", "ьуьутещ": "memento" };   // набрано английскими буквами в русской раскладке
+  addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || "")) return;
+    const k = e.key.toLowerCase();
+    kon = kon.concat(k === 'и' ? 'b' : k === 'ф' ? 'a' : k).slice(-10);
+    if (kon.join() === KON.join()) secret('konami');
+    if (k.length !== 1) return;
+    buf = (buf + k).slice(-12);
+    for (const [ru, en] of Object.entries(RU)) if (buf.endsWith(ru)) buf += "|" + en;
+    if (/(despair|отчаяние)$/.test(buf)) secret('despair');
+    if (/(hope|надежда)$/.test(buf)) secret('hope');
+    if (/(memento|мементо)$/.test(buf)) secret('source');
+  });
+  // имя наверху — 10 нажатий подряд
+  const h1 = document.querySelector('header h1'); let taps = 0, tt = null;
+  if (h1) h1.addEventListener('click', () => { taps++; clearTimeout(tt); tt = setTimeout(() => taps = 0, 2500); if (taps >= 10){ taps = 0; secret('name'); } });
+  // все видимые разделы
+  const seen = new Set();
+  const io3 = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; seen.add(e.target.id);
+    if ([...document.querySelectorAll('main section[id]')].filter(s => s.offsetParent !== null || s.style.display !== 'none').every(s => seen.has(s.id))) secret('explore'); }), { threshold: .2 });
+  document.querySelectorAll('main section[id]').forEach(s => io3.observe(s));
+  // консоль
+  window.severe = () => { secret('console'); return "у-пу-пу… теперь ты хакер. Остальные секреты — на сайте."; };
+  console.log("%cSevereClaw%c\nНашёл консоль? Набери severe() и нажми Enter.", "font:700 22px Oswald,sans-serif;color:#66e0ff", "color:#9ab;font-size:13px");
+})();
