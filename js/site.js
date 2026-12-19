@@ -99,7 +99,7 @@ const SECRETS = [
   ["away",    "👀", "Не уходи",            "Ушёл на другую вкладку и вернулся",     "Посмотри на название вкладки, когда уйдёшь"],
   ["y2009",   "📟", "Назад в 2009",        "Тыкнул в год внизу 7 раз",              "Год внизу помнит кое-что старое. Семь раз"],
   ["spin",    "🌀", "Голова кругом",       "Покрутил мою аватарку",                 "Покрути мою аватарку: семь раз подряд"],
-  ["dust",    "🧹", "Пылесос",             "Сам стёр пыль с сайта",                  "Первый заход помнишь? Пыль нужно было стереть самому"],
+  ["dust",    "🧹", "Пылесос",             "Смахнул пыль курсором с 8 карточек",     "Первый заход помнишь? Пыль можно было смахнуть самому"],
   ["master",  "👑", "Абсолютный сыщик",    "Нашёл все остальные секреты",           "Найди всё остальное"],
 ];
 const secGot = () => { try { return JSON.parse(store.get('secrets') || '{}') || {}; } catch(e){ return {}; } };
@@ -2353,123 +2353,70 @@ function fx(kind, ms, word){
   document.addEventListener('fullscreenchange', ch); document.addEventListener('webkitfullscreenchange', ch);
 })();
 
-/* ================= первый заход: несколько разделов в белой пыли-тумане =================
-   Пыль лежит только на 3 случайных разделах. Тает от прокрутки, как туман, и легко сметается курсором или пальцем
-   (с разлётом крупинок). Через 40 с всё, что осталось, рассеивается. Один раз на браузер; посмотреть снова — ?dust */
+/* ================= первый заход: половина карточек (достижения, ссылки, проекты, игры…) в пыли и тумане =================
+   Туман на карточке переливается. Листаешь вниз — пыль с поднявшихся карточек тает туманом и разлетается крупинками;
+   курсором её можно смахнуть сразу. Через минуту остатки рассеиваются сами. Один раз на браузер; посмотреть снова — ?dust */
 (() => {
   const test = /[?&]dust\b/.test(location.search);
   if (!test && (!FIRST_VISIT || store.get('dusted'))) return;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches && !test){ store.set('dusted', '1'); return; }
-  const CELL = 16, EDGE = 70;
-  const cv = document.createElement('canvas'), x = cv.getContext('2d');
-  cv.id = 'dustcv'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv);
+  const CARDS = '.shach .bd,.pj,.list > a,.list > .row,.row,.shc .c,.sg,.act,.hi,.track,.shtr .k,.mc,.qa > *,.cm > *,.tgl > *,.guests > *,.sach a,.hm-p,.hm-r,.shw';
+  let dusty = [], swept = 0, done = false, startY = 0, ready = false;
   const hint = document.createElement('div'); hint.id = 'dusthint'; hint.className = 'gone';
-  hint.textContent = matchMedia('(pointer:fine)').matches ? 'Тут пыльно… помаши курсором' : 'Тут пыльно… проведи пальцем';
+  hint.textContent = matchMedia('(pointer:fine)').matches ? 'Тут пыльно… листай вниз или смахни курсором' : 'Тут пыльно… листай вниз';
   document.body.appendChild(hint);
-  const grain = document.createElement('canvas'); grain.width = grain.height = 160;
-  { const g = grain.getContext('2d'); for (let i = 0; i < 700; i++){
-      g.fillStyle = `rgba(255,255,255,${(Math.random() * .45 + .15).toFixed(2)})`;
-      g.beginPath(); g.arc(Math.random() * 160, Math.random() * 160, Math.random() * 1.5 + .3, 0, 6.283); g.fill(); } }
-  let W = 0, H = 0, dpr = Math.min(2, devicePixelRatio || 1), pat = null, spots = [];
-  const size = () => { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; pat = null; };
-  size(); addEventListener('resize', size);
 
-  // пыль на разделе: своя сетка в координатах раздела, растёт вместе с ним
-  const seed = (c, r, cols, rows) => { const e = Math.min(c * CELL, (cols - 1 - c) * CELL, r * CELL, (rows - 1 - r) * CELL);
-    return Math.max(0, Math.min(1, e / EDGE)) * (.82 + (Math.random() - .5) * .12); };
-  function fit(sp){
-    const r = sp.el.getBoundingClientRect(), cols = Math.ceil(r.width / CELL) + 1, rows = Math.ceil(r.height / CELL) + 1;
-    if (cols === sp.cols && rows === sp.rows) return;
-    const g = new Float32Array(cols * rows);
-    for (let y = 0; y < rows; y++) for (let c = 0; c < cols; c++)
-      g[y * cols + c] = y < sp.rows && c < sp.cols ? Math.min(sp.g[y * sp.cols + c], seed(c, y, cols, rows) || sp.g[y * sp.cols + c]) : seed(c, y, cols, rows) * sp.left;
-    sp.g = g; sp.cols = cols; sp.rows = rows; sp.small.width = cols; sp.small.height = rows;
+  function dustUp(){
+    const all = [...document.querySelectorAll(CARDS)].filter(el => el.offsetWidth > 40 && el.offsetHeight > 24 && !el.closest('#secrets,nav,footer,header') && !el.querySelector('.dustl'));
+    // примерно половина, и обязательно хоть одна в первом экране
+    const pick = all.filter((el, i) => Math.random() < .5 || (i < 3 && el.getBoundingClientRect().top < innerHeight));
+    pick.forEach(el => {
+      if (getComputedStyle(el).position === 'static') el.classList.add('dpos');
+      const l = document.createElement('i'); l.className = 'dustl'; l.setAttribute('aria-hidden', 'true');
+      l.style.setProperty('--fx', (Math.random() * 100).toFixed(0) + '%'); l.style.setProperty('--fd', (5 + Math.random() * 5).toFixed(1) + 's');
+      l.style.setProperty('--dl', (-Math.random() * 6).toFixed(1) + 's');
+      l.innerHTML = '<i class="fog"></i>';
+      el.appendChild(l); el.classList.add('dcard'); dusty.push(el);
+    });
   }
-  const visible = () => [...document.querySelectorAll('main section[id]')].filter(s => s.id !== 'now' && s.offsetHeight > 80 && getComputedStyle(s).display !== 'none');
-  const pickSpots = () => {
-    const all = visible().sort(() => Math.random() - .5).slice(0, 3);
-    spots = all.map(el => { const sp = { el, cols: 0, rows: 0, g: new Float32Array(0), small: document.createElement('canvas'), left: 1, total0: 0 }; fit(sp);
-      sp.total0 = sp.g.reduce((a, b) => a + b, 0) || 1; el.classList.add('dusty'); return sp; });
-  };
-  // ждём, пока разделы наполнятся (часть приходит с сервера позже)
-  setTimeout(() => { pickSpots(); if (!spots.length) return finish(); requestAnimationFrame(tick); }, 1500);
-
-  const parts = [];
-  const puff = (px, py, vx, vy, n) => { for (let i = 0; i < n && parts.length < 360; i++)
-    parts.push({ x: px + (Math.random() - .5) * 34, y: py + (Math.random() - .5) * 34, vx: vx * (.15 + Math.random() * .45) + (Math.random() - .5) * 2.2,
-                 vy: vy * (.15 + Math.random() * .45) + (Math.random() - .5) * 2.2 - .8, r: Math.random() * 1.7 + .5, life: 1 }); };
-  let lx = null, ly = null;
-  function sweep(px, py, sp0, vx, vy){
-    const R = 80 + Math.min(80, sp0 * 1.5), k = Math.min(.9, .25 + sp0 * .02);
-    let removed = 0;
-    for (const sp of spots){ const r = sp.el.getBoundingClientRect();
-      if (px < r.left - R || px > r.right + R || py < r.top - R || py > r.bottom + R) continue;
-      const lx0 = px - r.left, ly0 = py - r.top;
-      const c0 = Math.max(0, Math.floor((lx0 - R) / CELL)), c1 = Math.min(sp.cols - 1, Math.ceil((lx0 + R) / CELL));
-      const r0 = Math.max(0, Math.floor((ly0 - R) / CELL)), r1 = Math.min(sp.rows - 1, Math.ceil((ly0 + R) / CELL));
-      for (let y = r0; y <= r1; y++) for (let c = c0; c <= c1; c++){
-        const d = Math.hypot(c * CELL - lx0, y * CELL - ly0) / R; if (d >= 1) continue;
-        const i = y * sp.cols + c, b = sp.g[i]; sp.g[i] = Math.max(0, b - k * (1 - d * d)); removed += b - sp.g[i]; } }
-    if (removed > .05) puff(px, py, vx, vy, Math.min(14, 2 + removed * 1.5));
+  function clean(el, byHand, delay){
+    const l = el.querySelector(':scope > .dustl'); dusty = dusty.filter(x => x !== el);
+    if (!l || l.classList.contains('off')) return;
+    setTimeout(() => {
+      l.classList.add('off'); el.classList.remove('dcard');
+      // крупинки разлетаются
+      const r = el.getBoundingClientRect(), n = Math.min(16, 6 + Math.round(r.width * r.height / 9000));
+      for (let k = 0; k < n; k++){ const p = document.createElement('b'); p.className = 'dspk';
+        p.style.left = (Math.random() * 100) + '%'; p.style.top = (Math.random() * 100) + '%';
+        p.style.setProperty('--tx', ((Math.random() - .5) * 90 + (byHand ? byHand.vx * 6 : 0)).toFixed(0) + 'px');
+        p.style.setProperty('--ty', (-20 - Math.random() * 60 + (byHand ? byHand.vy * 4 : 0)).toFixed(0) + 'px');
+        p.style.animationDelay = (Math.random() * .25).toFixed(2) + 's'; l.appendChild(p); }
+      setTimeout(() => { l.remove(); el.classList.remove('dpos'); }, 1700);
+    }, delay || 0);
+    if (byHand && ++swept >= 8) secret('dust');
+    if (!dusty.length) finish();
   }
-  addEventListener('pointermove', e => { const px = e.clientX, py = e.clientY;
-    if (lx !== null){ const vx = px - lx, vy = py - ly, s = Math.hypot(vx, vy); if (s > 1.5) sweep(px, py, s, vx, vy); }
-    lx = px; ly = py; }, { passive: true });
-  addEventListener('pointerdown', e => { lx = e.clientX; ly = e.clientY; }, { passive: true });
-  // прокрутка: пыль на экране тает, как туман — чем больше листаешь, тем быстрее
-  let lastY = scrollY, fog = 0;
-  addEventListener('scroll', () => { fog += Math.abs(scrollY - lastY); lastY = scrollY; }, { passive: true });
-
-  const t0 = performance.now(); let last = t0, done = false, blowing = false, frame = 0;
   function finish(){
-    if (done) return; done = true; store.set('dusted', '1');
-    if (!blowing && spots.length) secret('dust');
-    cv.classList.add('gone'); hint.classList.add('gone');
-    spots.forEach(sp => { sp.el.classList.remove('dusty'); sp.el.style.removeProperty('--dg'); });
-    setTimeout(() => { cv.remove(); hint.remove(); }, 1200);
+    if (done) return; done = true; store.set('dusted', '1'); hint.classList.add('gone'); setTimeout(() => hint.remove(), 800);
   }
-  function tick(now){
-    if (done) return;
-    const dt = Math.min(.1, (now - last) / 1000); last = now;
-    if (!document.hidden && (now - t0) / 1000 > 40) blowing = true;
-    const melt = Math.min(.4, fog * .0007); fog = 0;                   // ~1300 px прокрутки — раздел чист
-    let onScreen = false;
-    for (const sp of spots){
-      if (frame % 30 === 0) fit(sp);
-      const r = sp.el.getBoundingClientRect(), vis = r.bottom > 0 && r.top < H;
-      if (vis && sp.left > .02) onScreen = true;
-      if (blowing || (vis && melt > 0)){
-        // тает только видимая часть раздела
-        const y0 = blowing ? 0 : Math.max(0, Math.floor(-r.top / CELL)), y1 = blowing ? sp.rows - 1 : Math.min(sp.rows - 1, Math.ceil((H - r.top) / CELL));
-        const m = blowing ? dt * 1.2 : melt;
-        for (let y = y0; y <= y1; y++) for (let c = 0; c < sp.cols; c++){ const i = y * sp.cols + c; if (sp.g[i] > 0) sp.g[i] = Math.max(0, sp.g[i] - m); }
-      }
-    }
-    if (frame++ % 15 === 0){
-      let all = 0;
-      for (const sp of spots){ let s = 0; for (let i = 0; i < sp.g.length; i++) s += sp.g[i]; sp.left = Math.min(1, s / sp.total0);
-        sp.el.style.setProperty('--dg', Math.min(1, sp.left * 1.3).toFixed(3)); all += sp.left; }
-      hint.classList.toggle('gone', !onScreen || blowing);
-      if (all / spots.length < .04) return finish();
-    }
-    draw(); requestAnimationFrame(tick);
-  }
-  function draw(){
-    x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
-    for (const sp of spots){
-      const r = sp.el.getBoundingClientRect(); if (r.bottom < -40 || r.top > H + 40 || sp.left < .005) continue;
-      const img = new ImageData(sp.cols, sp.rows), d = img.data;
-      for (let i = 0; i < sp.g.length; i++){ const o = i * 4; d[o] = 236; d[o + 1] = 240; d[o + 2] = 244; d[o + 3] = Math.round(Math.min(1, sp.g[i]) * 215); }
-      sp.small.getContext('2d').putImageData(img, 0, 0);
-      x.globalCompositeOperation = 'source-over'; x.filter = 'blur(12px)'; x.imageSmoothingEnabled = true;
-      x.drawImage(sp.small, r.left, r.top, sp.cols * CELL, sp.rows * CELL); x.filter = 'none';
-    }
-    if (!pat) pat = x.createPattern(grain, 'repeat');
-    x.globalCompositeOperation = 'source-atop'; x.save(); x.translate(0, -(scrollY % 160)); x.fillStyle = pat; x.fillRect(0, 0, W, H + 160); x.restore();
-    x.globalCompositeOperation = 'source-over';
-    for (let i = parts.length - 1; i >= 0; i--){ const p = parts[i];
-      p.x += p.vx; p.y += p.vy; p.vy += .1; p.vx *= .97; p.life -= .024;
-      if (p.life <= 0 || p.y > H + 20){ parts.splice(i, 1); continue; }
-      x.fillStyle = `rgba(245,248,252,${(.9 * p.life).toFixed(3)})`; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.283); x.fill(); }
-  }
+  // листаешь вниз — карточки, поднявшиеся выше 65% экрана, очищаются по очереди
+  let q = false;
+  const onScroll = () => { q = false; if (!ready || done) return;
+    if (Math.abs(scrollY - startY) < 30) return;
+    const line = innerHeight * .65; let i = 0;
+    dusty.slice().forEach(el => { const r = el.getBoundingClientRect(); if (r.top < line && r.bottom > -200) clean(el, null, (i++) * 90); });
+    hint.classList.add('gone'); };
+  addEventListener('scroll', () => { if (!q){ q = true; requestAnimationFrame(onScroll); } }, { passive: true });
+  // смахнуть курсором
+  let lx = null, ly = null;
+  addEventListener('pointermove', e => { if (done || !ready){ lx = e.clientX; ly = e.clientY; return; }
+    if (lx !== null){ const vx = e.clientX - lx, vy = e.clientY - ly;
+      if (Math.hypot(vx, vy) > 9){ const c = e.target.closest && e.target.closest('.dcard'); if (c) clean(c, { vx: Math.max(-6, Math.min(6, vx / 4)), vy: Math.max(-6, Math.min(6, vy / 4)) }); } }
+    lx = e.clientX; ly = e.clientY; }, { passive: true });
+  // ждём, пока карточки придут с сервера
+  setTimeout(() => {
+    dustUp(); if (!dusty.length) return finish();
+    startY = scrollY; ready = true; hint.classList.remove('gone');
+    setTimeout(() => { dusty.slice().forEach((el, i) => clean(el, null, i * 40)); }, 60000);
+  }, 2200);
 })();
