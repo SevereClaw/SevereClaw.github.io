@@ -100,6 +100,10 @@ const SECRETS = [
   ["y2009",   "📟", "Назад в 2009",        "Тыкнул в год внизу 7 раз",              "Год внизу помнит кое-что старое. Семь раз"],
   ["spin",    "🌀", "Голова кругом",       "Покрутил мою аватарку",                 "Покрути мою аватарку: семь раз подряд"],
   ["dust",    "🧹", "Пылесос",             "Смахнул пыль курсором с 8 карточек",     "Первый заход помнишь? Пыль можно было смахнуть самому"],
+  ["okabe",   "📱", "Штайнс;Гейт",          "Призвал безумного учёного",              "El Psy… а дальше ты знаешь"],
+  ["saber",   "⚔️", "Король рыцарей",       "Поймал Сейбер в самом низу",             "Долистай до самого низа и не моргай. Поймай её"],
+  ["wander",  "🗡️", "Странник",             "Остановил того, кто ходит по низу",      "Иногда по низу экрана кто-то проходит. Тыкни в него"],
+  ["copy",    "👀", "Попался",              "Выделил текст — и за тобой подсмотрели", "Выдели какой-нибудь текст на сайте"],
   ["master",  "👑", "Абсолютный сыщик",    "Нашёл все остальные секреты",           "Найди всё остальное"],
 ];
 const secGot = () => { try { return JSON.parse(store.get('secrets') || '{}') || {}; } catch(e){ return {}; } };
@@ -2436,4 +2440,75 @@ function fx(kind, ms, word){
     lx = e.clientX; ly = e.clientY; }, { passive: true });
   // карточки приходят с сервера и перерисовываются — смотрим, что появилось
   setTimeout(() => { scan(); setInterval(scan, 3000); }, 2200);
+})();
+
+/* ===== пасхалки с гифками: Окабе (набрать «El Psy Kongroo»), Сейбер в самом низу, Странник по низу экрана, подглядывание за выделением ===== */
+(() => {
+  const mk = (id, html) => { const el = document.createElement('div'); el.id = id; el.setAttribute('aria-hidden', 'true'); el.innerHTML = html; document.body.appendChild(el); return el; };
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // --- Окабе: звонок с телефона и измеритель расхождения ---
+  const ok = mk('okabe', '<div class="dm"></div><img src="" alt=""><q></q>');
+  const okLines = ["Это я. Да… Организация уже вышла на меня.", "Всё идёт по воле Врат Штейна.", "El Psy Kongroo."];
+  let okBusy = false;
+  function okabe(){
+    if (okBusy) return; okBusy = true; secret('okabe');
+    const img = ok.querySelector('img'); if (!img.getAttribute('src')) img.src = 'art/egg/okabe.webp';
+    const dm = ok.querySelector('.dm'), q = ok.querySelector('q'), target = '1.048596';
+    ok.classList.add('on');
+    let n = 0; const roll = setInterval(() => { n++;
+      dm.innerHTML = [...target].map((c, i) => `<b>${c === '.' ? '.' : n > 10 + i * 3 ? c : Math.floor(Math.random() * 10)}</b>`).join('');
+      if (n > 10 + target.length * 3) clearInterval(roll); }, 55);
+    okLines.forEach((l, i) => setTimeout(() => { q.textContent = l; q.classList.remove('in'); void q.offsetWidth; q.classList.add('in'); }, 700 + i * 2300));
+    setTimeout(() => { ok.classList.remove('on'); clearInterval(roll); setTimeout(() => okBusy = false, 700); }, 700 + okLines.length * 2300 + 600);
+  }
+  const RUL = "йцукенгшщзхъфывапролджэячсмитьбю", ENL = "qwertyuiop[]asdfghjkl;'zxcvbnm,.";
+  let kb = "";
+  addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || "")) return;
+    let k = e.key.toLowerCase(); const i = RUL.indexOf(k); const en = i >= 0 ? ENL[i] : k;
+    if (k === ' ') return;
+    kb = (kb + en).slice(-14);
+    if (/elpsykongroo$/.test(kb)){ kb = ""; okabe(); }
+  });
+  // русскими словами: отдельный хвост
+  let kr = ""; addEventListener('keydown', e => { if (e.key.length !== 1 || e.key === ' ') return; kr = (kr + e.key.toLowerCase()).slice(-14); if (/эльпсиконгру$/.test(kr)){ kr = ""; okabe(); } });
+
+  // --- Сейбер: выглядывает снизу, когда долистали до самого низа ---
+  const sb = mk('saber', '<img src="" alt="">'); sb.removeAttribute('aria-hidden');
+  let sbT = null, sbShown = 0;
+  addEventListener('scroll', () => {
+    if (scrollY + innerHeight < document.documentElement.scrollHeight - 8 || sb.classList.contains('on') || Date.now() - sbShown < 25000) return;
+    if (Math.random() > .6) { sbShown = Date.now() - 15000; return; }      // не каждый раз — «не моргай»
+    const img = sb.querySelector('img'); if (!img.getAttribute('src')) img.src = 'art/egg/saber.gif';
+    sbShown = Date.now(); sb.style.right = (8 + Math.random() * 40) + 'vw'; sb.classList.add('on');
+    clearTimeout(sbT); sbT = setTimeout(() => sb.classList.remove('on'), 2600);
+  }, { passive: true });
+  sb.addEventListener('click', () => { if (!sb.classList.contains('on')) return; clearTimeout(sbT); sb.classList.add('got'); secret('saber');
+    setTimeout(() => sb.classList.remove('on', 'got'), 1800); });
+
+  // --- Странник: раз за заход, через 1–2 минуты, проходит по низу экрана ---
+  const wd = mk('wander', '<img src="" alt=""><q></q>'); wd.removeAttribute('aria-hidden');
+  function walk(){
+    if (document.hidden || document.body.classList.contains('p3on')) return setTimeout(walk, 20000);
+    const img = wd.querySelector('img'); if (!img.getAttribute('src')) img.src = 'art/egg/wanderer.gif';
+    const ltr = Math.random() < .5; wd.classList.toggle('ltr', ltr); wd.classList.remove('stop', 'run');
+    void wd.offsetWidth; wd.classList.add('on');
+    setTimeout(() => wd.classList.remove('on'), 16500);
+  }
+  if (!still) setTimeout(walk, 60000 + Math.random() * 60000);
+  wd.addEventListener('click', () => { if (!wd.classList.contains('on') || wd.classList.contains('stop')) return;
+    const x = wd.getBoundingClientRect().left; wd.style.setProperty('--x', x + 'px'); wd.classList.add('stop');
+    wd.querySelector('q').textContent = 'Ты… меня видишь?!'; secret('wander');
+    setTimeout(() => { wd.classList.remove('stop'); wd.classList.add('run'); }, 1600);
+    setTimeout(() => wd.classList.remove('on', 'run'), 2600); });
+
+  // --- выделил текст — из-за края выглядывает и подсматривает ---
+  const pk = mk('peekr', '<img src="" alt=""><q>Копируешь? 👀</q>');
+  let pkT = null, pkLast = 0;
+  document.addEventListener('selectionchange', () => {
+    const t = String(getSelection() || '').trim(); if (t.length < 12 || Date.now() - pkLast < 30000) return;
+    pkLast = Date.now(); const img = pk.querySelector('img'); if (!img.getAttribute('src')) img.src = 'art/egg/peek.gif';
+    pk.classList.add('on'); secret('copy'); clearTimeout(pkT); pkT = setTimeout(() => pk.classList.remove('on'), 3200);
+  });
 })();
