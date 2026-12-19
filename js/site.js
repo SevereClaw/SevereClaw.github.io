@@ -3224,22 +3224,51 @@ function fx(kind, ms, word){
     const face = camUpdate();
     lines = lines.filter(L => { if (state === 'play' && simT - L.t0 > L.life + .1){ L.el.remove(); return false; } lineUpdate(L, face); return true; });
   }
+  // ----- двери зала: заставка начала и конца суда -----
+  const doors = document.createElement('div'); doors.id = 'trdoors'; doors.setAttribute('aria-hidden', 'true');
+  doors.innerHTML = '<i class="dl"><u></u></i><i class="dr"><u></u></i><div class="dt"><small></small><b></b><em></em></div>';
+  document.body.appendChild(doors);
+  const D_RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let doorT = [], closing = false;
+  function curtain(kind, top, title, sub, mid, done){
+    doorT.forEach(clearTimeout); doorT = [];
+    doors.querySelector('small').textContent = top; doors.querySelector('b').textContent = title; doors.querySelector('em').textContent = sub;
+    doors.className = 'on ' + kind; void doors.offsetWidth; doors.classList.add('shut'); P5.play('swoosh');
+    doorT.push(setTimeout(() => { doors.classList.add('txt'); P5.play('select'); }, 520));
+    doorT.push(setTimeout(() => { mid && mid(); }, 1700));
+    doorT.push(setTimeout(() => { doors.classList.remove('txt'); doors.classList.add('open'); P5.play('swoosh'); }, 1900));
+    doorT.push(setTimeout(() => { doors.className = ''; done && done(); }, 2700));
+  }
   function start(want){
-    const id = want && TRIAL[want] && !secGot()[want] ? want : pick(); if (!id || state !== 'off') return;
+    const id = want && TRIAL[want] && !secGot()[want] ? want : pick(); if (!id || state !== 'off' || closing) return;
+    if (D_RM){ begin(id); state = 'play'; return; }
+    state = 'intro';
+    curtain('in', 'Классный суд', 'НАЧИНАЕТСЯ!', 'Все — в зал суда. Найди ложь.', () => begin(id), () => { if (state === 'intro'){ state = 'play'; last = performance.now(); } });
+  }
+  function begin(id){
     cur = id; stuck = 0; lives = 3; setLives(); wrongB = 0; loadBarrel(); made = 0; simT = camT = 0; nextAt = .7; weakAt = 1 + Math.floor(Math.random() * 2); lines = []; bullet = null;
     qbs = []; noiseAt = 3.5; hush = 0; focus = 1; lastSpk = -1; F = null; fin.className = 'tr-final';
     cam = startCam(); shot = null;
-    state = 'play'; box.classList.add('on'); P5.play('swoosh');
+    state = 'intro'; box.classList.add('on'); P5.play('swoosh');
     requestAnimationFrame(() => box.classList.add('court'));
-    clearTimeout(litT); litT = setTimeout(() => box.classList.add('lit'), 3600);   // зал проявился — дальше прозрачность спрайтов ведёт камера          // зал проступает медленно, буквы уже летят поверх сайта
+    clearTimeout(litT); litT = setTimeout(() => box.classList.add('lit'), 3600);   // зал проявился — дальше прозрачность спрайтов ведёт камера
     last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
   }
-  function end(){
+  function wipe(){
     clearTimeout(endT); state = 'off'; ffKey = ffBtn = false; setFF(false); Tape.off();
     fKey = fBtn = false; F = null; clearTimeout(litT); box.classList.remove('court', 'lit', 'ff', 'hurt', 'slow', 'flash');
     spkEl.concat(podEl).forEach(e => { e.style.opacity = ''; e._o = null; }); truth.classList.remove('on'); fin.classList.remove('on');
-    setTimeout(() => { if (state !== 'off') return; box.classList.remove('on'); cancelAnimationFrame(raf);
-      lines.forEach(L => L.el.remove()); lines = []; if (bullet){ bullet.el.remove(); bullet = null; } qbs.forEach(B => B.el.remove()); qbs = []; }, 900);
+  }
+  function clean(){ box.classList.remove('on'); cancelAnimationFrame(raf);
+    lines.forEach(L => L.el.remove()); lines = []; if (bullet){ bullet.el.remove(); bullet = null; } qbs.forEach(B => B.el.remove()); qbs = []; }
+  function end(){
+    if (state === 'off' || closing) return;
+    const how = state; clearTimeout(endT);
+    if (D_RM){ wipe(); setTimeout(() => { if (state === 'off') clean(); }, 900); return; }
+    closing = true; state = 'ending'; setFF(false);
+    const sub = how === 'won' ? 'Правда восторжествовала' : how === 'lost' ? 'Приговор: казнь. У-пу-пу…' : how === 'timeout' ? 'Правда ускользнула…' : 'Заседание прервано';
+    curtain('out ' + (how === 'won' ? 'good' : how === 'lost' || how === 'timeout' ? 'bad' : ''), 'Классный суд', 'ОКОНЧЕН', sub,
+      () => { wipe(); clean(); }, () => { closing = false; });
   }
 
   // ----- ввод -----
