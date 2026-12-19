@@ -2240,21 +2240,20 @@ $('yr').textContent = new Date().getFullYear();
   const EGGS = [
     { find: t => { const now = t.closest('#now'), el = now && t.closest('.act,.sg,.row,.hi,.track,.gm,.g,[data-tip-html],[title]');
         return el && now.contains(el) && isP3(el) ? el : null; },
-      up: el => el.closest('#now'), img: 'art/p3.webp', pos: '62% 30%', q: 'Memento mori.', sec: 'p3', cls: '' },
-    { find: t => t.closest('.dhtag,#dh'), up: el => el.closest('header,footer'), img: 'art/moon.webp', pos: '50% 40%', q: 'Тёмный час наступил.', sec: 'moon', cls: 'red' },
+      img: 'art/p3.webp', pos: '62% 30%', q: 'Memento mori.', sec: 'p3', cls: '' },
+    { find: t => t.closest('.dhtag,#dh'), img: 'art/moon.webp', pos: '50% 40%', q: 'Тёмный час наступил.', sec: 'moon', cls: 'red' },
   ];
   const loaded = new Set();
   const preload = src => { if (!loaded.has(src)){ loaded.add(src); new Image().src = src; } };
-  let cur = null, curUp = null, t = null;
+  let cur = null, t = null;
   const open = egg => { box.className = egg.cls; void box.offsetWidth;
     box.querySelector('.img').style.backgroundImage = `url(${egg.img})`; box.querySelector('.img').style.backgroundPosition = egg.pos;
     box.querySelector('q').textContent = egg.q;
-    curUp = egg.up(cur); if (curUp) curUp.classList.add('eggup');
     box.classList.add('on'); document.body.classList.add('p3on'); secret(egg.sec);
     if (navigator.vibrate) try { navigator.vibrate([20, 40, 20]); } catch(e){} };
   const close = () => { clearTimeout(t); cur = null; if (!box.classList.contains('on')) return;
     box.classList.remove('on'); box.classList.add('out'); document.body.classList.remove('p3on');
-    const up = curUp; curUp = null; setTimeout(() => { box.classList.remove('out'); if (up) up.classList.remove('eggup'); }, 400); };
+    setTimeout(() => box.classList.remove('out'), 400); };
   document.addEventListener('pointerover', e => {
     if (e.pointerType !== 'mouse' || !e.target.closest) return;
     let hit = null, egg = null;
@@ -2265,4 +2264,32 @@ $('yr').textContent = new Date().getFullYear();
     if (hit){ cur = hit; t = setTimeout(() => open(egg), still ? 150 : 400 + Math.random() * 900); }
   });
   document.addEventListener('pointerleave', close);
+})();
+
+/* ================= своя полоса прокрутки: наклонная плашка P3 справа, тянется мышью ================= */
+(() => {
+  if (!matchMedia('(pointer:fine)').matches) return;            // на телефонах — системная
+  document.documentElement.classList.add('csb');
+  const bar = document.createElement('div'); bar.id = 'sbar'; bar.setAttribute('aria-hidden', 'true');
+  bar.innerHTML = '<i class="tr"></i><b class="th"></b><u class="pc"></u>';
+  document.body.appendChild(bar);
+  const th = bar.querySelector('.th'), pct = bar.querySelector('.pc');
+  let q = false, hideT = null, drag = null;
+  const geo = () => { const H = document.documentElement.scrollHeight, h = innerHeight, track = bar.clientHeight;
+    const len = Math.max(48, track * h / H); return { H, h, track, len, max: H - h }; };
+  const upd = () => { q = false; const g = geo();
+    bar.classList.toggle('none', g.max <= 2);
+    const k = g.max > 0 ? scrollY / g.max : 0;
+    th.style.height = g.len + 'px'; th.style.transform = `translateY(${(g.track - g.len) * k}px)`;
+    pct.textContent = Math.round(k * 100) + '%'; pct.style.transform = `translateY(${(g.track - g.len) * k + g.len / 2 - 7}px)`; };
+  const wake = () => { bar.classList.add('act'); clearTimeout(hideT); hideT = setTimeout(() => drag || bar.classList.remove('act'), 1200); };
+  addEventListener('scroll', () => { wake(); if (!q){ q = true; requestAnimationFrame(upd); } }, { passive: true });
+  addEventListener('resize', upd); new ResizeObserver(upd).observe(document.body); upd();
+  th.addEventListener('pointerdown', e => { e.preventDefault(); th.setPointerCapture(e.pointerId); drag = { y: e.clientY, s: scrollY }; bar.classList.add('drag'); });
+  th.addEventListener('pointermove', e => { if (!drag) return; const g = geo();
+    scrollTo({ top: drag.s + (e.clientY - drag.y) * g.max / Math.max(1, g.track - g.len), behavior: 'instant' }); });
+  const end = () => { drag = null; bar.classList.remove('drag'); wake(); };
+  th.addEventListener('pointerup', end); th.addEventListener('pointercancel', end);
+  bar.addEventListener('pointerdown', e => { if (e.target.closest('.th')) return; const g = geo(), r = bar.getBoundingClientRect();
+    scrollTo({ top: (e.clientY - r.top - g.len / 2) / Math.max(1, g.track - g.len) * g.max, behavior: 'smooth' }); });
 })();
