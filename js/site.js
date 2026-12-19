@@ -2797,7 +2797,7 @@ function fx(kind, ms, word){
 
 /* ===== «Суд над секретом»: гость застрял — сайт медленно превращается в зал суда (3D: камера летает между выступающими,
    буквы утверждений слетаются в воздухе). В утверждении есть [жёлтое] слабое место — стреляй правдой куда хочешь:
-   пуля летит медленно, промах (не по жёлтому) — минус жизнь, всего их 3. Shift (или ▶▶ на телефоне) — ускорить, со звуком перемотки.
+   пуля летит медленно, промах (не по жёлтому) — минус жизнь, всего их 3. F (или ▶▶ на телефоне) — ускорить, со звуком перемотки.
    Попал — правда появляется и остаётся в «Секретах». Застрял = уже видел «Секреты» и ~1.5 минуты активно не находит новых. ?trial — сразу. */
 (() => {
   const test = /[?&]trial\b/.test(location.search);
@@ -2820,7 +2820,7 @@ function fx(kind, ms, word){
       <div class="tr-lives" role="img" aria-label="Жизни: 3 из 3"><small>ЖИЗНИ</small><i></i><i></i><i></i></div>
       <button class="tr-x" type="button" aria-label="Выйти из суда" title="Выйти (Esc)">×</button>
       <div class="tr-focus" role="img" aria-label="Фокус"><small>ФОКУС</small><i><b></b></i></div>
-      <div class="tr-help"><kbd>ЛКМ</kbd> пуля в <b>жёлтое</b> · <kbd>ПКМ</kbd> сбить <em>шум</em> · <kbd>Shift</kbd> быстрее · <kbd>Пробел</kbd> фокус · <kbd>Esc</kbd> выйти</div>
+      <div class="tr-help"><kbd>ЛКМ</kbd> пуля в <b>жёлтое</b> · <kbd>ПКМ</kbd> сбить <em>шум</em> · <kbd>F</kbd> быстрее · <kbd>Пробел</kbd> фокус · <kbd>Esc</kbd> выйти</div>
       <button class="tr-ffb" type="button" aria-label="Ускорить (держать)">▶▶</button><button class="tr-fcb" type="button" aria-label="Фокус — замедлить (держать)">◎</button><div class="tr-ff">▶▶ ×${FF}</div><div class="tr-ff tr-sl">◎ ФОКУС</div>
       <div class="tr-barrel" role="radiogroup" aria-label="Пули правды"><small>ПУЛИ ПРАВДЫ <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> / колёсико</small><div class="slots"></div></div></div>
     <div class="tr-ret"></div>
@@ -2858,7 +2858,7 @@ function fx(kind, ms, word){
     return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
   }
 
-  // ----- звук перемотки плёнки (пока зажат Shift) -----
+  // ----- звук перемотки плёнки (пока зажата F) -----
   const Tape = (() => { let ac = null, nodes = null;
     function on(){
       if (!P5.isOn() || nodes) return;
@@ -3218,11 +3218,12 @@ function fx(kind, ms, word){
     if (e.key === 'Escape'){ end(); return; }
     if (e.key === ' ' || e.code === 'Space'){ e.preventDefault(); fKey = true; return; }
     if (state === 'final') return;
-    if (e.key === 'Shift' && !ffKey){ ffKey = true; ffSync(); }
+    // ускорение — F (по коду клавиши, в любой раскладке). Не Shift: в Firefox Shift + ПКМ всегда открывает меню браузера, сайт его не отменит
+    if (e.code === 'KeyF' && !e.ctrlKey && !e.metaKey && !ffKey){ ffKey = true; ffSync(); }
     if (state === 'play' && /^[123]$/.test(e.key)) pickB(+e.key - 1);
     if (state === 'play' && /^[qeйу]$/i.test(e.key)) pickB(sel + (/^[eу]$/i.test(e.key) ? 1 : -1));
   });
-  addEventListener('keyup', e => { if (e.key === 'Shift'){ ffKey = false; ffSync(); } if (e.key === ' ' || e.code === 'Space') fKey = false; });
+  addEventListener('keyup', e => { if (e.code === 'KeyF'){ ffKey = false; ffSync(); } if (e.key === ' ' || e.code === 'Space') fKey = false; });
   addEventListener('blur', () => { ffKey = ffBtn = fKey = fBtn = false; ffSync(); });
 
   setInterval(() => {
