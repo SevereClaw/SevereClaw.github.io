@@ -111,6 +111,7 @@ const SECRETS = [
   ["wander",  "🗡️", "Странник",             "Остановил того, кто ходит по низу",      "Иногда по низу экрана кто-то проходит. Тыкни в него"],
   ["copy",    "👀", "Попался",              "Выделил текст — и за тобой подсмотрели", "Выдели какой-нибудь текст на сайте"],
   ["daniel",  "🎉", "С днём рождения, Дэниел", "Напечатал «daniel»",              "Кое-кто ждёт, что ты назовёшь его по имени. Торт уже со свечами"],
+  ["melty",   "🌙", "Актриса снова",        "Напечатал «melty»",                      "Кровь тает от одного слова. Напечатай его"],
   ["victim",  "🩸", "Домашний",             "Увидел свою сцену",                      "Только для тех, кого я убивал. Найди себя в «Домашних»"],
   ["master",  "👑", "Абсолютный сыщик",    "Нашёл все остальные секреты",           "Найди всё остальное"],
 ];
@@ -145,6 +146,7 @@ const TRIAL = {
   wander:  ["По низу экрана [никто не ходит]", "Иногда по низу экрана проходит странник. Нажми на него, пока не ушёл."],
   copy:    ["Если выделить текст, [никто не увидит]", "Выдели мышью любой текст на сайте."],
   daniel:  ["Имя на торте [никому не нужно]", "Напечатай прямо на странице «daniel»."],
+  melty:   ["Melty Blood — [это просто старая игра]", "Напечатай прямо на странице «melty» (или «мелти»)."],
   victim:  ["«Домашние» — [это не про тебя]", "Если я убивал тебя в Shinri Trial — найди свой ник в «Домашних» и нажми «это я?»."],
 };
 const truthGot = () => { try { return JSON.parse(store.get('secTruth') || '{}') || {}; } catch(e){ return {}; } };
@@ -1673,6 +1675,8 @@ const P5 = (() => {
     select: (a, t) => { bell(a, t, 1568, .05, .3); bell(a, t + .07, 2349, .045, .4); },
     swoosh: (a, t) => { noise(a, t, 300, 2200, .07, .45); noise(a, t + .25, 2600, 500, .05, .5); bell(a, t + .38, 1760, .05, .5); bell(a, t + .46, 2637, .04, .6); },
     toggle: (a, t) => { bell(a, t, 1319, .06, .25); bell(a, t + .08, 1976, .05, .35); },
+    miss:   (a, t) => { tone(a, t, 'sawtooth', 190, 70, .06, .35); noise(a, t, 900, 200, .05, .22); },
+    lose:   (a, t) => { tone(a, t, 'sawtooth', 220, 55, .07, 1.1); tone(a, t + .12, 'square', 110, 40, .03, 1); },
     shot:   (a, t) => { noise(a, t, 5000, 400, .14, .16); bell(a, t + .02, 196, .09, .35); bell(a, t + .16, 2637, .05, .5); },
   };
   function play(k){ if (!on) return; const a = ctx(); if (a) try { SOUNDS[k](a, a.currentTime); } catch(e){} }
@@ -2623,114 +2627,281 @@ function fx(kind, ms, word){
   addEventListener('load', () => setTimeout(() => { if (myVictim()) warm(true); }, 3000));
 })();
 
-/* ===== «Суд над секретом»: гость застрял — по экрану плывут полупрозрачные утверждения, одно с [жёлтым] слабым местом.
-   Нажал на жёлтое — вылетает пуля, утверждение разлетается, появляется правда (и остаётся в «Секретах» вместо подсказки).
-   Застрял = уже видел раздел «Секреты» и активно сидит на сайте ~1.5 минуты, не находя новых. ?trial — показать сразу. */
+/* ===== «Суд над секретом»: гость застрял — сайт медленно превращается в зал суда (3D: камера летает между выступающими,
+   буквы утверждений слетаются в воздухе). В утверждении есть [жёлтое] слабое место — стреляй правдой куда хочешь:
+   пуля летит медленно, промах (не по жёлтому) — минус жизнь, всего их 3. Shift (или ▶▶ на телефоне) — ускорить, со звуком перемотки.
+   Попал — правда появляется и остаётся в «Секретах». Застрял = уже видел «Секреты» и ~1.5 минуты активно не находит новых. ?trial — сразу. */
 (() => {
   const test = /[?&]trial\b/.test(location.search);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const FILL = ["Секреты — это выдумка.", "Здесь всё и так на виду.", "Никто ничего не прятал.", "Подсказки только путают.", "Искать дальше бессмысленно.", "Ты уже всё нашёл."];
-  const box = document.createElement('div'); box.id = 'trial'; box.setAttribute('aria-live', 'polite');
-  box.innerHTML = '<div class="tr-tag"><b>СУД</b><span>над секретом</span></div><div class="tr-lines"></div><div class="tr-truth" role="dialog" aria-label="Правда"><small>ПРАВДА</small><b></b><p></p><button type="button">Понял</button></div>';
+  const FILL = ["Секреты — это выдумка.", "Здесь всё и так на виду.", "Никто ничего не прятал.", "Подсказки только путают.", "Искать дальше бессмысленно.", "Ты уже всё нашёл.", "Тут нечего искать.", "Это обычный сайт."];
+  const FLOOR = 300, SZ = -520, P = 900, LIFE = 5.4, GAP = 4.7, MAXN = 12, BUL = 1.15, FF = 3;
+  const SPK = [{ img: 'art/court/nagito.webp', x: -380, w: 375 }, { img: 'art/court/shiki.webp', x: 380, w: 395 }];
+  const box = document.createElement('div'); box.id = 'trial';
+  box.innerHTML = `<div class="tr-dim"></div><div class="tr-stage"><div class="tr-world">
+      <div class="tr-room tr-sc"></div><div class="tr-wall tr-sc"></div><div class="tr-wall tr-sc"></div><div class="tr-floor tr-sc"></div>
+      ${SPK.map((k, i) => `<div class="tr-spk tr-sc" data-i="${i}" style="width:${k.w}px;background-image:url(${k.img})"></div><div class="tr-pod tr-sc"></div>`).join('')}
+    </div></div><div class="tr-stage tr-top"><div class="tr-world tr-words"></div></div><div class="tr-scan"></div><div class="tr-flash"></div>
+    <div class="tr-hud"><div class="tr-tag"><b>СУД</b><span>над секретом</span></div>
+      <div class="tr-lives" role="img" aria-label="Жизни: 3 из 3"><small>ЖИЗНИ</small><i></i><i></i><i></i></div>
+      <button class="tr-x" type="button" aria-label="Выйти из суда" title="Выйти (Esc)">×</button>
+      <div class="tr-help">Стреляй правдой в <b>жёлтое</b> слабое место · зажми <kbd>Shift</kbd> — быстрее · <kbd>Esc</kbd> — выйти</div>
+      <button class="tr-ffb" type="button" aria-label="Ускорить (держать)">▶▶</button><div class="tr-ff">▶▶ ×${FF}</div></div>
+    <div class="tr-ret"></div>
+    <div class="tr-truth" role="dialog" aria-label="Правда"><small>ПРАВДА</small><b></b><p></p><button type="button">Понял</button></div>`;
   document.body.appendChild(box);
-  const lines = box.querySelector('.tr-lines'), truth = box.querySelector('.tr-truth');
-  let armed = test || store.get('secArm') === '1', stuck = 0, lastAct = Date.now(), running = false, cur = null, timers = [];
+  const q = c => box.querySelector(c), world = q('.tr-world'), words = q('.tr-words'), truth = q('.tr-truth'), ret = q('.tr-ret'), lifeEl = q('.tr-lives');
+  const spkEl = [...box.querySelectorAll('.tr-spk')], podEl = [...box.querySelectorAll('.tr-pod')];
+  const room = q('.tr-room'), floor = q('.tr-floor');
+  room.style.transform = `translate3d(0px,-420px,-2300px) translate(-50%,-50%)`;
+  // боковые стены из тех же обоев — чтобы при любом повороте камеры за краем зала не было пустоты
+  box.querySelectorAll('.tr-wall').forEach((w, i) => { w.style.transform = `translate3d(${i ? 3400 : -3400}px,-420px,-500px) rotateY(${i ? -90 : 90}deg) translate(-50%,-50%)`; });
+  floor.style.transform = `translate3d(0px,${FLOOR}px,-700px) rotateX(90deg) translate(-50%,-50%)`;
+
+  // ----- кто застрял -----
+  let armed = test || store.get('secArm') === '1', stuck = 0, lastAct = Date.now();
   const sec = document.getElementById('secrets');
   if (sec && !armed) new IntersectionObserver((es, io) => { if (es.some(e => e.isIntersecting)){ armed = true; store.set('secArm', '1'); io.disconnect(); } }, { threshold: .3 }).observe(sec);
   ['pointermove', 'keydown', 'scroll', 'pointerdown'].forEach(k => addEventListener(k, () => lastAct = Date.now(), { passive: true }));
   addEventListener('secret', () => { stuck = 0; });
-  // другая пасхалка на экране — не мешаем
-  const busy = () => document.hidden || document.querySelector('#kscene.on,#j15,#vidm.on,#askm.on,#dan.on,#okabe.on,#p3bg.on,#zzz.on,.fxw')
+  const busy = () => document.hidden || document.querySelector('#kscene.on,#j15,#vidm.on,#askm.on,.vegg.on,#okabe.on,#p3bg.on,#zzz.on,.fxw')
     || /\b(kgone|nagi|p3on)\b/.test(document.body.className);
   function pick(){
     const got = secGot(), tr = truthGot();
     const open = SECRETS.map(x => x[0]).filter(id => !got[id] && TRIAL[id]);
-    const fresh = open.filter(id => !tr[id]);
-    const pool = fresh.length ? fresh : open;
+    const fresh = open.filter(id => !tr[id]), pool = fresh.length ? fresh : open;
     return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
   }
-  const after = (ms, f) => { const h = setTimeout(f, ms); timers.push(h); return h; };
-  function line(html, i, weak){
+
+  // ----- звук перемотки плёнки (пока зажат Shift) -----
+  const Tape = (() => { let ac = null, nodes = null;
+    function on(){
+      if (!P5.isOn() || nodes) return;
+      try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ return; }
+      if (ac.state === 'suspended') ac.resume().catch(() => {});
+      const t = ac.currentTime, b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (.6 + .4 * Math.sin(i / 37));
+      const n = ac.createBufferSource(); n.buffer = b; n.loop = true;
+      const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 2.2;
+      const lfo = ac.createOscillator(); lfo.frequency.value = 13; const lg = ac.createGain(); lg.gain.value = 1100; lfo.connect(lg); lg.connect(bp.frequency);
+      const w = ac.createOscillator(); w.type = 'sawtooth'; w.frequency.setValueAtTime(260, t); w.frequency.exponentialRampToValueAtTime(610, t + .35);
+      const v = ac.createOscillator(); v.frequency.value = 27; const vg = ac.createGain(); vg.gain.value = 30; v.connect(vg); vg.connect(w.frequency);
+      const wl = ac.createBiquadFilter(); wl.type = 'lowpass'; wl.frequency.value = 1500; const wg = ac.createGain(); wg.gain.value = .22;
+      const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.085, t + .1);
+      n.connect(bp); bp.connect(g); w.connect(wl); wl.connect(wg); wg.connect(g); g.connect(ac.destination);
+      const src = [n, lfo, w, v]; src.forEach(o => o.start(t)); nodes = { g, src };
+    }
+    function off(){
+      if (!nodes) return; const { g, src } = nodes; nodes = null; const t = ac.currentTime;
+      g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(.0001, g.gain.value), t); g.gain.exponentialRampToValueAtTime(.0001, t + .14);
+      setTimeout(() => src.forEach(o => { try { o.stop(); } catch(e){} }), 220);
+    }
+    return { on, off };
+  })();
+
+  // ----- камера -----
+  const lerp = (a, b, k) => a + (b - a) * k, clamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
+  const eo = k => 1 - Math.pow(1 - k, 3), rnd = (a, b) => a + Math.random() * (b - a);
+  const look = (x, y, z, L, roll) => { const dx = L[0] - x, dy = L[1] - y, dz = L[2] - z;
+    return { x, y, z, yaw: Math.max(-.3, Math.min(.3, Math.atan2(dx, -dz))), pitch: Math.atan2(dy, Math.hypot(dx, dz)), roll: roll || 0 }; };
+  const mix = (A, B, k) => ({ x: lerp(A.x, B.x, k), y: lerp(A.y, B.y, k), z: lerp(A.z, B.z, k), yaw: lerp(A.yaw, B.yaw, k), pitch: lerp(A.pitch, B.pitch, k), roll: lerp(A.roll, B.roll, k) });
+  let cam = look(0, -160, 1500, [0, -120, SZ]), shot = null, shake = 0;
+  function aim(A, B, swoop, dur){ shot = { from: Object.assign({}, cam), A, B, t0: camT, swoop, dur }; }
+  function shotFor(i){
+    const S = SPK[i], side = S.x < 0 ? 1 : -1, L = [S.x + side * 40, -150, SZ];
+    const k = still ? .3 : 1;
+    const A = look(S.x * .35 + side * rnd(60, 220) * k, rnd(-260, -80), rnd(260, 520), L, rnd(-.07, .07) * k);
+    const B = look(lerp(A.x, L[0], .18), A.y + rnd(-30, 30), A.z - rnd(120, 220) * k, L, A.roll + rnd(-.05, .05) * k);
+    return [A, B];
+  }
+  function camUpdate(){
+    if (shot){ const lt = camT - shot.t0;
+      const base = lt < shot.swoop ? mix(shot.from, shot.A, eo(lt / shot.swoop)) : mix(shot.A, shot.B, clamp((lt - shot.swoop) / Math.max(.01, shot.dur - shot.swoop)));
+      cam = base; }
+    let { x, y, z, yaw, pitch, roll } = cam;
+    if (shake > 0){ x += rnd(-1, 1) * 24 * shake; y += rnd(-1, 1) * 18 * shake; roll += rnd(-1, 1) * .04 * shake; }
+    words.style.transform = world.style.transform = `translateZ(${P}px) rotateZ(${roll}rad) rotateX(${-pitch}rad) rotateY(${yaw}rad) translate3d(${-x}px,${-y}px,${-z}px)`;
+    const face = `rotateY(${-yaw}rad)`;
+    SPK.forEach((S, i) => {
+      spkEl[i].style.transform = `translate3d(${S.x}px,${FLOOR}px,${SZ}px) ${face} translate(-50%,-100%)`;
+      podEl[i].style.transform = `translate3d(${S.x}px,${FLOOR}px,${SZ + 80}px) ${face} translate(-50%,-100%)`;
+    });
+    return face;
+  }
+
+  // ----- утверждения -----
+  let lines = [], simT = 0, camT = 0, nextAt = 0, made = 0, weakAt = 1, cur = null, state = 'off', lives = 3, bullet = null, raf = 0, last = 0, ffKey = false, ffBtn = false, endT = null;
+  function mkLine(text, spk, weak, C){
     const el = document.createElement('div'); el.className = 'tr-l' + (weak ? ' weak' : '');
-    const fromLeft = i % 2 === 0;
-    el.style.setProperty('--y', (16 + (i * 23) % 56 + Math.random() * 6).toFixed(1) + 'vh');
-    el.style.setProperty('--r', ((fromLeft ? -1 : 1) * (2 + Math.random() * 3)).toFixed(1) + 'deg');
-    el.style.setProperty('--x0', fromLeft ? '-12vw' : '58vw'); el.style.setProperty('--x1', fromLeft ? '34vw' : '6vw');
-    el.innerHTML = html; lines.appendChild(el);
-    setTimeout(() => el.classList.contains('hit') || el.remove(), still ? 6500 : 8200);
-    return el;
+    let html = '';
+    for (const part of text.split(/(\[.+?\])/)){ if (!part) continue;
+      const w = /^\[.*\]$/.test(part), str = w ? part.slice(1, -1) : part;
+      if (w) html += '<span class="tr-w">';
+      for (const ch of str) html += ch === ' ' ? ' ' : `<i>${esc(ch)}</i>`;
+      if (w) html += '</span>'; }
+    el.innerHTML = html; words.appendChild(el);   // свой слой с той же камерой — текст всегда поверх зала
+    // висит перед камерой (её конечной точкой кадра) — всегда целиком на экране; дальше/ближе — по ширине текста
+    const side = SPK[spk].x < 0 ? 1 : -1, W = innerWidth, H = innerHeight;
+    const D = Math.max(700, Math.min(3400, Math.max(P * el.offsetWidth / (.68 * W), P * el.offsetHeight / (.42 * H))));
+    const f = [Math.sin(C.yaw), 0, -Math.cos(C.yaw)], r = [Math.cos(C.yaw), 0, Math.sin(C.yaw)];
+    const hw = D * W / (2 * P), hh = D * H / (2 * P), yc = C.y + Math.tan(C.pitch) * D + hh * rnd(-.42, -.12);
+    const at = (lat, d) => [C.x + f[0] * d + r[0] * lat, yc, C.z + f[2] * d + r[2] * lat];
+    const drift = hw * .12 * (still ? .3 : 1);
+    const P0 = at(-side * drift, D), P1 = at(side * drift, D * .93);
+    const L = { el, t0: simT, spk, weak, P0, P1, tilt: rnd(-6, 6), letters: [...el.querySelectorAll('i')].map((e, k) => ({ e, k,
+      dx: rnd(-700, 700), dy: rnd(-420, 420), dz: rnd(450, 1100), r: rnd(-200, 200), ox: rnd(-500, 500), oy: rnd(-300, 300), oz: rnd(-900, -300), st: -1, w: !!e.closest('.tr-w') })) };
+    lines.push(L); return L;
+  }
+  function lineUpdate(L, face){
+    const lt = simT - L.t0, k = clamp(lt / LIFE);
+    L.el.style.transform = `translate3d(${lerp(L.P0[0], L.P1[0], k)}px,${lerp(L.P0[1], L.P1[1], k)}px,${lerp(L.P0[2], L.P1[2], k)}px) ${face} rotateZ(${L.tilt}deg) translate(-50%,-50%)`;
+    if (L.hit) return;
+    const n = L.letters.length;
+    for (const c of L.letters){ if (c.dead) continue;
+      const pin = still ? clamp(lt / .4) : eo(clamp((lt - c.k * Math.min(.035, 1.1 / n)) / .55));
+      const pout = still ? clamp((lt - LIFE + .5) / .5) : clamp((lt - (LIFE - .7) - (n - c.k) * .006) / .6);
+      if (pin >= 1 && pout <= 0){ if (c.st !== 1){ c.st = 1; c.e.style.transform = ''; c.e.style.opacity = ''; } continue; }
+      c.st = 0;
+      if (pout > 0){ const e = pout * pout;
+        c.e.style.transform = still ? '' : `translate3d(${c.ox * e}px,${c.oy * e}px,${c.oz * e}px) rotate(${c.r * e}deg)`; c.e.style.opacity = 1 - pout; }
+      else { const e = 1 - pin;
+        c.e.style.transform = still ? '' : `translate3d(${c.dx * e}px,${c.dy * e}px,${c.dz * e}px) rotate(${c.r * e}deg)`; c.e.style.opacity = pin; }
+    }
+  }
+  function spawn(){
+    const isWeak = made % 3 === weakAt, spk = made % 2;
+    const fill = FILL[Math.floor(Math.random() * FILL.length)];
+    const [A, B] = shotFor(spk); aim(A, B, made === 0 ? (still ? .8 : 2.6) : (still ? .3 : .75), LIFE);
+    mkLine(isWeak ? TRIAL[cur][0] : fill, spk, isWeak, B);
+    spkEl.forEach((e, i) => e.classList.toggle('talk', i === spk));
+    made++; nextAt = simT + GAP;
+  }
+
+  // ----- стрельба -----
+  function fire(tx, ty){
+    if (state !== 'play' || bullet) return;
+    const b = document.createElement('div'); b.className = 'tr-bul'; b.innerHTML = '<i></i><span>ПРАВДА</span>'; box.appendChild(b);
+    const sx = innerWidth / 2, sy = innerHeight + 30;
+    const ang = Math.atan2(ty - sy, tx - sx) * 180 / Math.PI;
+    bullet = { el: b, sx, sy, tx, ty, t0: simT, ang, flip: Math.abs(ang) > 90 ? ' scaleY(-1)' : '' };
+    P5.play('shot');
+  }
+  function bulletUpdate(){
+    const B = bullet, k = clamp((simT - B.t0) / BUL), x = lerp(B.sx, B.tx, k), y = lerp(B.sy, B.ty, k);
+    B.el.style.transform = `translate(${x}px,${y}px) rotate(${B.ang}deg) scale(${lerp(1.25, .6, k)})${B.flip}`;
+    if (k < 1) return;
+    B.el.remove(); bullet = null;
+    const hitL = lines.find(L => { if (!L.weak || L.hit) return false;
+      const rs = L.letters.filter(c => c.w && +getComputedStyle(c.e).opacity > .55).map(c => c.e.getBoundingClientRect());
+      if (!rs.length) return false;
+      const u = { left: Math.min(...rs.map(r => r.left)), right: Math.max(...rs.map(r => r.right)), top: Math.min(...rs.map(r => r.top)), bottom: Math.max(...rs.map(r => r.bottom)) };
+      return inRect(u, B.tx, B.ty, 24); });
+    if (hitL) win(hitL, B.tx, B.ty); else miss(B.tx, B.ty);
+  }
+  const inRect = (r, x, y, pad) => x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad;
+  function pop(cls, text, x, y, ms){ const el = document.createElement('div'); el.className = cls; if (text) el.textContent = text;
+    if (x != null){ el.style.left = x + 'px'; el.style.top = y + 'px'; } box.appendChild(el); setTimeout(() => el.remove(), ms); return el; }
+  function setLives(){ lifeEl.querySelectorAll('i').forEach((e, i) => e.classList.toggle('off', i >= lives)); lifeEl.setAttribute('aria-label', `Жизни: ${lives} из 3`); }
+  function miss(x, y){
+    lives--; setLives(); P5.play('miss'); shake = 1;
+    pop('tr-spark', '', x, y, 600); pop('tr-mis', lives ? 'Мимо!' : '', x, y, 900);
+    box.classList.remove('hurt'); void box.offsetWidth; box.classList.add('hurt');
+    if (navigator.vibrate) try { navigator.vibrate([40, 30, 40]); } catch(e){}
+    if (!lives){ state = 'lost'; setFF(false); P5.play('lose'); pop('tr-lost', 'Суд проигран', null, null, 2600);
+      lines.forEach(L => L.el.classList.add('fade')); endT = setTimeout(end, 2700); }
+  }
+  function win(L, x, y){
+    state = 'won'; setFF(false); L.hit = true;
+    pop('tr-boom', '', x, y, 700); shake = .7;
+    L.letters.forEach(c => { if (!c.w) return; c.dead = true; c.e.style.transition = 'transform .9s cubic-bezier(.2,.7,.3,1), opacity .9s';
+      c.e.style.transform = `translate3d(${rnd(-500, 500)}px,${rnd(-400, 300)}px,${rnd(200, 700)}px) rotate(${rnd(-300, 300)}deg)`; c.e.style.opacity = 0; });
+    lines.forEach(o => { if (o !== L) o.el.classList.add('fade'); });
+    // камера — рывком к разбитому утверждению
+    const k = clamp((simT - L.t0) / LIFE), Lp = [lerp(L.P0[0], L.P1[0], k), lerp(L.P0[1], L.P1[1], k), lerp(L.P0[2], L.P1[2], k)];
+    const A = look(Lp[0] * .6, Lp[1] + 40, Lp[2] + 520, Lp, rnd(-.08, .08)); aim(A, look(A.x, A.y, A.z - 120, Lp, A.roll), .45, 3);
+    if (navigator.vibrate) try { navigator.vibrate(30); } catch(e){}
+    const tr = truthGot(); tr[cur] = Date.now(); store.set('secTruth', JSON.stringify(tr)); renderSecrets();
+    pop('tr-cry', 'Ошибаешься!', null, null, 1300);
+    const id = cur, s = SECRETS.find(x => x[0] === id);
+    endT = setTimeout(() => {
+      L.el.classList.add('fade');
+      truth.querySelector('b').textContent = `${s[1]} Секрет «???»`; truth.querySelector('p').textContent = TRIAL[id][1];
+      truth.classList.add('on'); P5.play('select');
+      endT = setTimeout(end, 16000);
+    }, still ? 300 : 1000);
+  }
+
+  // ----- ускорение -----
+  function setFF(on){ on = on && state === 'play'; box.classList.toggle('ff', on); on ? Tape.on() : Tape.off(); }
+  const ffSync = () => setFF(ffKey || ffBtn);
+
+  // ----- кадр -----
+  function frame(now){
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(.1, (now - last) / 1000 || 0); last = now;
+    const sp = box.classList.contains('ff') ? FF : 1;
+    camT += dt * sp; shake = Math.max(0, shake - dt * 2.4);
+    if (state === 'play'){
+      simT += dt * sp;
+      if (made < MAXN && simT >= nextAt) spawn();
+      else if (made >= MAXN && simT >= nextAt + LIFE - GAP + .3 && !bullet){ state = 'timeout'; setFF(false); pop('tr-lost late', 'Правда ускользнула…', null, null, 2200); endT = setTimeout(end, 2300); }
+      if (bullet) bulletUpdate();
+    }
+    const face = camUpdate();
+    lines = lines.filter(L => { if (state === 'play' && simT - L.t0 > LIFE + .1){ L.el.remove(); return false; } lineUpdate(L, face); return true; });
   }
   function start(){
-    const id = pick(); if (!id || running) return;
-    running = true; cur = id; stuck = 0;
-    const [stmt] = TRIAL[id];
-    const weakHTML = esc(stmt).replace(/\[(.+?)\]/, '<span class="tr-w" role="button" tabindex="0" title="Выстрелить правдой">$1</span>');
-    const fill = FILL.slice().sort(() => Math.random() - .5);
-    box.classList.add('on'); P5.play('swoosh');
-    // три круга по три утверждения, слабое — всегда второе
-    let k = 0;
-    for (let round = 0; round < 3; round++){
-      for (let j = 0; j < 3; j++){
-        const n = k++;
-        after(n * 2300, () => { if (j === 1) line(weakHTML, n, true); else line(esc(fill[(round * 2 + (j ? 1 : 0)) % fill.length]), n, false); });
-      }
-    }
-    after(9 * 2300 + 8200, () => end());
+    const id = pick(); if (!id || state !== 'off') return;
+    cur = id; stuck = 0; lives = 3; setLives(); made = 0; simT = camT = 0; nextAt = .7; weakAt = 1 + Math.floor(Math.random() * 2); lines = []; bullet = null;
+    cam = look(0, -160, 1500, [0, -120, SZ]); shot = null;
+    state = 'play'; box.classList.add('on'); P5.play('swoosh');
+    requestAnimationFrame(() => box.classList.add('court'));          // зал проступает медленно, буквы уже летят поверх сайта
+    last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
   }
   function end(){
-    timers.forEach(clearTimeout); timers = []; running = false; cur = null;
-    box.classList.remove('on', 'shot'); lines.innerHTML = ''; truth.classList.remove('on');
+    clearTimeout(endT); state = 'off'; ffKey = ffBtn = false; setFF(false); Tape.off();
+    box.classList.remove('court', 'ff', 'hurt'); truth.classList.remove('on');
+    setTimeout(() => { if (state !== 'off') return; box.classList.remove('on'); cancelAnimationFrame(raf);
+      lines.forEach(L => L.el.remove()); lines = []; if (bullet){ bullet.el.remove(); bullet = null; } }, 900);
   }
-  function shoot(w){
-    if (!cur || box.classList.contains('shot')) return;
-    const id = cur, s = SECRETS.find(x => x[0] === id);
-    timers.forEach(clearTimeout); timers = [];
-    box.classList.add('shot');
-    const r = w.getBoundingClientRect(), tx = r.left + r.width / 2, ty = r.top + r.height / 2;
-    const sx = innerWidth - 40, sy = innerHeight - 30, ang = Math.atan2(ty - sy, tx - sx) * 180 / Math.PI;
-    const b = document.createElement('i'); b.className = 'tr-bul'; box.appendChild(b);
-    P5.play('shot');
-    const dur = still ? 1 : 190;
-    b.animate([{ transform: `translate(${sx}px,${sy}px) rotate(${ang}deg) scaleX(.3)` }, { transform: `translate(${tx}px,${ty}px) rotate(${ang}deg) scaleX(1)` }], { duration: dur, easing: 'cubic-bezier(.5,0,1,1)', fill: 'forwards' });
-    setTimeout(() => {
-      b.remove();
-      const boom = document.createElement('i'); boom.className = 'tr-boom'; boom.style.left = tx + 'px'; boom.style.top = ty + 'px'; box.appendChild(boom); setTimeout(() => boom.remove(), 700);
-      const l = w.closest('.tr-l'), cs = getComputedStyle(l); l.style.transform = cs.transform; l.style.opacity = cs.opacity; l.classList.add('hit');
-      lines.querySelectorAll('.tr-l:not(.hit)').forEach(x => x.classList.add('gone'));
-      if (navigator.vibrate) try { navigator.vibrate(30); } catch(e){}
-      const tr = truthGot(); tr[id] = Date.now(); store.set('secTruth', JSON.stringify(tr)); renderSecrets();
-      const cry = document.createElement('div'); cry.className = 'tr-cry'; cry.textContent = 'Ошибаешься!'; box.appendChild(cry); setTimeout(() => cry.remove(), 1300);
-      setTimeout(() => {
-        lines.innerHTML = '';
-        truth.querySelector('b').textContent = `${s[1]} Секрет «???»`;
-        truth.querySelector('p').textContent = TRIAL[id][1];
-        truth.classList.add('on'); P5.play('select');
-        timers.push(setTimeout(end, 16000));
-      }, still ? 300 : 900);
-    }, dur);
-  }
-  box.addEventListener('click', e => { const w = e.target.closest('.tr-w'); if (w){ e.preventDefault(); shoot(w); return; } if (e.target.closest('.tr-truth button')) end(); });
-  box.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.tr-w')){ e.preventDefault(); shoot(e.target); } });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && running) end(); });
-  // счётчик: только пока гость активен и вкладка на виду
+
+  // ----- ввод -----
+  box.addEventListener('pointerdown', e => {
+    if (e.target.closest('button,.tr-truth')) return;
+    if (e.button !== 0) return; e.preventDefault(); fire(e.clientX, e.clientY);
+  });
+  box.addEventListener('pointermove', e => { if (e.pointerType === 'mouse'){ ret.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; ret.classList.add('on'); } });
+  box.addEventListener('pointerleave', () => ret.classList.remove('on'));
+  q('.tr-x').onclick = end; truth.querySelector('button').onclick = end;
+  const ffb = q('.tr-ffb');
+  ffb.addEventListener('pointerdown', e => { e.preventDefault(); ffBtn = true; ffSync(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(k => ffb.addEventListener(k, () => { ffBtn = false; ffSync(); }));
+  addEventListener('keydown', e => {
+    if (state === 'off') return;
+    if (e.key === 'Escape'){ end(); return; }
+    if (e.key === 'Shift' && !ffKey){ ffKey = true; ffSync(); }
+  });
+  addEventListener('keyup', e => { if (e.key === 'Shift'){ ffKey = false; ffSync(); } });
+  addEventListener('blur', () => { ffKey = ffBtn = false; ffSync(); });
+
   setInterval(() => {
-    if (!armed || running || document.hidden || Date.now() - lastAct > 25000) return;
-    if (busy()) return;
+    if (!armed || state !== 'off' || document.hidden || Date.now() - lastAct > 25000 || busy()) return;
     if (++stuck >= (store.get('secTruthSeen') ? 75 : 90)){ store.set('secTruthSeen', '1'); start(); }
   }, 1000);
   if (test) setTimeout(start, 1500);
+  window.__trial = { start, end, state: () => ({ state, lives, cur, simT, made, lines: lines.length }) };
 })();
 
-/* ===== пасхалка: напечатать «daniel» (или «даниэль», или daniel в русской раскладке — «вфтшуд») — торт со свечами ===== */
-(() => {
-  const box = document.createElement('div'); box.id = 'dan'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'С днём рождения');
-  box.innerHTML = `<div class="bg"></div><video playsinline preload="none" poster="art/egg/daniel.jpg"><source src="art/egg/daniel.webm" type='video/webm; codecs="vp9,opus"'><source src="art/egg/daniel.mp4" type="video/mp4"></video>
+/* ===== видео-пасхалки по слову: «daniel» — торт со свечами, «melty» — опенинг Melty Blood ===== */
+function videoEgg({ id, name, src, words, secretId }){
+  const box = document.createElement('div'); box.id = id; box.className = 'vegg'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', name);
+  box.innerHTML = `<div class="bg" style="background-image:url(${src}.jpg)"></div><video playsinline preload="none" poster="${src}.jpg"><source src="${src}.webm" type='video/webm; codecs="vp9,opus"'><source src="${src}.mp4" type="video/mp4"></video>
     <button class="x" type="button" aria-label="Закрыть">×</button><button class="snd" type="button" hidden>🔊 Со звуком</button>`;
   document.body.appendChild(box);
   const v = box.querySelector('video'), snd = box.querySelector('.snd');
   let open = false;
   function show(){
-    if (open) return; open = true; secret('daniel');
+    if (open || document.querySelector('.vegg.on')) return; open = true; secret(secretId);
     v.preload = 'auto'; v.currentTime = 0; v.muted = false; snd.hidden = true;
     const p = v.play(); if (p) p.catch(() => { if (!open) return; v.muted = true; snd.hidden = false; v.play().catch(() => {}); });
     box.classList.remove('out'); box.classList.add('on');
@@ -2744,7 +2915,11 @@ function fx(kind, ms, word){
   addEventListener('keydown', e => {
     if (e.key === 'Escape' && open){ close(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) return;
-    buf = (buf + e.key.toLowerCase()).slice(-8);
-    if (/(daniel|вфтшуд|даниэль|дэниел)$/.test(buf)){ buf = ''; show(); }
+    buf = (buf + e.key.toLowerCase()).slice(-12);
+    if (words.test(buf)){ buf = ''; show(); }
   });
-})();
+}
+// daniel: и в русской раскладке («вфтшуд»), и по-русски
+videoEgg({ id: 'dan', name: 'С днём рождения', src: 'art/egg/daniel', words: /(daniel|вфтшуд|даниэль|дэниел)$/, secretId: 'daniel' });
+// melty: и в русской раскладке («ьуден»), и «мелти»
+videoEgg({ id: 'melty', name: 'Melty Blood', src: 'art/egg/melty', words: /(melty|ьуден|мелти)$/, secretId: 'melty' });
