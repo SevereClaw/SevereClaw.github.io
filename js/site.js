@@ -71,7 +71,13 @@ const $ = id => document.getElementById(id);
 const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
                 set(k,v){ try { localStorage.setItem(k,v); } catch(e){} },
                 del(k){ try { localStorage.removeItem(k); } catch(e){} } };
-const FIRST_VISIT = !store.get('vid');   // до того, как ниже заведём гостю id
+const FIRST_VISIT = !store.get('vid');
+/* кто из «Домашних» сейчас на сайте: личная ссылка ?k=<id на shinrireviews или ник> или кнопка «это я?» на карточке */
+const myVictim = () => { try { return JSON.parse(store.get('myShinri') || 'null'); } catch(e){ return null; } };
+const isMyVictim = v => { const m = myVictim(); if (!m || !v) return false;
+  return (m.id && v.id && String(m.id) === String(v.id)) || (!!m.nick && String(v.nick || '').trim().toLowerCase() === m.nick.toLowerCase()); };
+(() => { const k = new URLSearchParams(location.search).get('k'); if (!k) return;
+  store.set('myShinri', JSON.stringify({ id: k.trim(), nick: k.trim() })); })();   // подходит и id профиля, и ник   // до того, как ниже заведём гостю id
 function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.h); toast.h=setTimeout(()=>el.classList.remove('on'),4000); }
 
 /* ================= секреты для гостей: найденные хранятся в браузере гостя, в разделе «Секреты» — подсказки ================= */
@@ -104,6 +110,7 @@ const SECRETS = [
   ["saber",   "⚔️", "Король рыцарей",       "Поймал Сейбер в самом низу",             "Долистай до самого низа и не моргай. Поймай её"],
   ["wander",  "🗡️", "Странник",             "Остановил того, кто ходит по низу",      "Иногда по низу экрана кто-то проходит. Тыкни в него"],
   ["copy",    "👀", "Попался",              "Выделил текст — и за тобой подсмотрели", "Выдели какой-нибудь текст на сайте"],
+  ["victim",  "🩸", "Домашний",             "Увидел свою сцену",                      "Только для тех, кого я убивал. Найди себя в «Домашних»"],
   ["master",  "👑", "Абсолютный сыщик",    "Нашёл все остальные секреты",           "Найди всё остальное"],
 ];
 const secGot = () => { try { return JSON.parse(store.get('secrets') || '{}') || {}; } catch(e){ return {}; } };
@@ -1174,7 +1181,8 @@ function renderShinri(){
   const nKill = n => n + " " + (n%10===1 && n%100!==11 ? "раз" : [2,3,4].includes(n%10) && ![12,13,14].includes(n%100) ? "раза" : "раз");
   const pl3 = (n, a, b, c) => n%10===1 && n%100!==11 ? a : [2,3,4].includes(n%10) && ![12,13,14].includes(n%100) ? b : c;
   const hmTag = (v, cls, inner) => { const url = v.id ? `${SHINRI_URL}/p/${encodeURIComponent(v.id)}` : "";
-    return `<${url ? `a href="${esc(url)}" target="_blank" rel="noopener" title="Профиль ${esc(v.nick)} на Shinri Reviews"` : "div"} class="${cls}">${inner}</${url ? "a" : "div"}>`; };
+    const mine = isMyVictim(v);
+    return `<${url ? `a href="${esc(url)}" target="_blank" rel="noopener" title="Профиль ${esc(v.nick)} на Shinri Reviews"` : "div"} class="${cls}${mine ? " mine" : ""}" data-kid="${esc(v.id || "")}" data-knick="${esc(v.nick)}" data-kn="${esc(v.n)}">${inner}<span class="hm-me" role="button" tabindex="0" data-me title="${mine ? "Это больше не я" : "Отметить, что это мой ник"}">${mine ? "это ты" : "это я?"}</span></${url ? "a" : "div"}>`; };
   const hmPh = v => `<span class="hm-ph">${shImg(v.charId || (shinriChar(v.char) || {}).id)}</span>`;
   const top3 = kl.slice(0, 3), rest = kl.slice(3, 12);
   const homies = kl.length ? `<div class="homies" data-tune>
@@ -2511,4 +2519,56 @@ function fx(kind, ms, word){
     pkLast = Date.now(); const img = pk.querySelector('img'); if (!img.getAttribute('src')) img.src = 'art/egg/peek.gif';
     pk.classList.add('on'); secret('copy'); clearTimeout(pkT); pkT = setTimeout(() => pk.classList.remove('on'), 3200);
   });
+})();
+
+/* ===== «Домашние»: жертва навела на свой ник — интерфейс гаснет, ник уезжает в угол и остаётся на виду, идёт видео =====
+   Узнаём по личной ссылке (?k=…) или по кнопке «это я?» на карточке. Пропустить — кнопкой или Esc. */
+(() => {
+  const box = $('shinri'); if (!box) return;
+  // кнопка «это я?» / «это ты»
+  box.addEventListener('click', e => {
+    const b = e.target.closest('[data-me]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const c = b.closest('[data-knick]'), v = { id: c.dataset.kid, nick: c.dataset.knick };
+    if (isMyVictim(v)){ store.del('myShinri'); toast('Ладно, это не ты.'); }
+    else { store.set('myShinri', JSON.stringify({ id: v.id || '', nick: v.nick })); toast(`Запомнил: ты — ${v.nick}. Наведи на свой ник…`); }
+    box.dataset.h = ''; renderShinri();
+  }, true);
+  box.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-me]')){ e.preventDefault(); e.target.click(); } });
+
+  const sc = document.createElement('div'); sc.id = 'kscene'; sc.setAttribute('role', 'dialog'); sc.setAttribute('aria-label', 'Сцена');
+  sc.innerHTML = `<video playsinline preload="none" poster="art/kill.jpg"><source src="art/kill.webm" type='video/webm; codecs="av01.0.08M.08"'><source src="art/kill.mp4" type="video/mp4"></video>
+    <div class="kbars"><i></i><i></i></div><div class="knick"><b></b><small></small></div>
+    <button class="kskip" type="button">Пропустить ›</button><button class="ksnd" type="button" hidden>🔊 Со звуком</button>`;
+  document.body.appendChild(sc);
+  const v = sc.querySelector('video'), nick = sc.querySelector('.knick'), skip = sc.querySelector('.kskip'), snd = sc.querySelector('.ksnd');
+  let t = null, open = false;
+  function play(card){
+    if (open) return; open = true; secret('victim');
+    const r = (card.querySelector('b') || card).getBoundingClientRect(), n = +card.dataset.kn || 1;
+    nick.querySelector('b').textContent = card.dataset.knick;
+    nick.querySelector('small').textContent = `убит SevereClaw · ×${n} ${n%10===1 && n%100!==11 ? 'раз' : [2,3,4].includes(n%10) && ![12,13,14].includes(n%100) ? 'раза' : 'раз'}`;
+    // ник стартует ровно с карточки, потом уезжает в левый нижний угол
+    nick.style.setProperty('--x0', r.left + 'px'); nick.style.setProperty('--y0', r.top + 'px'); nick.style.setProperty('--w0', r.width + 'px');
+    sc.classList.remove('out'); sc.classList.add('on'); document.body.classList.add('kgone');
+    requestAnimationFrame(() => requestAnimationFrame(() => sc.classList.add('fly')));
+    v.currentTime = 0; v.muted = false; snd.hidden = true;
+    setTimeout(() => { if (!open) return; v.play().catch(() => { v.muted = true; snd.hidden = false; v.play().catch(() => {}); }); }, 900);
+  }
+  function close(){
+    if (!open) return; open = false; v.pause();
+    sc.classList.remove('fly'); sc.classList.add('out'); document.body.classList.remove('kgone');
+    setTimeout(() => sc.classList.remove('on', 'out'), 900);
+  }
+  skip.onclick = close; v.addEventListener('ended', () => setTimeout(close, 400));
+  snd.onclick = () => { v.muted = false; v.currentTime = 0; v.play().catch(() => {}); snd.hidden = true; };
+  addEventListener('keydown', e => { if (e.key === 'Escape' && open) close(); });
+  // мышь: подержать курсор на своём нике; телефон: нажать на свою карточку
+  box.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return;
+    const c = e.target.closest('.mine'); if (!c || e.target.closest('[data-me]')) return;
+    clearTimeout(t); t = setTimeout(() => { if (c.matches(':hover')) play(c); }, 650); });
+  box.addEventListener('pointerout', e => { const c = e.target.closest('.mine'); if (c && !c.contains(e.relatedTarget)) clearTimeout(t); });
+  box.addEventListener('click', e => { const c = e.target.closest('.mine'); if (!c || e.target.closest('[data-me]') || matchMedia('(hover:hover)').matches) return;
+    e.preventDefault(); play(c); });
+  addEventListener('load', () => setTimeout(() => { if (myVictim()) v.preload = 'auto'; }, 3000));
 })();
