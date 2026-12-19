@@ -1286,14 +1286,35 @@ function renderShinri(){
   // Суды: как часто я был убийцей и вычисляли ли меня (по хроникам Shinri Reviews)
   const T = K && K.trials;
   const pl = (n, a, b, c) => n + " " + (n%10===1 && n%100!==11 ? a : [2,3,4].includes(n%10) && ![12,13,14].includes(n%100) ? b : c);
-  const trials = T && T.rounds ? `<div class="sub" style="margin-top:26px">Суды<small>${pl(T.rounds, "суд", "суда", "судов")} в ${nMatch(T.matches)}</small></div>
-    <div class="shtr">
-      <div class="k"><b>${T.asKiller}</b><small>раз был убийцей</small></div>
-      <div class="k ok"><b>${T.escaped}</b><small>ушёл безнаказанным${T.asKiller ? ` · ${Math.round(T.escaped / T.asKiller * 100)}%` : ""}</small></div>
-      <div class="k bad"><b>${T.caught}</b><small>меня вычислили</small></div>
-      <div class="k"><b>${T.framed}</b><small>казнили невиновным</small></div>
-      <div class="k"><b>${T.votes}</b><small>${pl(T.votes, "голос", "голоса", "голосов").replace(/^\d+ /, "")} против меня · подозревали в ${pl(T.suspected, "суде", "судах", "судах")}</small></div>
-    </div>` : "";
+  // Суды в духе классного суда: звание по доле побегов, шкала вердикта, трибуны со счётчиками-слотами, штамп вердикта
+  let trials = "";
+  if (T && T.rounds){
+    const esc_ = T.escaped || 0, cau = T.caught || 0, ak = T.asKiller || 0, pct = ak ? Math.round(esc_ / ak * 100) : 0;
+    const RANKS = [
+      [0, "🐑", "Невинная овечка", "Скучно! Хоть бы кого-нибудь убил… у-пу-пу."],
+      [1, "🔪", "Неуклюжий злодей", "Пу-пу-пу… тебя раскусили быстрее, чем ты спрятал нож!"],
+      [30, "🎭", "Подозреваемый", "Половина на половину. Отчаяние обожает неопределённость!"],
+      [60, "🧠", "Мастермайнд", "Ох-ох, класс снова голосует не за того. Восхитительно!"],
+      [85, "👑", "Ультимативный убийца", "Идеальное преступление! Даже я аплодирую… у-пу-пу!"]];
+    const rk = !ak ? RANKS[0] : RANKS.filter((r, i) => i && pct >= r[0]).pop() || RANKS[1];
+    const avgV = T.rounds ? (T.votes / T.rounds).toFixed(1).replace(/\.0$/, "").replace(".", ",") : "0";
+    const susP = T.rounds ? Math.round((T.suspected || 0) / T.rounds * 100) : 0;
+    const verdict = !ak ? "" : esc_ >= cau ? `<div class="tr-stamp ok">Невиновен</div>` : `<div class="tr-stamp bad">Виновен</div>`;
+    const slot = (v, cls, cap) => `<div class="tr-k ${cls}"><b class="slot" data-v="${esc(v)}">${esc(v)}</b><small>${cap}</small></div>`;
+    trials = `<div class="trial">
+      <div class="tr-head"><div class="tr-title"><b>Классный суд</b><small>${pl(T.rounds, "суд", "суда", "судов")} в ${nMatch(T.matches)} · по хроникам Shinri Reviews</small></div>${verdict}</div>
+      <div class="tr-rank"><span class="ic">${rk[1]}</span><div><em>звание</em><b>${rk[2]}</b><q>${rk[3]}</q></div></div>
+      ${ak ? `<div class="tr-bar" style="--p:${pct}%"><span class="l">ушёл · ${esc_}</span><span class="r">вычислили · ${cau}</span><i></i><u><b>${pct}%</b>побегов</u></div>` : ""}
+      <div class="tr-stand">
+        ${slot(ak, "", "раз был убийцей")}
+        ${slot(esc_, "ok", "ушёл безнаказанным")}
+        ${slot(cau, "bad", "меня вычислили")}
+        ${slot(T.framed || 0, "", "казнили невиновным")}
+        ${slot(avgV, "", "голосов против меня за суд")}
+        ${slot(susP + "%", "", "судов под подозрением")}
+      </div>
+    </div>`;
+  }
   // С кем чаще всего попадаю в один матч; персонаж не известен — плашка с первой буквой ника, а не общая картинка игры
   const mateImg = v => { const id = v.charId || (shinriChar(v.char) || {}).id;
     return id ? shImg(id) : `<span class="ini" aria-hidden="true">${esc([...String(v.nick || "?").replace(/^[^\p{L}\p{N}]+/u, "") || "?"][0].toUpperCase())}</span>`; };
@@ -1351,7 +1372,7 @@ function renderShinri(){
   const tot = S.total || {};
   const html = `<div class="sub">Shinri Trial${tot.matches ? `<small>${nMatch(tot.matches)} · ${hrs(tot.min || 0)} за ${S.days || 30} дней</small>` : ""}</div>${last}${hist}${hero}${grid}${homies}${trials}${mates}${lobbies}${badges}${prof}`;
   if (box.dataset.h === html) return;          // ничего не изменилось — не трогаем (под курсором может играть музыка «Домашних»)
-  box.dataset.h = html; box.innerHTML = html;
+  box.dataset.h = html; box.innerHTML = html; trialAnim(box);
   box.querySelectorAll('[data-shp]').forEach(b => b.onclick = () => { shPeriod = b.dataset.shp; store.set('shPeriod', shPeriod); renderShinri(); });
   box.querySelectorAll('[data-acht]').forEach(b => b.onclick = () => { achTab = b.dataset.acht; store.set('achTab', achTab); renderShinri(); });
 }
@@ -3241,3 +3262,18 @@ function videoEgg({ id, name, src, words, secretId }){
 videoEgg({ id: 'dan', name: 'С днём рождения', src: 'art/egg/daniel', words: /(daniel|вфтшуд|даниэль|дэниел)$/, secretId: 'daniel' });
 // melty: и в русской раскладке («ьуден»), и «мелти»
 videoEgg({ id: 'melty', name: 'Melty Blood', src: 'art/egg/melty', words: /(melty|ьуден|мелти)$/, secretId: 'melty' });
+
+/* «Классный суд»: при первом появлении цифры крутятся, как слот-машина голосования, потом падает штамп вердикта */
+let trialDone = false;
+function trialAnim(box){
+  const el = box.querySelector('.trial'); if (!el) return;
+  if (trialDone || matchMedia('(prefers-reduced-motion: reduce)').matches){ el.classList.add('done'); return; }
+  const io = new IntersectionObserver(es => { if (!es.some(e => e.isIntersecting)) return; io.disconnect(); trialDone = true;
+    el.classList.add('go');
+    el.querySelectorAll('.slot').forEach((b, i) => { const fin = b.dataset.v, t0 = performance.now(), dur = 700 + i * 160;
+      (function spin(now){ if (now - t0 >= dur){ b.textContent = fin; b.classList.add('hit'); return; }
+        b.textContent = fin.replace(/\d/g, () => Math.floor(Math.random() * 10)); requestAnimationFrame(spin); })(t0); });
+    setTimeout(() => el.classList.add('done'), 700 + 6 * 160 + 200);
+  }, { threshold: .35 });
+  io.observe(el);
+}
