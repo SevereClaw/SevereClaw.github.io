@@ -1071,6 +1071,7 @@ const shAvatar = id => id ? `art/chars/${encodeURIComponent(id)}.jpg` : "";
 const shFb = () => (ownArt("Shinri Trial") || {}).header || "";
 const shImg = (id, cls="") => `<img${cls} src="${esc(shAvatar(id) || shFb())}" alt="" data-fb="${esc(shFb())}" onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute('data-fb')}else this.remove()">`;
 const nMatch = n => n + " " + (n%10===1 && n%100!==11 ? "матч" : [2,3,4].includes(n%10) && ![12,13,14].includes(n%100) ? "матча" : "матчей");
+let achTab = store.get('achTab') || 'match';
 let shPeriod = store.get('shPeriod') === 'week' ? 'week' : 'month';
 const starsHTML = r => `<span class="stars">${[1,2,3,4,5].map(i => `<i class="${i <= Math.round(r) ? 'on' : ''}">★</i>`).join('')}</span>`;
 function shProfileHTML(p){
@@ -1190,28 +1191,35 @@ function renderShinri(){
   // свои достижения сайта сверх тех, что считает бот: по тем же данным (убийства, суды, соигроки, лобби, часы)
   const KT = (K && K.trials) || {}, wkT = (S.week && S.week.total) || {}, chN = (S.chars || []).filter(isCh).length;
   const EXTRA = [
-    ["🩸", "Первая кровь", "Убить кого-то в матче", K ? K.total || 0 : 0, 1],
-    ["🔪", "Серийный убийца", "10 убийств", K ? K.total || 0 : 0, 10],
-    ["☠️", "Мясник", "30 убийств", K ? K.total || 0 : 0, 30],
-    ["📒", "Список жертв", "Убить 10 разных игроков", K ? K.victims || kl.length : 0, 10],
-    ["🎭", "Идеальное преступление", "Уйти безнаказанным после убийства", KT.escaped || 0, 1],
-    ["🕶️", "Мастер алиби", "Уйти безнаказанным 5 раз", KT.escaped || 0, 5],
-    ["⛓️", "Пойман с поличным", "Меня вычислили на суде", KT.caught || 0, 1],
-    ["🥀", "Козёл отпущения", "Казнён невиновным", KT.framed || 0, 1],
-    ["🗳️", "Главный подозреваемый", "20 голосов против меня", KT.votes || 0, 20],
-    ["⚖️", "Завсегдатай суда", "Пройти 25 судов", KT.rounds || 0, 25],
-    ["🤝", "Старый знакомый", "10 матчей с одним и тем же игроком", ((K && K.mates) || [])[0] ? K.mates[0].n : 0, 10],
-    ["👥", "Душа компании", "Играть с 8 разными людьми", ((K && K.mates) || []).length, 8],
-    ["🧭", "Бродяга", "Побывать в 5 разных лобби", (S.hubs || []).length, 5],
-    ["📅", "Неделя в деле", "20 матчей за 7 дней", wkT.matches || 0, 20],
-    ["🕰️", "Ветеран", "50 часов в Shinri за месяц", Math.floor(((S.total || {}).min || 0) / 60), 50],
-    ["🎎", "Весь класс", "Сыграть за 25 разных персонажей", chN, 25],
-  ].map(([icon, title, desc, cur, goal]) => ({ icon, title, desc, done: cur >= goal, progress: [Math.min(cur, goal), goal], extra: 1 }));
+    ["🩸", "Первая кровь", "Убить кого-то в матче", K ? K.total || 0 : 0, 1, "kill"],
+    ["🔪", "Серийный убийца", "10 убийств", K ? K.total || 0 : 0, 10, "kill"],
+    ["☠️", "Мясник", "30 убийств", K ? K.total || 0 : 0, 30, "kill"],
+    ["📒", "Список жертв", "Убить 10 разных игроков", K ? K.victims || kl.length : 0, 10, "kill"],
+    ["🎭", "Идеальное преступление", "Уйти безнаказанным после убийства", KT.escaped || 0, 1, "trial"],
+    ["🕶️", "Мастер алиби", "Уйти безнаказанным 5 раз", KT.escaped || 0, 5, "trial"],
+    ["⛓️", "Пойман с поличным", "Меня вычислили на суде", KT.caught || 0, 1, "trial"],
+    ["🥀", "Козёл отпущения", "Казнён невиновным", KT.framed || 0, 1, "trial"],
+    ["🗳️", "Главный подозреваемый", "20 голосов против меня", KT.votes || 0, 20, "trial"],
+    ["⚖️", "Завсегдатай суда", "Пройти 25 судов", KT.rounds || 0, 25, "trial"],
+    ["🤝", "Старый знакомый", "10 матчей с одним и тем же игроком", ((K && K.mates) || [])[0] ? K.mates[0].n : 0, 10, "people"],
+    ["👥", "Душа компании", "Играть с 8 разными людьми", ((K && K.mates) || []).length, 8, "people"],
+    ["🧭", "Бродяга", "Побывать в 5 разных лобби", (S.hubs || []).length, 5, "people"],
+    ["📅", "Неделя в деле", "20 матчей за 7 дней", wkT.matches || 0, 20, "match"],
+    ["🕰️", "Ветеран", "50 часов в Shinri за месяц", Math.floor(((S.total || {}).min || 0) / 60), 50, "match"],
+    ["🎎", "Весь класс", "Сыграть за 25 разных персонажей", chN, 25, "match"],
+  ].map(([icon, title, desc, cur, goal, cat]) => ({ icon, title, desc, done: cur >= goal, progress: [Math.min(cur, goal), goal], cat }));
   const botT = new Set((S.achievements || []).map(a => a.title));
   const ach = (S.achievements || []).concat(EXTRA.filter(a => !botT.has(a.title))).sort((a, b) => (b.done - a.done) || ((b.at || 0) - (a.at || 0)) || (b.progress[0] / b.progress[1] - a.progress[0] / a.progress[1]));
   const got = ach.filter(a => a.done).length;
-  const badges = ach.length ? `<div class="sub" style="margin-top:26px">Достижения<small>${got} из ${ach.length}</small></div>
-    <div class="shach">${ach.map(a => `<div class="bd${a.done ? " on" : ""}" title="${esc(a.desc + (a.done && a.at ? " · получено " + new Date(a.at).toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) : ` · ${a.progress[0]} из ${a.progress[1]}`))}">
+  // вкладки по темам: бот присылает достижения про матчи, свои — с пометкой темы
+  const ACH_TABS = [["match", "Матчи"], ["kill", "Убийства"], ["trial", "Суды"], ["people", "Люди"]];
+  ach.forEach(a => { if (!a.cat) a.cat = "match"; });
+  if (!ACH_TABS.some(([k]) => k === achTab)) achTab = "match";
+  const achIn = ach.filter(a => a.cat === achTab);
+  const achTabs = `<div class="shtg achtg">${ACH_TABS.map(([k, n]) => { const l = ach.filter(a => a.cat === k);
+    return l.length ? `<button data-acht="${k}" class="${k === achTab ? "on" : ""}">${n} <small>${l.filter(a => a.done).length}/${l.length}</small></button>` : ""; }).join("")}</div>`;
+  const badges = ach.length ? `<div class="sub" style="margin-top:26px">Достижения<small>${got} из ${ach.length}</small></div>${achTabs}
+    <div class="shach">${achIn.map(a => `<div class="bd${a.done ? " on" : ""}" title="${esc(a.desc + (a.done && a.at ? " · получено " + new Date(a.at).toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) : ` · ${a.progress[0]} из ${a.progress[1]}`))}">
       <span class="ic">${a.icon}</span><div class="t"><b>${esc(a.title)}</b><small>${esc(a.desc)}</small>
       ${a.done ? "" : `<i class="pg"><u style="width:${Math.round(a.progress[0] / a.progress[1] * 100)}%"></u></i>`}</div></div>`).join("")}</div>` : "";
   const tot = S.total || {};
@@ -1219,6 +1227,7 @@ function renderShinri(){
   if (box.dataset.h === html) return;          // ничего не изменилось — не трогаем (под курсором может играть музыка «Домашних»)
   box.dataset.h = html; box.innerHTML = html;
   box.querySelectorAll('[data-shp]').forEach(b => b.onclick = () => { shPeriod = b.dataset.shp; store.set('shPeriod', shPeriod); renderShinri(); });
+  box.querySelectorAll('[data-acht]').forEach(b => b.onclick = () => { achTab = b.dataset.acht; store.set('achTab', achTab); renderShinri(); });
 }
 
 

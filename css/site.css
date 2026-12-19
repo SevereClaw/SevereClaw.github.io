@@ -961,3 +961,7 @@ footer{color:var(--dim)}
 .secs .bd.lk small{white-space:normal}
 .secs .bd.on .ic{animation:secPop .5s ease-out}
 @keyframes secPop{0%{transform:scale(.4) rotate(-20deg)}70%{transform:scale(1.2)}100%{transform:none}}
+.achtg{display:flex;flex-wrap:wrap;margin:0 0 10px}
+.achtg button{padding:6px 14px;font-size:13px}
+.achtg button small{color:var(--dim);margin-left:4px}
+.achtg button.on small{color:var(--acc)}
