@@ -1676,3 +1676,13 @@ body.kgone :is(header,nav,main,footer,#sbar,#snd,#dusthint,#wander,#saber,#peekr
 .tmu.none .bar,.tmu.none .pp{display:none}
 @keyframes tmuSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.tmu.play .cv img{animation:none}}
+
+/* трек целиком через YouTube: окошко видео на месте обложки */
+.tmu.yt .cv{width:112px;height:63px}
+.tmu.yt .cv img{border-radius:0!important;animation:none!important}
+.tmu .ytbox{position:absolute;inset:0;display:none}
+.tmu .ytbox iframe{width:100%;height:100%;display:block;border:0}
+.tmu.on .ytbox{display:block}
+.tmu.load .pp{animation:tmuLoad 1s ease-in-out infinite}
+@keyframes tmuLoad{50%{opacity:.5}}
+.tmu .bar{cursor:default}

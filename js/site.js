@@ -1566,7 +1566,7 @@ document.addEventListener('click', e => { const l = e.target.closest('.tp .tl');
   window.open(l.dataset.href.replace(/&amp;/g, '&'), '_blank', 'noopener'); }, true);
 /* музыка из канала: сам файл Telegram сайтам не отдаёт — играем 30-секундное превью из iTunes */
 function tgMusicInfo(p){
-  if (p.audio && p.audio.title) return { title: p.audio.title, artist: p.audio.artist || '' };
+  if (p.audio && p.audio.title) return { title: p.audio.title, artist: p.audio.artist || '', yt: /^[\w-]{11}$/.test(p.audio.yt || '') ? p.audio.yt : '' };
   if ((p.photos && p.photos.length) || p.photo || !p.text) return null;
   const t = p.text.replace(/^♪\s*/, '');
   const m = /^([^\n—]{1,80}) — ([^\n]{2,120})$/.exec(t);
@@ -1576,8 +1576,8 @@ const tgMusicCache = {};
 function tgMusic(p){
   const mi = tgMusicInfo(p); if (!mi) return '';
   const k = mi.title + '|' + mi.artist;
-  return `<div class="tmu" data-k="${esc(k)}" data-t="${esc(mi.title)}" data-a="${esc(mi.artist)}">
-    <div class="cv"><i>♪</i></div>
+  return `<div class="tmu${mi.yt ? ' yt' : ''}" data-k="${esc(k)}" data-t="${esc(mi.title)}" data-a="${esc(mi.artist)}"${mi.yt ? ` data-yt="${mi.yt}"` : ''}>
+    <div class="cv">${mi.yt ? `<img src="https://i.ytimg.com/vi/${mi.yt}/mqdefault.jpg" alt="" loading="lazy"><div class="ytbox"></div>` : '<i>♪</i>'}</div>
     <div class="mi"><b>${esc(mi.title)}</b><small>${esc(mi.artist)}</small>
       <div class="pl"><button type="button" class="pp" aria-label="Слушать превью" disabled><svg viewBox="0 0 24 24"><path class="i-play" d="M8 5v14l11-7z"/><path class="i-pause" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
       <span class="bar"><i></i></span><em>ищу превью…</em></div></div></div>`;
@@ -1601,9 +1601,40 @@ function itunesFind(title, artist){
   });
 }
 let tmuAudio = null, tmuCur = null;
+/* трек целиком: встроенный плеер YouTube (видео бот нашёл сам), виден маленьким окошком на месте обложки */
+let ytApi = null, ytP = null, ytEl = null, ytTick = 0;
+const ytLoad = () => ytApi || (ytApi = new Promise(res => {
+  const prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { prev && prev(); res(window.YT); };
+  const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
+}));
+const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+function ytStop(){ if (ytP && ytEl){ try { ytP.pauseVideo(); } catch(e){} ytEl.classList.remove('play'); } }
+async function ytToggle(el){
+  if (tmuAudio && !tmuAudio.paused){ tmuAudio.pause(); tmuCur && tmuCur.classList.remove('play'); }
+  if (ytEl === el && ytP){ const st = ytP.getPlayerState(); if (st === 1 || st === 3){ ytP.pauseVideo(); el.classList.remove('play'); } else { ytP.playVideo(); el.classList.add('play'); } return; }
+  ytStop(); if (ytP){ try { ytP.destroy(); } catch(e){} ytP = null; }
+  if (ytEl && ytEl !== el){ ytEl.classList.remove('on', 'play'); ytEl.querySelector('.bar i').style.width = '0'; ytEl.querySelector('em').textContent = 'целиком · YouTube'; }
+  ytEl = el; el.classList.add('on', 'load'); el.querySelector('em').textContent = 'загружаю…';
+  const YT = await ytLoad(); if (ytEl !== el) return;
+  const box = el.querySelector('.ytbox'); box.innerHTML = '<div></div>';
+  ytP = new YT.Player(box.firstChild, { videoId: el.dataset.yt, width: 112, height: 63,
+    playerVars: { autoplay: 1, controls: 0, playsinline: 1, rel: 0, modestbranding: 1, disablekb: 1, iv_load_policy: 3 },
+    events: {
+      onReady: e => { e.target.setVolume(70); e.target.playVideo(); },
+      onStateChange: e => { if (ytEl !== el) return; el.classList.toggle('play', e.data === 1 || e.data === 3); if (e.data === 1) el.classList.remove('load');
+        if (e.data === 0){ el.classList.remove('play'); el.querySelector('.bar i').style.width = '0'; } },
+      // встраивание запрещено или видео удалено — играем превью из iTunes
+      onError: () => { if (ytEl !== el) return; el.classList.remove('on', 'load', 'play', 'yt'); delete el.dataset.yt; ytP = null; el.querySelector('em').textContent = 'ищу превью…';
+        el.querySelector('.pp').disabled = true; el.removeAttribute('data-on'); tmuInit(); }
+    } });
+  clearInterval(ytTick);
+  ytTick = setInterval(() => { if (!ytP || ytEl !== el || !ytP.getDuration) return; const d = ytP.getDuration() || 0, t = ytP.getCurrentTime() || 0;
+    if (d){ el.querySelector('.bar i').style.width = (t / d * 100) + '%'; el.querySelector('em').textContent = `${mmss(t)} / ${mmss(d)}`; } }, 500);
+}
 function tmuInit(){
   document.querySelectorAll('#tgl .tmu:not([data-on])').forEach(el => {
     el.dataset.on = '1';
+    if (el.dataset.yt){ el.querySelector('em').textContent = 'целиком · YouTube'; el.querySelector('.pp').disabled = false; return; }
     itunesFind(el.dataset.t, el.dataset.a).then(r => {
       const em = el.querySelector('em'), btn = el.querySelector('.pp');
       if (!r){ el.classList.add('none'); em.textContent = 'превью нет · слушать в Telegram'; return; }
@@ -1615,7 +1646,10 @@ function tmuInit(){
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('.tmu .pp'); if (!b) return; e.preventDefault(); e.stopPropagation();
-  const el = b.closest('.tmu'); if (!el.dataset.src) return;
+  const el = b.closest('.tmu');
+  if (el.dataset.yt){ ytToggle(el); return; }
+  if (!el.dataset.src) return;
+  ytStop();
   if (!tmuAudio){ tmuAudio = new Audio(); tmuAudio.volume = .7;
     tmuAudio.addEventListener('timeupdate', () => { if (tmuCur) tmuCur.querySelector('.bar i').style.width = (tmuAudio.currentTime / (tmuAudio.duration || 30) * 100) + '%'; });
     tmuAudio.addEventListener('ended', () => { if (tmuCur){ tmuCur.classList.remove('play'); tmuCur.querySelector('.bar i').style.width = '0'; } }); }
