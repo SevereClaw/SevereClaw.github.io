@@ -1556,9 +1556,28 @@ async function loadTgMedia(){
   tgmBusy = false;
 }
 const tgImg = (key, url) => TGM[key] || url;
+/* фото протухло, а копии от бота нет — показываем официальную вставку поста от Telegram: там картинка всегда свежая */
+const tgEmb = new Set();
+const tgEmbUrl = u => { const m = /^https:\/\/t\.me\/(?:s\/)?([\w]{4,})\/(\d+)/.exec(u || ''); return m ? `https://t.me/${m[1]}/${m[2]}?embed=1&dark=1&userpic=false` : null; };
+function tgEmbed(card){
+  const src = tgEmbUrl(card && card.getAttribute('href')); if (!src || card.classList.contains('emb')) return;
+  tgEmb.add(card.getAttribute('href'));
+  const d = document.createElement('div'); d.className = 'tpe';
+  d.innerHTML = `<iframe src="${esc(src)}" title="Пост в Telegram" loading="lazy" scrolling="no" onload="setTimeout(()=>this.parentNode.classList.add('ok'),2000)"></iframe>`;
+  card.querySelectorAll(':scope > .ph,:scope > .phs,:scope > p').forEach(e => e.remove());
+  card.querySelector('.hd').after(d); card.classList.add('emb');
+}
+window.tgPhFail = img => { const c = img.closest('.tp'); if (tgEmbUrl(c && c.getAttribute('href'))) tgEmbed(c); else { img.parentNode.classList.add('nf'); img.remove(); } };
+// вставка сама сообщает свою высоту
+addEventListener('message', e => {
+  if (e.origin !== 'https://t.me') return;
+  let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch(_){ return; }
+  if (!d || d.event !== 'resize' || !(d.height > 0)) return;
+  document.querySelectorAll('.tpe iframe').forEach(f => { if (f.contentWindow === e.source){ f.style.height = Math.ceil(d.height) + 'px'; f.parentNode.classList.add('ok'); } });
+});
 function tgPhotos(p){
   const ph = (p.photos && p.photos.length ? p.photos : p.photo ? [p.photo] : []).slice(0, 4);
-  const one = (u, i) => `<div class="ph"><img src="${esc(tgImg(`${p.id}#${i}`, u))}" alt="" loading="lazy" onerror="this.parentNode.classList.add('nf');this.remove()"></div>`;
+  const one = (u, i) => `<div class="ph"><img src="${esc(tgImg(`${p.id}#${i}`, u))}" alt="" loading="lazy" onerror="tgPhFail(this)"></div>`;
   if (ph.length < 2) return ph.map(one).join('');
   return `<div class="phs n${ph.length}">${ph.map(one).join('')}</div>`;
 }
@@ -1578,6 +1597,7 @@ function renderTelegram(){
       ${p.text ? `<p>${esc(p.text)}</p>` : ''}
       <div class="ft"><span>${p.date ? agoLong(p.date) : ''}${p.views ? ' · ' + esc(p.views) + ' просм.' : ''}</span><span>Открыть в Telegram ↗</span></div></a>`);
   tgLayout();
+  if (tgEmb.size) document.querySelectorAll('#tgl .tp').forEach(c => { if (tgEmb.has(c.getAttribute('href'))) tgEmbed(c); });
   const more = $('tgMore');
   more.hidden = list.length <= TG_SHOW;
   more.textContent = tgAll ? 'Свернуть' : `Показать ещё (${list.length - TG_SHOW})`;
