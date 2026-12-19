@@ -1004,3 +1004,29 @@ html.csb::-webkit-scrollbar{display:none}
 #sbar:hover .th,#sbar.drag .th{left:0;right:0}
 #sbar:hover .pc,#sbar.drag .pc{opacity:1}
 #sbar.drag .th{cursor:grabbing}
+/* мелкие пасхалки */
+html.fx-rainbow :is(header,main){animation:fxRainbow 5s linear}
+@keyframes fxRainbow{to{filter:hue-rotate(720deg)}}
+html.fx-despair :is(header,main){filter:grayscale(1) contrast(1.15) brightness(.8);transition:filter .6s}
+html.fx-hope :is(header,main){animation:fxHope 3s ease-out}
+@keyframes fxHope{0%{filter:brightness(1)}15%{filter:brightness(1.8) saturate(1.4)}100%{filter:none}}
+html.fx-persona :is(header,main){animation:fxShatter .5s steps(2,end)}
+@keyframes fxShatter{0%{transform:translate(6px,-4px)}25%{transform:translate(-8px,5px)}50%{transform:translate(5px,3px)}75%{transform:translate(-3px,-6px)}100%{transform:none}}
+.fxw{position:fixed;left:50%;top:50%;z-index:9400;pointer-events:none;font:700 clamp(48px,11vw,150px)/1 Oswald,sans-serif;letter-spacing:.04em;text-transform:uppercase;
+  transform:translate(-50%,-50%) skewX(-8deg);white-space:nowrap;animation:fxWord 1 ease-out both;animation-duration:inherit}
+.fxw-despair{color:#ff2a6d;text-shadow:0 0 30px #8a0030,0 4px 0 #000;animation:fxWord 3.5s ease-out both}
+.fxw-hope{color:#fff7d6;text-shadow:0 0 40px #ffd34d,0 0 10px #fff;animation:fxWord 3s ease-out both}
+.fxw-persona{color:#fff;background:#1d5bff;padding:.05em .3em;box-shadow:12px 12px 0 #66e0ff;animation:fxWord 2.6s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes fxWord{0%{opacity:0;transform:translate(-50%,-50%) skewX(-8deg) scale(1.6)}12%{opacity:1;transform:translate(-50%,-50%) skewX(-8deg) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) skewX(-8deg) scale(.96)}}
+#zzz{position:fixed;inset:0;z-index:8000;pointer-events:none;background:rgba(2,4,10,.72);opacity:0;transition:opacity 1.2s;display:flex;align-items:center;justify-content:center;gap:8px}
+#zzz.on{opacity:1}
+#zzz b{font:600 46px Oswald,sans-serif;color:var(--acc);opacity:0}
+#zzz.on b{animation:zz 2.4s ease-in-out infinite}
+#zzz.on b:nth-child(2){animation-delay:.4s;font-size:34px}
+#zzz.on b:nth-child(3){animation-delay:.8s;font-size:24px}
+#zzz small{position:absolute;bottom:18vh;font-size:14px;color:var(--dim);letter-spacing:.1em}
+@keyframes zz{0%{opacity:0;transform:translateY(10px)}40%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+#yr.y09{color:#66e0ff;text-shadow:0 0 8px #66e0ff}
+#av.spin{animation:avSpin 1.6s cubic-bezier(.3,0,.2,1)}
+@keyframes avSpin{to{transform:rotate(1080deg)}}
+@media (prefers-reduced-motion:reduce){html.fx-rainbow :is(header,main),html.fx-hope :is(header,main),html.fx-persona :is(header,main),#av.spin{animation:none}}

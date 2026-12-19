@@ -93,6 +93,11 @@ const SECRETS = [
   ["explore", "🗺️", "Исследователь",       "Пролистал все разделы сайта",           "Пройди сайт сверху донизу"],
   ["stay",    "⏳", "Не тороплюсь",        "Провёл на сайте 10 минут",              "Побудь здесь подольше"],
   ["regular", "🏠", "Свой человек",        "Заходил в 5 разных дней",               "Возвращайся. Пять разных дней"],
+  ["persona", "🃏", "Я — это ты",          "Призвал Персону",                       "Напечатай, кого призывают в Persona"],
+  ["afk",     "💤", "Заснул",              "Ничего не делал 2 минуты",              "Оставь сайт в покое. Совсем"],
+  ["away",    "👀", "Не уходи",            "Ушёл на другую вкладку и вернулся",     "Посмотри на название вкладки, когда уйдёшь"],
+  ["y2009",   "📟", "Назад в 2009",        "Тыкнул в год внизу 7 раз",              "Год внизу помнит кое-что старое. Семь раз"],
+  ["spin",    "🌀", "Голова кругом",       "Покрутил мою аватарку",                 "Покрути мою аватарку: семь раз подряд"],
   ["master",  "👑", "Абсолютный сыщик",    "Нашёл все остальные секреты",           "Найди всё остальное"],
 ];
 const secGot = () => { try { return JSON.parse(store.get('secrets') || '{}') || {}; } catch(e){ return {}; } };
@@ -2203,17 +2208,18 @@ $('yr').textContent = new Date().getFullYear();
   // слова и код Konami
   const KON = ['arrowup','arrowup','arrowdown','arrowdown','arrowleft','arrowright','arrowleft','arrowright','b','a'];
   let buf = "", kon = [];
-  const RU = { "вуызфшк": "despair", "рщзу": "hope", "ьуьутещ": "memento" };   // набрано английскими буквами в русской раскладке
+  const RU = { "вуызфшк": "despair", "рщзу": "hope", "ьуьутещ": "memento", "зукыщтф": "persona" };   // набрано английскими буквами в русской раскладке
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || "")) return;
     const k = e.key.toLowerCase();
     kon = kon.concat(k === 'и' ? 'b' : k === 'ф' ? 'a' : k).slice(-10);
-    if (kon.join() === KON.join()) secret('konami');
+    if (kon.join() === KON.join()){ secret('konami'); fx('rainbow', 5000); }
     if (k.length !== 1) return;
     buf = (buf + k).slice(-12);
     for (const [ru, en] of Object.entries(RU)) if (buf.endsWith(ru)) buf += "|" + en;
-    if (/(despair|отчаяние)$/.test(buf)) secret('despair');
-    if (/(hope|надежда)$/.test(buf)) secret('hope');
+    if (/(despair|отчаяние)$/.test(buf)){ secret('despair'); fx('despair', 3500, 'Отчаяние'); }
+    if (/(hope|надежда)$/.test(buf)){ secret('hope'); fx('hope', 3000, 'Надежда'); }
+    if (/(persona|персона)$/.test(buf)){ buf = ''; secret('persona'); fx('persona', 2600, 'PERSONA!'); }
     if (/(memento|мементо)$/.test(buf)) secret('source');
   });
   // имя наверху — 10 нажатий подряд
@@ -2292,4 +2298,55 @@ $('yr').textContent = new Date().getFullYear();
   th.addEventListener('pointerup', end); th.addEventListener('pointercancel', end);
   bar.addEventListener('pointerdown', e => { if (e.target.closest('.th')) return; const g = geo(), r = bar.getBoundingClientRect();
     scrollTo({ top: (e.clientY - r.top - g.len / 2) / Math.max(1, g.track - g.len) * g.max, behavior: 'smooth' }); });
+})();
+
+/* ===== мелкие пасхалки: эффекты на весь экран, сон, вкладка, 2009, аватарка ===== */
+function fx(kind, ms, word){
+  const h = document.documentElement; h.classList.remove('fx-' + kind); void h.offsetWidth; h.classList.add('fx-' + kind);
+  if (word){ const w = document.createElement('div'); w.className = 'fxw fxw-' + kind; w.textContent = word; document.body.appendChild(w); setTimeout(() => w.remove(), ms); }
+  clearTimeout(fx['t' + kind]); fx['t' + kind] = setTimeout(() => h.classList.remove('fx-' + kind), ms);
+}
+(() => {
+  // сон: 2 минуты без движения — экран гаснет, Монокума шепчет; любое движение — проснулся
+  let idleT = null, asleep = false;
+  const z = document.createElement('div'); z.id = 'zzz'; z.setAttribute('aria-hidden', 'true'); z.innerHTML = '<b>Z</b><b>z</b><b>z</b><small>ты ещё тут?</small>'; document.body.appendChild(z);
+  const wakeUp = () => { if (asleep){ asleep = false; z.classList.remove('on'); }
+    clearTimeout(idleT); idleT = setTimeout(() => { if (document.hidden) return; asleep = true; z.classList.add('on'); secret('afk'); }, 120000); };
+  ['pointermove', 'keydown', 'scroll', 'touchstart', 'wheel'].forEach(ev => addEventListener(ev, wakeUp, { passive: true })); wakeUp();
+  // вкладка: ушёл — название зовёт обратно
+  const T = document.title; let wasAway = false;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden){ wasAway = true; document.title = '…у-пу-пу, ты куда?'; }
+    else { document.title = T; if (wasAway) secret('away'); }
+  });
+  // год внизу — 7 нажатий: 2009
+  const yr = $('yr'); let yt = 0, yT = null;
+  if (yr){ yr.style.cursor = 'default'; yr.addEventListener('click', () => { yt++; clearTimeout(yT); yT = setTimeout(() => yt = 0, 2000);
+    if (yt >= 7){ yt = 0; secret('y2009'); yr.textContent = '2009'; yr.classList.add('y09'); toast('📟 2009 — год, когда вышла Persona 3 Portable'); setTimeout(() => { yr.textContent = new Date().getFullYear(); yr.classList.remove('y09'); }, 5000); } }); }
+  // аватарка: 7 нажатий подряд — крутится
+  const av = $('av'); let at = 0, aT = null;
+  const avBox = document.querySelector('.now .ava');
+  if (av && avBox) avBox.addEventListener('click', () => { at++; clearTimeout(aT); aT = setTimeout(() => at = 0, 1800);
+    if (at >= 7){ at = 0; secret('spin'); av.classList.remove('spin'); void av.offsetWidth; av.classList.add('spin'); setTimeout(() => av.classList.remove('spin'), 1600); } });
+})();
+
+/* ================= полный экран: по первому нажатию или клавише (браузер не даёт включить без действия гостя) =================
+   Вышел сам (Esc) — больше в этот заход не включаем */
+(() => {
+  const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!req || /[?&]nofs\b/.test(location.search)) return;
+  let off = false; try { off = sessionStorage.getItem('fsOff') === '1'; } catch(e){}
+  if (off) return;
+  const go = e => {
+    if (e.type === 'keydown' && (e.key === 'Escape' || e.key === 'F11' || e.ctrlKey || e.metaKey || e.altKey)) return;
+    if (e.type === 'pointerdown' && e.button !== 0) return;
+    if (e.target && e.target.closest && e.target.closest('a[target="_blank"]')) return;   // ссылка в новой вкладке — не мешаем
+    stop();
+    if (document.fullscreenElement || document.webkitFullscreenElement) return;
+    try { const p = req.call(el, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); } catch(err){}
+  };
+  const stop = () => { removeEventListener('pointerdown', go, true); removeEventListener('keydown', go, true); };
+  addEventListener('pointerdown', go, true); addEventListener('keydown', go, true);
+  const ch = () => { if (!document.fullscreenElement && !document.webkitFullscreenElement){ try { sessionStorage.setItem('fsOff', '1'); } catch(e){} } };
+  document.addEventListener('fullscreenchange', ch); document.addEventListener('webkitfullscreenchange', ch);
 })();
