@@ -2353,70 +2353,87 @@ function fx(kind, ms, word){
   document.addEventListener('fullscreenchange', ch); document.addEventListener('webkitfullscreenchange', ch);
 })();
 
-/* ================= первый заход: половина карточек (достижения, ссылки, проекты, игры…) в пыли и тумане =================
-   Туман на карточке переливается. Листаешь вниз — пыль с поднявшихся карточек тает туманом и разлетается крупинками;
-   курсором её можно смахнуть сразу. Через минуту остатки рассеиваются сами. Один раз на браузер; посмотреть снова — ?dust */
+/* ================= пыль и туман на карточках =================
+   Первый заход: в пыли примерно половина карточек (достижения, ссылки, проекты, игры…).
+   Дальше пыль ложится на то, чего гость ещё не видел: новые карточки, появившиеся с прошлого раза или прямо сейчас.
+   Что очищено — запоминается в браузере (dustSeen), неочищенное остаётся пыльным до следующего захода.
+   Листаешь вниз — пыль с поднявшихся карточек тает туманом; курсором её можно смахнуть. ?dust — как в первый раз */
 (() => {
   const test = /[?&]dust\b/.test(location.search);
-  if (!test && (!FIRST_VISIT || store.get('dusted'))) return;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches && !test){ store.set('dusted', '1'); return; }
-  const CARDS = '.shach .bd,.pj,.list > a,.list > .row,.row,.shc .c,.sg,.act,.hi,.track,.shtr .k,.mc,.qa > *,.cm > *,.tgl > *,.guests > *,.sach a,.hm-p,.hm-r,.shw';
-  let dusty = [], swept = 0, done = false, startY = 0, ready = false;
-  const hint = document.createElement('div'); hint.id = 'dusthint'; hint.className = 'gone';
-  hint.textContent = matchMedia('(pointer:fine)').matches ? 'Тут пыльно… листай вниз или смахни курсором' : 'Тут пыльно… листай вниз';
-  document.body.appendChild(hint);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches && !test) return;
+  const CARDS = '.shach .bd,.pj,.list > a,.list > .row,.row,.shc .c,.sg,.hi,.shtr .k,.mc,.qa > *,.cm > *,.tgl > *,.guests > *,.sach a,.hm-p,.hm-r,.shw';
+  const LIVE = '#acts,#running,#voice,#music,.playing,#secrets,nav,footer,header';    // то, что меняется само каждую минуту, не пылим
+  let seen = new Set(), dirty = new Set();
+  try { if (!test){ seen = new Set(JSON.parse(store.get('dustSeen') || '[]')); dirty = new Set(JSON.parse(store.get('dustDirty') || '[]')); } } catch(e){}
+  const first = test || FIRST_VISIT;
+  // старые гости, у которых прогресса ещё нет: первые секунды просто запоминаем всё как увиденное
+  const baselineUntil = !first && !store.get('dustSeen') ? performance.now() + 9000 : 0;
+  let saveT = null;
+  const save = () => { clearTimeout(saveT); saveT = setTimeout(() => {
+    store.set('dustSeen', JSON.stringify([...seen].slice(-2500))); store.set('dustDirty', JSON.stringify([...dirty].slice(-600))); }, 400); };
+  const keyOf = el => { const sec = (el.closest('section[id]') || {}).id || '';
+    const t = (el.querySelector('h3,b,strong') || el).textContent || '';
+    return sec + ':' + t.replace(/[\d.,:;%×\/·+\-—–()]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 70).toLowerCase(); };
 
-  function dustUp(){
-    const all = [...document.querySelectorAll(CARDS)].filter(el => el.offsetWidth > 40 && el.offsetHeight > 24 && !el.closest('#secrets,nav,footer,header') && !el.querySelector('.dustl'));
-    // примерно половина, и обязательно хоть одна в первом экране
-    const pick = all.filter((el, i) => Math.random() < .5 || (i < 3 && el.getBoundingClientRect().top < innerHeight));
-    pick.forEach(el => {
-      if (getComputedStyle(el).position === 'static') el.classList.add('dpos');
-      const l = document.createElement('i'); l.className = 'dustl'; l.setAttribute('aria-hidden', 'true');
-      l.style.setProperty('--fx', (Math.random() * 100).toFixed(0) + '%'); l.style.setProperty('--fd', (5 + Math.random() * 5).toFixed(1) + 's');
-      l.style.setProperty('--dl', (-Math.random() * 6).toFixed(1) + 's');
-      l.innerHTML = '<i class="fog"></i>';
-      el.appendChild(l); el.classList.add('dcard'); dusty.push(el);
+  let dusty = [], swept = +store.get('dustSwept') || 0, hinted = false;
+  const hint = document.createElement('div'); hint.id = 'dusthint'; hint.className = 'gone'; document.body.appendChild(hint);
+  const showHint = txt => { if (hinted) return; hinted = true; hint.textContent = txt; hint.classList.remove('gone'); setTimeout(() => hint.classList.add('gone'), 7000); };
+
+  function dustOn(el){
+    if (el.querySelector(':scope > .dustl')) return;
+    if (getComputedStyle(el).position === 'static') el.classList.add('dpos');
+    const l = document.createElement('i'); l.className = 'dustl'; l.setAttribute('aria-hidden', 'true');
+    l.style.setProperty('--fx', (Math.random() * 100).toFixed(0) + '%'); l.style.setProperty('--fd', (5 + Math.random() * 5).toFixed(1) + 's');
+    l.style.setProperty('--dl', (-Math.random() * 6).toFixed(1) + 's'); l.innerHTML = '<i class="fog"></i>';
+    el.appendChild(l); el.classList.add('dcard'); el.dataset.dk = keyOf(el); dusty.push(el);
+  }
+  // найти карточки, решить, какие пылить
+  function scan(){
+    const now = performance.now(); let added = 0;
+    document.querySelectorAll(CARDS).forEach(el => {
+      if (el.dataset.dscan || el.offsetWidth < 40 || el.offsetHeight < 24 || el.closest(LIVE)) return;
+      el.dataset.dscan = 1;
+      const k = keyOf(el); if (k.length < 4) return;
+      if (dirty.has(k)){ dustOn(el); added++; return; }                       // не дочистил в прошлый раз
+      if (seen.has(k)) return;
+      if (now < baselineUntil){ seen.add(k); return; }
+      // первый заход — половина; потом — всё новое
+      if (first && Math.random() >= .5){ seen.add(k); return; }
+      dirty.add(k); dustOn(el); added++;
     });
+    if (added){ save(); showHint(first ? (matchMedia('(pointer:fine)').matches ? 'Тут пыльно… листай вниз или смахни курсором' : 'Тут пыльно… листай вниз')
+                                       : 'Пока тебя не было, тут появилось новое — оно в пыли'); }
+    else save();
   }
   function clean(el, byHand, delay){
-    const l = el.querySelector(':scope > .dustl'); dusty = dusty.filter(x => x !== el);
-    if (!l || l.classList.contains('off')) return;
+    dusty = dusty.filter(x => x !== el);
+    const k = el.dataset.dk || keyOf(el); dirty.delete(k); seen.add(k); save();
+    const l = el.querySelector(':scope > .dustl'); if (!l || l.classList.contains('off')) return;
     setTimeout(() => {
       l.classList.add('off'); el.classList.remove('dcard');
-      // крупинки разлетаются
       const r = el.getBoundingClientRect(), n = Math.min(16, 6 + Math.round(r.width * r.height / 9000));
-      for (let k = 0; k < n; k++){ const p = document.createElement('b'); p.className = 'dspk';
+      for (let i = 0; i < n; i++){ const p = document.createElement('b'); p.className = 'dspk';
         p.style.left = (Math.random() * 100) + '%'; p.style.top = (Math.random() * 100) + '%';
         p.style.setProperty('--tx', ((Math.random() - .5) * 90 + (byHand ? byHand.vx * 6 : 0)).toFixed(0) + 'px');
         p.style.setProperty('--ty', (-20 - Math.random() * 60 + (byHand ? byHand.vy * 4 : 0)).toFixed(0) + 'px');
         p.style.animationDelay = (Math.random() * .25).toFixed(2) + 's'; l.appendChild(p); }
       setTimeout(() => { l.remove(); el.classList.remove('dpos'); }, 1700);
     }, delay || 0);
-    if (byHand && ++swept >= 8) secret('dust');
-    if (!dusty.length) finish();
+    if (byHand){ store.set('dustSwept', ++swept); if (swept >= 8) secret('dust'); }
   }
-  function finish(){
-    if (done) return; done = true; store.set('dusted', '1'); hint.classList.add('gone'); setTimeout(() => hint.remove(), 800);
-  }
-  // листаешь вниз — карточки, поднявшиеся выше 65% экрана, очищаются по очереди
-  let q = false;
-  const onScroll = () => { q = false; if (!ready || done) return;
-    if (Math.abs(scrollY - startY) < 30) return;
+  // листаешь — карточки, поднявшиеся выше 65% экрана, очищаются по очереди (только когда гость сам листает)
+  let q = false, lastY = scrollY, moved = 0;
+  const onScroll = () => { q = false; moved += Math.abs(scrollY - lastY); lastY = scrollY; if (moved < 30) return;
     const line = innerHeight * .65; let i = 0;
-    dusty.slice().forEach(el => { const r = el.getBoundingClientRect(); if (r.top < line && r.bottom > -200) clean(el, null, (i++) * 90); });
-    hint.classList.add('gone'); };
+    dusty.slice().forEach(el => { if (!el.isConnected){ dusty = dusty.filter(x => x !== el); return; }
+      const r = el.getBoundingClientRect(); if (r.top < line && r.bottom > -200) clean(el, null, (i++) * 90); });
+    if (dusty.length === 0) hint.classList.add('gone'); };
   addEventListener('scroll', () => { if (!q){ q = true; requestAnimationFrame(onScroll); } }, { passive: true });
-  // смахнуть курсором
   let lx = null, ly = null;
-  addEventListener('pointermove', e => { if (done || !ready){ lx = e.clientX; ly = e.clientY; return; }
+  addEventListener('pointermove', e => {
     if (lx !== null){ const vx = e.clientX - lx, vy = e.clientY - ly;
       if (Math.hypot(vx, vy) > 9){ const c = e.target.closest && e.target.closest('.dcard'); if (c) clean(c, { vx: Math.max(-6, Math.min(6, vx / 4)), vy: Math.max(-6, Math.min(6, vy / 4)) }); } }
     lx = e.clientX; ly = e.clientY; }, { passive: true });
-  // ждём, пока карточки придут с сервера
-  setTimeout(() => {
-    dustUp(); if (!dusty.length) return finish();
-    startY = scrollY; ready = true; hint.classList.remove('gone');
-    setTimeout(() => { dusty.slice().forEach((el, i) => clean(el, null, i * 40)); }, 60000);
-  }, 2200);
+  // карточки приходят с сервера и перерисовываются — смотрим, что появилось
+  setTimeout(() => { scan(); setInterval(scan, 3000); }, 2200);
 })();
