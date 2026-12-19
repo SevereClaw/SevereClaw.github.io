@@ -80,6 +80,8 @@ const SECRETS = [
   ["dark",    "🌕", "Тёмный час",          "Зашёл между 00:00 и 01:00",             "Часы внизу считают до какого-то часа. Приходи, когда дойдут до нуля"],
   ["bday",    "🎂", "Именинник",           "Зашёл 16 декабря",                      "Загляни в мой день рождения"],
   ["june15",  "📼", "Пятнадцатое июня",    "Узнал, какой сегодня день",             "What day is it?"],
+  ["p3",      "🌑", "Тёмный час наступил", "Задержался на Persona 3",              "Наведи на игру про Тёмный час и не убирай курсор"],
+  ["moon",    "🔴", "Красная луна",        "Задержался на Тёмном часе",            "Часы внизу считают до Тёмного часа. Задержи на них курсор"],
   ["konami",  "🎮", "Старая школа",        "Ввёл код Konami",                       "↑ ↑ ↓ ↓ … ты знаешь, как дальше"],
   ["despair", "🖤", "Отчаяние",            "Напечатал «отчаяние»",                  "Чем глубже это, тем ярче надежда. Напечатай это слово"],
   ["hope",    "🤍", "Надежда",             "Напечатал «надежда»",                   "А теперь — противоположное"],
@@ -2225,4 +2227,42 @@ $('yr').textContent = new Date().getFullYear();
   // консоль
   window.severe = () => { secret('console'); return "у-пу-пу… теперь ты хакер. Остальные секреты — на сайте."; };
   console.log("%cSevereClaw%c\nНашёл консоль? Набери severe() и нажми Enter.", "font:700 22px Oswald,sans-serif;color:#66e0ff", "color:#9ab;font-size:13px");
+})();
+
+/* ===== пасхалки-фоны: навёл и подержал — экран моргает, и на фоне появляется арт =====
+   Persona 3 в «Сейчас» — арт P3; плашка «Тёмный час» наверху — красная луна */
+(() => {
+  const box = document.createElement('div'); box.id = 'p3bg'; box.setAttribute('aria-hidden', 'true');
+  box.innerHTML = '<div class="img"></div><div class="scan"></div><div class="blk"></div><q></q>';
+  document.body.appendChild(box);
+  const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const isP3 = el => /persona\s*3|p3\s*r\b|persona®\s*3/i.test((el.textContent || '') + ' ' + (el.getAttribute('data-tip-html') || '') + ' ' + (el.title || ''));
+  const EGGS = [
+    { find: t => { const now = t.closest('#now'), el = now && t.closest('.act,.sg,.row,.hi,.track,.gm,.g,[data-tip-html],[title]');
+        return el && now.contains(el) && isP3(el) ? el : null; },
+      up: el => el.closest('#now'), img: 'art/p3.webp', pos: '62% 30%', q: 'Memento mori.', sec: 'p3', cls: '' },
+    { find: t => t.closest('.dhtag,#dh'), up: el => el.closest('header,footer'), img: 'art/moon.webp', pos: '50% 40%', q: 'Тёмный час наступил.', sec: 'moon', cls: 'red' },
+  ];
+  const loaded = new Set();
+  const preload = src => { if (!loaded.has(src)){ loaded.add(src); new Image().src = src; } };
+  let cur = null, curUp = null, t = null;
+  const open = egg => { box.className = egg.cls; void box.offsetWidth;
+    box.querySelector('.img').style.backgroundImage = `url(${egg.img})`; box.querySelector('.img').style.backgroundPosition = egg.pos;
+    box.querySelector('q').textContent = egg.q;
+    curUp = egg.up(cur); if (curUp) curUp.classList.add('eggup');
+    box.classList.add('on'); document.body.classList.add('p3on'); secret(egg.sec);
+    if (navigator.vibrate) try { navigator.vibrate([20, 40, 20]); } catch(e){} };
+  const close = () => { clearTimeout(t); cur = null; if (!box.classList.contains('on')) return;
+    box.classList.remove('on'); box.classList.add('out'); document.body.classList.remove('p3on');
+    const up = curUp; curUp = null; setTimeout(() => { box.classList.remove('out'); if (up) up.classList.remove('eggup'); }, 400); };
+  document.addEventListener('pointerover', e => {
+    if (e.pointerType !== 'mouse' || !e.target.closest) return;
+    let hit = null, egg = null;
+    for (const g of EGGS){ const el = g.find(e.target); if (el){ hit = el; egg = g; break; } }
+    if (e.target.closest('#now,header,footer')) EGGS.forEach(g => preload(g.img));
+    if (hit === cur) return;
+    close();
+    if (hit){ cur = hit; t = setTimeout(() => open(egg), still ? 150 : 400 + Math.random() * 900); }
+  });
+  document.addEventListener('pointerleave', close);
 })();
