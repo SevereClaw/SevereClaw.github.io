@@ -818,7 +818,7 @@ function buildFriends(list){
 buildFriends(FRIENDS);
 
 /* ================= гости ================= */
-const VIA = { discord:["Discord","ds"], telegram:["Telegram","tg"] };
+const VIA = { discord:["Discord","ds"], telegram:["Telegram","tg"], steam:["Steam","st"] };
 const SRC = { tg:"Telegram", ds:"Discord", vk:"VK", tt:"TikTok", yt:"YouTube", steam:"Steam", gh:"GitHub", search:"поиск", direct:"напрямую", other:"с других сайтов" };
 function ago(t){
   const s = (Date.now() - t)/1000;
@@ -1011,30 +1011,39 @@ function discordGo(kind){
   location.href = "https://discord.com/oauth2/authorize?" + new URLSearchParams({
     client_id: SITE.discordClientId, response_type: "code", redirect_uri: SITE_URL, scope: "identify", state: st, prompt: "none" });
 }
+// Steam: официальный вход Steam (OpenID). Steam отдаёт сайту только номер профиля; бот сверяет подпись у самого Steam
+function steamGo(kind){
+  const back = SITE_URL + "?steam=" + kind;
+  location.href = "https://steamcommunity.com/openid/login?" + new URLSearchParams({
+    "openid.ns": "http://specs.openid.net/auth/2.0", "openid.mode": "checkid_setup", "openid.return_to": back, "openid.realm": SITE_URL,
+    "openid.identity": "http://specs.openid.net/auth/2.0/identifier_select", "openid.claimed_id": "http://specs.openid.net/auth/2.0/identifier_select" });
+}
 function renderSign(){
   const box = $('sign'); if (!SITE.discordClientId && !SITE.telegramBot) return;
-  const via = signed(), key = (via || '-') + (SITE.discordClientId ? 'd' : '') + (SITE.telegramBot ? 't' : '');
+  const via = signed(), key = (via || '-') + (SITE.discordClientId ? 'd' : '') + (SITE.telegramBot ? 't' : '') + 's';
   if (box.dataset.k === key) return; box.dataset.k = key;
   const safe = `<ul class="gsafe">
       <li class="ok">Видно только <b>ник и аватарку</b> — они встанут в этот ряд</li>
-      <li class="no">Ни почты, ни пароля, ни телефона, ни переписок, ни серверов, ни друзей: Discord даёт сайту только «кто ты» — это видно на его же странице входа</li>
+      <li class="no">Ни почты, ни пароля, ни телефона, ни переписок, ни серверов, ни друзей: Discord, Telegram и Steam дают сайту только «кто ты» — это видно на их же странице входа</li>
       <li class="no">Сайт не может ничего писать или делать от твоего имени</li>
       <li class="ok">Ключ входа одноразовый и нигде не хранится. Передумаешь — отметку можно убрать здесь же</li></ul>`;
   if (via){
     box.innerHTML = `<div class="gcta done"><div class="gcta-h"><b>✓ Ты в гостях</b><small>Спасибо за след! Аватарка появляется в ряду через минуту-другую.</small></div>
       <details class="grm"><summary>Убрать мою отметку</summary><p>Чтобы никто другой не мог тебя удалить, подтверди, что это ты — тем же входом:</p>
-        <div class="gbtns">${SITE.discordClientId ? `<button class="btn" id="dsRm" type="button">${ICONS.ds}Убрать через Discord</button>` : ''}${SITE.telegramBot ? '<span id="tgRm"></span>' : ''}</div></details></div>`;
+        <div class="gbtns">${SITE.discordClientId ? `<button class="btn" id="dsRm" type="button">${ICONS.ds}Убрать через Discord</button>` : ''}<button class="btn" id="stRm" type="button">${ICONS.st}Убрать через Steam</button>${SITE.telegramBot ? '<span id="tgRm"></span>' : ''}</div></details></div>`;
     if (SITE.discordClientId) $('dsRm').onclick = () => discordGo('rm');
+    $('stRm').onclick = () => steamGo('rm');
     if (SITE.telegramBot) box.querySelector('.grm').addEventListener('toggle', e => { const el = $('tgRm'); if (e.target.open && el && !el.firstChild) tgWidget(el, 'onTgRemove(user)'); });
     return;
   }
   box.innerHTML = `<div class="gcta"><div class="gcta-h"><b>Оставь след — это один клик</b><small>Твоя аватарка встанет в ряд выше, а я узнаю о твоём визите. Бонус — секрет 🖐 в «Секретах».</small></div>
-    <div class="gbtns">${SITE.discordClientId ? `<button class="btn btn-ds" id="dsBtn" type="button">${ICONS.ds}Отметиться через Discord</button>` : ''}${SITE.telegramBot ? '<span id="tgW"></span>' : ''}</div>${safe}</div>`;
+    <div class="gbtns">${SITE.discordClientId ? `<button class="btn btn-ds" id="dsBtn" type="button">${ICONS.ds}Отметиться через Discord</button>` : ''}<button class="btn btn-st" id="stBtn" type="button">${ICONS.st}Отметиться через Steam</button>${SITE.telegramBot ? '<span id="tgW"></span>' : ''}</div>${safe}</div>`;
   if (SITE.discordClientId) $('dsBtn').onclick = () => discordGo('dc');
+  $('stBtn').onclick = () => steamGo('in');
   if (SITE.telegramBot) tgWidget($('tgW'), 'onTgAuth(user)');
 }
 function signedIn(via){ store.set('signedVia', via); store.set('gPrompt', 'done'); secret('guest'); renderSign(); }
-window.onTgAuth = user => { ntfy({ t: "login", via: "telegram", user }); signedIn('telegram'); toast("Отметил! Аватарка появится в гостях через минуту."); };
+window.onTgAuth = user => { ntfy({ t: "login", via: "telegram", user, vid: store.get('vid') || "" }); signedIn('telegram'); toast("Отметил! Аватарка появится в гостях через минуту."); };
 window.onTgRemove = user => { ntfy({ t: "logout", via: "telegram", user }); store.del('signedVia'); renderSign(); toast("Готово — отметка убрана. Через минуту исчезнет из списка."); };
 (function oauthReturn(){
   const q = new URLSearchParams(location.search);
@@ -1045,7 +1054,18 @@ window.onTgRemove = user => { ntfy({ t: "logout", via: "telegram", user }); stor
   if (!st || st !== store.get('oauthState')) return toast("Не получилось, попробуй ещё раз.");
   store.del('oauthState');
   if (st.startsWith('rm')){ ntfy({ t: "logout", via: "discord", code }); store.del('signedVia'); toast("Готово — отметка убрана. Через минуту исчезнет из списка."); }
-  else { ntfy({ t: "login", via: "discord", code }); signedIn('discord'); toast("Отметил! Аватарка появится в гостях через минуту."); }
+  else { ntfy({ t: "login", via: "discord", code, vid: store.get('vid') || "" }); signedIn('discord'); toast("Отметил! Аватарка появится в гостях через минуту."); }
+  setTimeout(() => { renderSign(); $('guests').scrollIntoView(); }, 300);
+})();
+// вернулись из Steam: передаём боту ответ Steam как есть — бот сам спросит Steam, настоящий ли он
+(function steamReturn(){
+  const q = new URLSearchParams(location.search), kind = q.get('steam');
+  if (!kind) return;
+  const oid = {}; for (const [k, v] of q) if (k.startsWith('openid.')) oid[k] = v.slice(0, 600);
+  history.replaceState(null, "", location.pathname + location.hash);
+  if (oid['openid.mode'] !== 'id_res') return toast("Ничего не отправлено — вход отменён.");
+  if (kind === 'rm'){ ntfy({ t: "logout", via: "steam", oid }); store.del('signedVia'); toast("Готово — отметка убрана. Через минуту исчезнет из списка."); }
+  else { ntfy({ t: "login", via: "steam", oid, vid: store.get('vid') || "" }); signedIn('steam'); toast("Отметил! Аватарка появится в гостях через минуту."); }
   setTimeout(() => { renderSign(); $('guests').scrollIntoView(); }, 300);
 })();
 // ненавязчиво, один раз: гость побыл на сайте и долистал до середины — предложить отметиться

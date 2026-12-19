@@ -1561,3 +1561,5 @@ body.kgone :is(header,nav,main,footer,#sbar,#snd,#dusthint,#wander,#saber,#peekr
 .chg.still *{animation:none!important}
 @media (max-width:520px){.chg{grid-template-columns:repeat(3,1fr);gap:8px}.chg .rk{font-size:24px}.chg .t b{font-size:13px}}
 .chg .t1{isolation:isolate}
+.gbtns .btn-st{background:#1b2838;border-color:#66c0f4;color:#fff}
+.gbtns .btn-st:hover{color:var(--ink)}
