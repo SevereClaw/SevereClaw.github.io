@@ -1237,8 +1237,10 @@ function renderShinri(){
   const max = Math.max(...chars.map(c => c.matches), 1);
   const tog = S.week ? `<span class="shtg"><button data-shp="week" class="${shPeriod === 'week' ? 'on' : ''}">7 дней</button><button data-shp="month" class="${shPeriod !== 'week' ? 'on' : ''}">${S.days || 30} дней</button></span>` : "";
   const grid = (S.chars || []).length ? `<div class="sub" style="margin-top:26px">Мои персонажи<small>${per.total && per.total.matches ? nMatch(per.total.matches) + " · " + hrs(per.total.min || 0) : "нет матчей"}</small>${tog}</div>
-    ${chars.length ? `<div class="shc">${chars.slice(0, 9).map((c, i) => `<div class="c" title="${esc((shinriChar(c.id || c.name) || {}).quote || "")}">${shImg(c.id || (shinriChar(c.name) || {}).id)}
-      <div class="t"><b>${esc(c.name)}</b><small>${esc(nMatch(c.matches) + " · " + hm(c.min))}</small></div><em>#${i + 1}</em><i style="width:${c.matches / max * 100}%"></i></div>`).join("")}</div>` : `<div class="idle-msg">За 7 дней матчей не было.</div>`}` : "";
+    ${chars.length ? `<div class="chg">${chars.slice(0, 9).map((c, i) => { const q = (shinriChar(c.id || c.name) || {}).quote || "";
+      return `<div class="cc${i < 3 ? " top t" + (i + 1) : ""}" style="--i:${i};--w:${(c.matches / max * 100).toFixed(1)}%">
+      <div class="ph">${shImg(c.id || (shinriChar(c.name) || {}).id)}<span class="rk">${String(i + 1).padStart(2, "0")}</span>${i === 0 ? `<span class="crown">👑</span>` : ""}${q ? `<q>${esc(q)}</q>` : ""}<i class="shn"></i></div>
+      <div class="t"><b>${esc(c.name)}</b><small>${esc(nMatch(c.matches) + " · " + hm(c.min))}</small><i class="bar"><u></u></i></div></div>`; }).join("")}</div>` : `<div class="idle-msg">За 7 дней матчей не было.</div>`}` : "";
   // лобби: где сижу чаще всего и где сейчас; «Зайти» — через Steam
   const now = S.hubNow && S.hubNow.name;
   const hubs = (S.hubs || []).slice();
@@ -1377,7 +1379,7 @@ function renderShinri(){
   const tot = S.total || {};
   const html = `<div class="sub">Shinri Trial${tot.matches ? `<small>${nMatch(tot.matches)} · ${hrs(tot.min || 0)} за ${S.days || 30} дней</small>` : ""}</div>${last}${hist}${hero}${grid}${homies}${trials}${mates}${lobbies}${badges}${prof}`;
   if (box.dataset.h === html) return;          // ничего не изменилось — не трогаем (под курсором может играть музыка «Домашних»)
-  box.dataset.h = html; box.innerHTML = html; trialAnim(box); shwAnim(box);
+  box.dataset.h = html; box.innerHTML = html; trialAnim(box); shwAnim(box); chgAnim(box);
   box.querySelectorAll('[data-shp]').forEach(b => b.onclick = () => { shPeriod = b.dataset.shp; store.set('shPeriod', shPeriod); renderShinri(); });
   box.querySelectorAll('[data-acht]').forEach(b => b.onclick = () => { achTab = b.dataset.acht; store.set('achTab', achTab); renderShinri(); });
 }
@@ -2580,7 +2582,7 @@ function fx(kind, ms, word){
 (() => {
   const test = /[?&]dust\b/.test(location.search);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches && !test) return;
-  const CARDS = '.shach .bd,.pj,.list > a,.list > .row,.row,.shc .c,.sg,.hi,.shtr .k,.mc,.qa > *,.cm > *,.tgl > *,.guests > *,.sach a,.hm-p,.hm-r';
+  const CARDS = '.chg .cc,.shach .bd,.pj,.list > a,.list > .row,.row,.shc .c,.sg,.hi,.shtr .k,.mc,.qa > *,.cm > *,.tgl > *,.guests > *,.sach a,.hm-p,.hm-r';
   const LIVE = '#acts,#running,#voice,#music,.playing,#secrets,nav,footer,header';    // то, что меняется само каждую минуту, не пылим
   let seen = new Set(), dirty = new Set();
   try { if (!test){ seen = new Set(JSON.parse(store.get('dustSeen') || '[]')); dirty = new Set(JSON.parse(store.get('dustDirty') || '[]')); } } catch(e){}
@@ -3307,4 +3309,15 @@ function shwAnim(box){
   // редкий глитч портрета
   (function glitch(){ if (!el.isConnected) return; setTimeout(() => { if (!el.isConnected) return;
     el.classList.add('glt'); setTimeout(() => el.classList.remove('glt'), 260); glitch(); }, 3500 + Math.random() * 5000); })();
+}
+
+/* «Мои персонажи»: карточки влетают по очереди, полоски заполняются, каждая карточка наклоняется за курсором */
+function chgAnim(box){
+  const g = box.querySelector('.chg'); if (!g) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches){ g.classList.add('in', 'still'); return; }
+  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)){ io.disconnect(); g.classList.add('in'); } }, { threshold: .15 });
+  io.observe(g);
+  g.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const c = e.target.closest('.cc'); if (!c) return;
+    const r = c.getBoundingClientRect(); c.style.setProperty('--mx', ((e.clientX - r.left) / r.width - .5).toFixed(3)); c.style.setProperty('--my', ((e.clientY - r.top) / r.height - .5).toFixed(3)); });
+  g.addEventListener('pointerout', e => { const c = e.target.closest('.cc'); if (c && !c.contains(e.relatedTarget)){ c.style.setProperty('--mx', 0); c.style.setProperty('--my', 0); } });
 }
