@@ -71,6 +71,7 @@ const $ = id => document.getElementById(id);
 const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
                 set(k,v){ try { localStorage.setItem(k,v); } catch(e){} },
                 del(k){ try { localStorage.removeItem(k); } catch(e){} } };
+const FIRST_VISIT = !store.get('vid');   // до того, как ниже заведём гостю id
 function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.h); toast.h=setTimeout(()=>el.classList.remove('on'),4000); }
 
 /* ================= секреты для гостей: найденные хранятся в браузере гостя, в разделе «Секреты» — подсказки ================= */
@@ -98,6 +99,7 @@ const SECRETS = [
   ["away",    "👀", "Не уходи",            "Ушёл на другую вкладку и вернулся",     "Посмотри на название вкладки, когда уйдёшь"],
   ["y2009",   "📟", "Назад в 2009",        "Тыкнул в год внизу 7 раз",              "Год внизу помнит кое-что старое. Семь раз"],
   ["spin",    "🌀", "Голова кругом",       "Покрутил мою аватарку",                 "Покрути мою аватарку: семь раз подряд"],
+  ["dust",    "🧹", "Пылесос",             "Сам стёр пыль с сайта",                  "Первый заход помнишь? Пыль нужно было стереть самому"],
   ["master",  "👑", "Абсолютный сыщик",    "Нашёл все остальные секреты",           "Найди всё остальное"],
 ];
 const secGot = () => { try { return JSON.parse(store.get('secrets') || '{}') || {}; } catch(e){ return {}; } };
@@ -2349,4 +2351,108 @@ function fx(kind, ms, word){
   addEventListener('pointerdown', go, true); addEventListener('keydown', go, true);
   const ch = () => { if (!document.fullscreenElement && !document.webkitFullscreenElement){ try { sessionStorage.setItem('fsOff', '1'); } catch(e){} } };
   document.addEventListener('fullscreenchange', ch); document.addEventListener('webkitfullscreenchange', ch);
+})();
+
+/* ================= первый заход: сайт в белой пыли, её стирают курсором (или пальцем) и прокруткой =================
+   Пыль — сетка ячеек по всей странице. Курсор/палец сметает её с разлётом крупинок, то, что на экране, понемногу
+   оседает само, через 25 с всё сдувается. Один раз на браузер; посмотреть снова — ?dust */
+(() => {
+  const test = /[?&]dust\b/.test(location.search);
+  if (!test && (!FIRST_VISIT || store.get('dusted'))) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches && !test) { store.set('dusted', '1'); return; }
+  const CELL = 14, cv = document.createElement('canvas'), x = cv.getContext('2d');
+  cv.id = 'dustcv'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv);
+  const hint = document.createElement('div'); hint.id = 'dusthint';
+  hint.textContent = matchMedia('(pointer:fine)').matches ? 'Сайт запылился… помаши курсором' : 'Сайт запылился… проведи пальцем';
+  document.body.appendChild(hint);
+  document.documentElement.classList.add('dusty');
+  const small = document.createElement('canvas'), sx = small.getContext('2d');
+  // зерно: заранее нарисованная текстура крупинок
+  const grain = document.createElement('canvas'); grain.width = grain.height = 160;
+  { const g = grain.getContext('2d'); for (let i = 0; i < 900; i++){ const a = Math.random();
+      g.fillStyle = `rgba(${a > .5 ? '255,255,255' : '190,200,210'},${(Math.random() * .5 + .2).toFixed(2)})`;
+      const r = Math.random() * 1.6 + .3; g.beginPath(); g.arc(Math.random() * 160, Math.random() * 160, r, 0, 6.283); g.fill(); } }
+  let W = 0, H = 0, cols = 0, rows = 0, grid = new Float32Array(0), dpr = Math.min(2, devicePixelRatio || 1), pat = null;
+  const seed = (c, r) => { const ex = Math.min(c, cols - 1 - c) / cols, top = Math.min(1, r * CELL / innerHeight);
+    return Math.min(1, .78 + (ex < .12 ? (.12 - ex) * 2 : 0) + (1 - top) * .08 + (Math.random() - .5) * .1); };
+  function size(){
+    W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    const nc = Math.ceil(W / CELL) + 1, nr = Math.ceil(document.documentElement.scrollHeight / CELL) + 1;
+    if (nc !== cols || nr > rows){ const old = grid, oc = cols, or = rows; cols = nc; rows = Math.max(nr, rows); grid = new Float32Array(cols * rows);
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) grid[r * cols + c] = r < or && c < oc ? old[r * oc + c] : seed(c, r); }
+    pat = null;
+  }
+  size(); addEventListener('resize', size);
+  new ResizeObserver(() => { if (Math.ceil(document.documentElement.scrollHeight / CELL) + 1 > rows) size(); }).observe(document.body);
+
+  // крупинки, которые разлетаются из-под курсора
+  const parts = [];
+  const puff = (px, py, vx, vy, n) => { for (let i = 0; i < n && parts.length < 420; i++)
+    parts.push({ x: px + (Math.random() - .5) * 30, y: py + (Math.random() - .5) * 30, vx: vx * (.2 + Math.random() * .5) + (Math.random() - .5) * 2.4,
+                 vy: vy * (.2 + Math.random() * .5) + (Math.random() - .5) * 2.4 - .6, r: Math.random() * 1.8 + .6, a: .9, life: 1 }); };
+  let byUser = 0, lx = null, ly = null;
+  function sweep(px, py, sp, vx, vy){
+    const R = 46 + Math.min(70, sp * 1.4), k = Math.min(.55, .08 + sp * .012), dy = scrollY;
+    const c0 = Math.max(0, Math.floor((px - R) / CELL)), c1 = Math.min(cols - 1, Math.ceil((px + R) / CELL));
+    const r0 = Math.max(0, Math.floor((py + dy - R) / CELL)), r1 = Math.min(rows - 1, Math.ceil((py + dy + R) / CELL));
+    let removed = 0;
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++){
+      const d = Math.hypot(c * CELL + CELL / 2 - px, r * CELL + CELL / 2 - py - dy) / R; if (d >= 1) continue;
+      const i = r * cols + c, before = grid[i]; grid[i] = Math.max(0, before - k * (1 - d * d)); removed += before - grid[i]; }
+    byUser += removed;
+    if (removed > .05) puff(px, py, vx, vy, Math.min(14, 2 + removed * 2.2));
+  }
+  const move = e => { const px = e.clientX, py = e.clientY;
+    if (lx !== null){ const vx = px - lx, vy = py - ly, sp = Math.hypot(vx, vy); if (sp > 1.5) sweep(px, py, sp, vx, vy); }
+    lx = px; ly = py; };
+  addEventListener('pointermove', move, { passive: true });
+  addEventListener('pointerdown', e => { lx = e.clientX; ly = e.clientY; }, { passive: true });
+
+  const t0 = performance.now(); let last = t0, done = false, blowing = false, total0 = grid.reduce((a, b) => a + b, 0) || 1, frame = 0;
+  function finish(){
+    if (done) return; done = true; store.set('dusted', '1');
+    if (!blowing) secret('dust');
+    cv.classList.add('gone'); hint.classList.add('gone'); document.documentElement.classList.remove('dusty');
+    document.documentElement.style.removeProperty('--dg');
+    setTimeout(() => { cv.remove(); hint.remove(); }, 1200);
+  }
+  function tick(now){
+    if (done) return;
+    const dt = Math.min(.1, (now - last) / 1000); last = now;
+    if (!document.hidden){
+      const visT = (now - t0) / 1000;
+      if (visT > 25 && !blowing){ blowing = true; hint.classList.add('gone'); }
+      // то, что на экране, понемногу оседает само; когда сдуваем — быстро всё
+      const dy = scrollY, r0 = Math.max(0, Math.floor(dy / CELL)), r1 = Math.min(rows - 1, Math.ceil((dy + H) / CELL));
+      if (blowing){ for (let i = 0; i < grid.length; i++) grid[i] = Math.max(0, grid[i] - dt * .9); }
+      else if (visT > 2.5) for (let r = r0; r <= r1; r++) for (let c = 0; c < cols; c++){ const i = r * cols + c; if (grid[i] > 0) grid[i] = Math.max(0, grid[i] - dt * .045); }
+    }
+    // сколько осталось — раз в 20 кадров
+    if (frame++ % 20 === 0){ let s = 0; for (let i = 0; i < grid.length; i++) s += grid[i]; const left = s / total0;
+      document.documentElement.style.setProperty('--dg', Math.min(1, left * 1.25).toFixed(3));
+      if (left < .6) hint.classList.add('gone');
+      if (left < .06) return finish(); }
+    draw(); requestAnimationFrame(tick);
+  }
+  function draw(){
+    const dy = scrollY, r0 = Math.max(0, Math.floor(dy / CELL)), vr = Math.ceil(H / CELL) + 2;
+    if (small.width !== cols || small.height !== vr){ small.width = cols; small.height = vr; }
+    const img = sx.createImageData(cols, vr), d = img.data;
+    for (let r = 0; r < vr; r++) for (let c = 0; c < cols; c++){ const gr = r0 + r, v = gr < rows ? grid[gr * cols + c] : 0, o = (r * cols + c) * 4;
+      d[o] = 232; d[o + 1] = 236; d[o + 2] = 240; d[o + 3] = Math.round(Math.min(1, v) * 225); }
+    sx.putImageData(img, 0, 0);
+    x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+    x.imageSmoothingEnabled = true; x.globalCompositeOperation = 'source-over'; x.filter = 'blur(7px)';
+    x.drawImage(small, 0, 0, cols, vr, 0, -(dy % CELL) - CELL / 2, cols * CELL, vr * CELL); x.filter = 'none';
+    // зерно поверх пыли — только там, где пыль есть
+    if (!pat) pat = x.createPattern(grain, 'repeat');
+    x.globalCompositeOperation = 'source-atop'; x.save(); x.translate(0, -(dy % 160)); x.fillStyle = pat; x.fillRect(0, 0, W, H + 160); x.restore();
+    // крупинки
+    x.globalCompositeOperation = 'source-over';
+    for (let i = parts.length - 1; i >= 0; i--){ const p = parts[i];
+      p.x += p.vx; p.y += p.vy; p.vy += .12; p.vx *= .97; p.life -= .022;
+      if (p.life <= 0 || p.y > H + 20){ parts.splice(i, 1); continue; }
+      x.fillStyle = `rgba(245,248,252,${(p.a * p.life).toFixed(3)})`; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.283); x.fill(); }
+  }
+  requestAnimationFrame(tick);
 })();

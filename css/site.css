@@ -1030,3 +1030,12 @@ html.fx-persona :is(header,main){animation:fxShatter .5s steps(2,end)}
 #av.spin{animation:avSpin 1.6s cubic-bezier(.3,0,.2,1)}
 @keyframes avSpin{to{transform:rotate(1080deg)}}
 @media (prefers-reduced-motion:reduce){html.fx-rainbow :is(header,main),html.fx-hope :is(header,main),html.fx-persona :is(header,main),#av.spin{animation:none}}
+/* пыль первого захода */
+#dustcv{position:fixed;left:0;top:0;z-index:35;pointer-events:none;transition:opacity 1s}
+#dustcv.gone{opacity:0}
+html.dusty :is(header,main){filter:grayscale(var(--dg,1)) brightness(calc(1 - var(--dg,1) * .15))}
+#dusthint{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);z-index:36;pointer-events:none;padding:10px 18px;
+  font:500 15px Rubik,sans-serif;letter-spacing:.04em;color:#1b2330;background:rgba(240,244,248,.92);box-shadow:0 6px 24px rgba(0,0,0,.35);
+  clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);animation:dustHint 2.2s ease-in-out infinite;transition:opacity .6s}
+#dusthint.gone{opacity:0}
+@keyframes dustHint{0%,100%{transform:translateX(-50%)}50%{transform:translateX(calc(-50% + 6px))}}
