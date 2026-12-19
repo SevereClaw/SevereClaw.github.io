@@ -110,9 +110,44 @@ const SECRETS = [
   ["saber",   "⚔️", "Король рыцарей",       "Поймал Сейбер в самом низу",             "Долистай до самого низа и не моргай. Поймай её"],
   ["wander",  "🗡️", "Странник",             "Остановил того, кто ходит по низу",      "Иногда по низу экрана кто-то проходит. Тыкни в него"],
   ["copy",    "👀", "Попался",              "Выделил текст — и за тобой подсмотрели", "Выдели какой-нибудь текст на сайте"],
+  ["daniel",  "🎉", "С днём рождения, Дэниел", "Напечатал «daniel»",              "Кое-кто ждёт, что ты назовёшь его по имени. Торт уже со свечами"],
   ["victim",  "🩸", "Домашний",             "Увидел свою сцену",                      "Только для тех, кого я убивал. Найди себя в «Домашних»"],
   ["master",  "👑", "Абсолютный сыщик",    "Нашёл все остальные секреты",           "Найди всё остальное"],
 ];
+/* «Суд над секретом»: если гость застрял, по экрану плывут утверждения; [жёлтое] — слабое место, в него стреляют — и появляется правда */
+const TRIAL = {
+  upupu:   ["Тот, кто смеётся в углу, [никогда не покажется]", "Напечатай на клавиатуре «упупу» (или upupu) — прямо на странице. Или пять раз быстро нажми «Memento mori» в самом низу."],
+  nagi:    ["Моё лицо на сайте — [просто картинка]", "Наведи курсор на мою аватарку наверху и держи его там. Сначала ничего не будет — подожди пару секунд."],
+  dark:    ["На этот сайт [можно заходить когда угодно]", "Зайди на сайт между 00:00 и 01:00 по своим часам."],
+  bday:    ["16 декабря — [самый обычный день]", "Зайди на сайт 16 декабря — это мой день рождения."],
+  june15:  ["Какой сегодня день — [совершенно неважно]", "Зайди на сайт 15 июня."],
+  p3:      ["Игры в блоке «Сейчас» — [это просто текст]", "Когда я играю в Persona 3, наведи курсор на неё в блоке «Сейчас» наверху и не убирай."],
+  moon:    ["Часы в самом низу [просто тикают]", "Наведи курсор на часы «до тёмного часа» в самом низу страницы и подержи."],
+  konami:  ["Стрелки на клавиатуре [здесь ни к чему]", "Нажми на клавиатуре по очереди: ↑ ↑ ↓ ↓ ← → ← → B A."],
+  despair: ["Печатать на этой странице [бесполезно]", "Напечатай на клавиатуре слово «отчаяние» (или despair) — не в поле ввода, а прямо на странице."],
+  hope:    ["После отчаяния [ничего не остаётся]", "Напечатай прямо на странице слово «надежда» (или hope)."],
+  name:    ["Моё имя наверху [нельзя нажать]", "Нажми на моё имя наверху 10 раз подряд, быстро."],
+  source:  ["В коде страницы [нет ничего интересного]", "Открой код страницы (Ctrl+U) и найди комментарий со словом. Это «memento» — напечатай его на сайте."],
+  console: ["Консоль браузера — [не для гостей]", "Открой консоль (F12 → Console), напиши severe() и нажми Enter."],
+  sound:   ["Ромб внизу слева — [просто украшение]", "Нажми на ромб внизу слева — он включает звук интерфейса."],
+  ask:     ["Мне [нельзя задать вопрос]", "Нажми «Спросить анонимно» под моим ником наверху."],
+  explore: ["Чтобы всё увидеть, [хватит первого экрана]", "Пролистай сайт до самого низа — так, чтобы на экране побывал каждый раздел."],
+  stay:    ["Здесь [нечего делать дольше минуты]", "Побудь на сайте 10 минут — вкладка должна быть открыта на виду."],
+  regular: ["Сюда [достаточно зайти один раз]", "Заходи на сайт в 5 разных дней."],
+  persona: ["Персону [отсюда не призвать]", "Напечатай прямо на странице слово «персона» (или persona)."],
+  afk:     ["Сайт ждёт, что ты [всё время что-то делаешь]", "Ничего не трогай 2 минуты: ни мышь, ни клавиатуру."],
+  away:    ["Если уйти на другую вкладку, [ничего не изменится]", "Переключись на другую вкладку, посмотри на название этой и вернись."],
+  y2009:   ["Год в самом низу — [просто цифры]", "Нажми на год в самом низу страницы 7 раз подряд."],
+  spin:    ["Моя аватарка [стоит на месте]", "Нажми на мою аватарку наверху 7 раз подряд, быстро."],
+  dust:    ["Пыль [исчезает сама]", "Смахни курсором пыль с 8 карточек — води мышью по пыльной карточке. Пыль снова: открой сайт с ?dust в адресе."],
+  okabe:   ["El Psy… — [это ничего не значит]", "Напечатай прямо на странице «elpsykongroo» (или «эльпсиконгру»)."],
+  saber:   ["В самом низу страницы [никого нет]", "Долистай до самого низа и подожди — кто-то выглянет. Успей нажать на неё."],
+  wander:  ["По низу экрана [никто не ходит]", "Иногда по низу экрана проходит странник. Нажми на него, пока не ушёл."],
+  copy:    ["Если выделить текст, [никто не увидит]", "Выдели мышью любой текст на сайте."],
+  daniel:  ["Имя на торте [никому не нужно]", "Напечатай прямо на странице «daniel»."],
+  victim:  ["«Домашние» — [это не про тебя]", "Если я убивал тебя в Shinri Trial — найди свой ник в «Домашних» и нажми «это я?»."],
+};
+const truthGot = () => { try { return JSON.parse(store.get('secTruth') || '{}') || {}; } catch(e){ return {}; } };
 const secGot = () => { try { return JSON.parse(store.get('secrets') || '{}') || {}; } catch(e){ return {}; } };
 function secret(id){
   const got = secGot(); if (got[id] || !SECRETS.some(x => x[0] === id)) return;
@@ -120,14 +155,15 @@ function secret(id){
   const s = SECRETS.find(x => x[0] === id);
   setTimeout(() => toast(`${s[1]} Секрет найден: ${s[2]}`), id === 'master' ? 4300 : 0);
   if (id !== 'master' && SECRETS.every(x => x[0] === 'master' || got[x[0]])) secret('master');
-  renderSecrets();
+  renderSecrets(); dispatchEvent(new CustomEvent('secret', { detail: id }));
 }
 function renderSecrets(){
   const box = $('secList'); if (!box) return;
-  const got = secGot(), n = SECRETS.filter(x => got[x[0]]).length;
+  const got = secGot(), tr = truthGot(), n = SECRETS.filter(x => got[x[0]]).length;
   $('secN').textContent = `${n} из ${SECRETS.length}`;
   box.innerHTML = SECRETS.map(([id, icon, title, desc, hint]) => got[id]
     ? `<div class="bd on" title="${esc(desc + " · найдено " + new Date(got[id]).toLocaleDateString("ru-RU", { day: "numeric", month: "long" }))}"><span class="ic">${icon}</span><div class="t"><b>${esc(title)}</b><small>${esc(desc)}</small></div></div>`
+    : tr[id] && TRIAL[id] ? `<div class="bd lk tru" title="Правда, добытая на суде"><span class="ic">🔒</span><div class="t"><b>??? <em>правда</em></b><small>${esc(TRIAL[id][1])}</small></div></div>`
     : `<div class="bd lk" title="${esc(hint)}"><span class="ic">🔒</span><div class="t"><b>???</b><small>${esc(hint)}</small></div></div>`).join("");
 }
 
@@ -1637,6 +1673,7 @@ const P5 = (() => {
     select: (a, t) => { bell(a, t, 1568, .05, .3); bell(a, t + .07, 2349, .045, .4); },
     swoosh: (a, t) => { noise(a, t, 300, 2200, .07, .45); noise(a, t + .25, 2600, 500, .05, .5); bell(a, t + .38, 1760, .05, .5); bell(a, t + .46, 2637, .04, .6); },
     toggle: (a, t) => { bell(a, t, 1319, .06, .25); bell(a, t + .08, 1976, .05, .35); },
+    shot:   (a, t) => { noise(a, t, 5000, 400, .14, .16); bell(a, t + .02, 196, .09, .35); bell(a, t + .16, 2637, .05, .5); },
   };
   function play(k){ if (!on) return; const a = ctx(); if (a) try { SOUNDS[k](a, a.currentTime); } catch(e){} }
 
@@ -2584,4 +2621,130 @@ function fx(kind, ms, word){
   box.addEventListener('click', e => { const c = e.target.closest('.mine'); if (!c || e.target.closest('[data-me]') || matchMedia('(hover:hover)').matches) return;
     e.preventDefault(); play(c); });
   addEventListener('load', () => setTimeout(() => { if (myVictim()) warm(true); }, 3000));
+})();
+
+/* ===== «Суд над секретом»: гость застрял — по экрану плывут полупрозрачные утверждения, одно с [жёлтым] слабым местом.
+   Нажал на жёлтое — вылетает пуля, утверждение разлетается, появляется правда (и остаётся в «Секретах» вместо подсказки).
+   Застрял = уже видел раздел «Секреты» и активно сидит на сайте ~1.5 минуты, не находя новых. ?trial — показать сразу. */
+(() => {
+  const test = /[?&]trial\b/.test(location.search);
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const FILL = ["Секреты — это выдумка.", "Здесь всё и так на виду.", "Никто ничего не прятал.", "Подсказки только путают.", "Искать дальше бессмысленно.", "Ты уже всё нашёл."];
+  const box = document.createElement('div'); box.id = 'trial'; box.setAttribute('aria-live', 'polite');
+  box.innerHTML = '<div class="tr-tag"><b>СУД</b><span>над секретом</span></div><div class="tr-lines"></div><div class="tr-truth" role="dialog" aria-label="Правда"><small>ПРАВДА</small><b></b><p></p><button type="button">Понял</button></div>';
+  document.body.appendChild(box);
+  const lines = box.querySelector('.tr-lines'), truth = box.querySelector('.tr-truth');
+  let armed = test || store.get('secArm') === '1', stuck = 0, lastAct = Date.now(), running = false, cur = null, timers = [];
+  const sec = document.getElementById('secrets');
+  if (sec && !armed) new IntersectionObserver((es, io) => { if (es.some(e => e.isIntersecting)){ armed = true; store.set('secArm', '1'); io.disconnect(); } }, { threshold: .3 }).observe(sec);
+  ['pointermove', 'keydown', 'scroll', 'pointerdown'].forEach(k => addEventListener(k, () => lastAct = Date.now(), { passive: true }));
+  addEventListener('secret', () => { stuck = 0; });
+  // другая пасхалка на экране — не мешаем
+  const busy = () => document.hidden || document.querySelector('#kscene.on,#j15,#vidm.on,#askm.on,#dan.on,#okabe.on,#p3bg.on,#zzz.on,.fxw')
+    || /\b(kgone|nagi|p3on)\b/.test(document.body.className);
+  function pick(){
+    const got = secGot(), tr = truthGot();
+    const open = SECRETS.map(x => x[0]).filter(id => !got[id] && TRIAL[id]);
+    const fresh = open.filter(id => !tr[id]);
+    const pool = fresh.length ? fresh : open;
+    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+  }
+  const after = (ms, f) => { const h = setTimeout(f, ms); timers.push(h); return h; };
+  function line(html, i, weak){
+    const el = document.createElement('div'); el.className = 'tr-l' + (weak ? ' weak' : '');
+    const fromLeft = i % 2 === 0;
+    el.style.setProperty('--y', (16 + (i * 23) % 56 + Math.random() * 6).toFixed(1) + 'vh');
+    el.style.setProperty('--r', ((fromLeft ? -1 : 1) * (2 + Math.random() * 3)).toFixed(1) + 'deg');
+    el.style.setProperty('--x0', fromLeft ? '-12vw' : '58vw'); el.style.setProperty('--x1', fromLeft ? '34vw' : '6vw');
+    el.innerHTML = html; lines.appendChild(el);
+    setTimeout(() => el.classList.contains('hit') || el.remove(), still ? 6500 : 8200);
+    return el;
+  }
+  function start(){
+    const id = pick(); if (!id || running) return;
+    running = true; cur = id; stuck = 0;
+    const [stmt] = TRIAL[id];
+    const weakHTML = esc(stmt).replace(/\[(.+?)\]/, '<span class="tr-w" role="button" tabindex="0" title="Выстрелить правдой">$1</span>');
+    const fill = FILL.slice().sort(() => Math.random() - .5);
+    box.classList.add('on'); P5.play('swoosh');
+    // три круга по три утверждения, слабое — всегда второе
+    let k = 0;
+    for (let round = 0; round < 3; round++){
+      for (let j = 0; j < 3; j++){
+        const n = k++;
+        after(n * 2300, () => { if (j === 1) line(weakHTML, n, true); else line(esc(fill[(round * 2 + (j ? 1 : 0)) % fill.length]), n, false); });
+      }
+    }
+    after(9 * 2300 + 8200, () => end());
+  }
+  function end(){
+    timers.forEach(clearTimeout); timers = []; running = false; cur = null;
+    box.classList.remove('on', 'shot'); lines.innerHTML = ''; truth.classList.remove('on');
+  }
+  function shoot(w){
+    if (!cur || box.classList.contains('shot')) return;
+    const id = cur, s = SECRETS.find(x => x[0] === id);
+    timers.forEach(clearTimeout); timers = [];
+    box.classList.add('shot');
+    const r = w.getBoundingClientRect(), tx = r.left + r.width / 2, ty = r.top + r.height / 2;
+    const sx = innerWidth - 40, sy = innerHeight - 30, ang = Math.atan2(ty - sy, tx - sx) * 180 / Math.PI;
+    const b = document.createElement('i'); b.className = 'tr-bul'; box.appendChild(b);
+    P5.play('shot');
+    const dur = still ? 1 : 190;
+    b.animate([{ transform: `translate(${sx}px,${sy}px) rotate(${ang}deg) scaleX(.3)` }, { transform: `translate(${tx}px,${ty}px) rotate(${ang}deg) scaleX(1)` }], { duration: dur, easing: 'cubic-bezier(.5,0,1,1)', fill: 'forwards' });
+    setTimeout(() => {
+      b.remove();
+      const boom = document.createElement('i'); boom.className = 'tr-boom'; boom.style.left = tx + 'px'; boom.style.top = ty + 'px'; box.appendChild(boom); setTimeout(() => boom.remove(), 700);
+      const l = w.closest('.tr-l'), cs = getComputedStyle(l); l.style.transform = cs.transform; l.style.opacity = cs.opacity; l.classList.add('hit');
+      lines.querySelectorAll('.tr-l:not(.hit)').forEach(x => x.classList.add('gone'));
+      if (navigator.vibrate) try { navigator.vibrate(30); } catch(e){}
+      const tr = truthGot(); tr[id] = Date.now(); store.set('secTruth', JSON.stringify(tr)); renderSecrets();
+      const cry = document.createElement('div'); cry.className = 'tr-cry'; cry.textContent = 'Ошибаешься!'; box.appendChild(cry); setTimeout(() => cry.remove(), 1300);
+      setTimeout(() => {
+        lines.innerHTML = '';
+        truth.querySelector('b').textContent = `${s[1]} Секрет «???»`;
+        truth.querySelector('p').textContent = TRIAL[id][1];
+        truth.classList.add('on'); P5.play('select');
+        timers.push(setTimeout(end, 16000));
+      }, still ? 300 : 900);
+    }, dur);
+  }
+  box.addEventListener('click', e => { const w = e.target.closest('.tr-w'); if (w){ e.preventDefault(); shoot(w); return; } if (e.target.closest('.tr-truth button')) end(); });
+  box.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.tr-w')){ e.preventDefault(); shoot(e.target); } });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && running) end(); });
+  // счётчик: только пока гость активен и вкладка на виду
+  setInterval(() => {
+    if (!armed || running || document.hidden || Date.now() - lastAct > 25000) return;
+    if (busy()) return;
+    if (++stuck >= (store.get('secTruthSeen') ? 75 : 90)){ store.set('secTruthSeen', '1'); start(); }
+  }, 1000);
+  if (test) setTimeout(start, 1500);
+})();
+
+/* ===== пасхалка: напечатать «daniel» (или «даниэль», или daniel в русской раскладке — «вфтшуд») — торт со свечами ===== */
+(() => {
+  const box = document.createElement('div'); box.id = 'dan'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'С днём рождения');
+  box.innerHTML = `<div class="bg"></div><video playsinline preload="none" poster="art/egg/daniel.jpg"><source src="art/egg/daniel.webm" type='video/webm; codecs="vp9,opus"'><source src="art/egg/daniel.mp4" type="video/mp4"></video>
+    <button class="x" type="button" aria-label="Закрыть">×</button><button class="snd" type="button" hidden>🔊 Со звуком</button>`;
+  document.body.appendChild(box);
+  const v = box.querySelector('video'), snd = box.querySelector('.snd');
+  let open = false;
+  function show(){
+    if (open) return; open = true; secret('daniel');
+    v.preload = 'auto'; v.currentTime = 0; v.muted = false; snd.hidden = true;
+    const p = v.play(); if (p) p.catch(() => { if (!open) return; v.muted = true; snd.hidden = false; v.play().catch(() => {}); });
+    box.classList.remove('out'); box.classList.add('on');
+  }
+  function close(){ if (!open) return; open = false; v.pause(); box.classList.add('out'); setTimeout(() => { if (!open) box.classList.remove('on', 'out'); }, 500); }
+  box.querySelector('.x').onclick = close;
+  box.addEventListener('click', e => { if (e.target === box || e.target.classList.contains('bg')) close(); });
+  v.addEventListener('ended', () => setTimeout(close, 600));
+  snd.onclick = () => { v.muted = false; v.currentTime = 0; v.play().catch(() => {}); snd.hidden = true; };
+  let buf = '';
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape' && open){ close(); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) return;
+    buf = (buf + e.key.toLowerCase()).slice(-8);
+    if (/(daniel|вфтшуд|даниэль|дэниел)$/.test(buf)){ buf = ''; show(); }
+  });
 })();
