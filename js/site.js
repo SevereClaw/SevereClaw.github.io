@@ -1556,6 +1556,10 @@ async function loadTgMedia(){
   tgmBusy = false;
 }
 const tgImg = (key, url) => TGM[key] || url;
+/* аватарка канала: ссылка от бота тоже протухает — тогда своя копия из art/tg/, а если и её нет — значок Telegram */
+const tgAvLocal = ch => `art/tg/${encodeURIComponent(ch || '')}.webp`;
+window.tgAvFail = img => { const alt = img.dataset.alt; if (alt && !img.src.endsWith(alt)){ img.dataset.alt = ''; img.src = alt; return; }
+  const s = document.createElement('span'); s.className = 'noav'; s.innerHTML = ICONS.tg; img.replaceWith(s); };
 /* фото протухло, а копии от бота нет — показываем официальную вставку поста от Telegram: там картинка всегда свежая */
 const tgEmb = new Set();
 const tgEmbUrl = u => { const m = /^https:\/\/t\.me\/(?:s\/)?([\w]{4,})\/(\d+)/.exec(u || ''); return m ? `https://t.me/${m[1]}/${m[2]}?embed=1&dark=1&userpic=false` : null; };
@@ -1592,7 +1596,7 @@ function renderTelegram(){
   const shown = tgAll ? list : list.slice(0, TG_SHOW);
   tgCards = shown.map(({ c, p }) =>
     `<a class="tp" href="${esc(p.url)}" target="_blank" rel="noopener">
-      <div class="hd">${c.avatar ? `<img src="${esc(tgImg('avatar:' + c.channel, c.avatar))}" alt="" onerror="this.outerHTML='<span class=&quot;noav&quot;>${ICONS.tg.replace(/"/g,'&quot;')}</span>'">` : `<span class="noav">${ICONS.tg}</span>`}<div><b>${esc(c.title)}</b><small>@${esc(c.channel)}</small></div></div>
+      <div class="hd"><img src="${esc(c.avatar ? tgImg('avatar:' + c.channel, c.avatar) : tgAvLocal(c.channel))}" data-alt="${esc(tgAvLocal(c.channel))}" alt="" onerror="tgAvFail(this)"><div><b>${esc(c.title)}</b><small>@${esc(c.channel)}</small></div></div>
       ${tgPhotos(p)}
       ${p.text ? `<p>${esc(p.text)}</p>` : ''}
       <div class="ft"><span>${p.date ? agoLong(p.date) : ''}${p.views ? ' · ' + esc(p.views) + ' просм.' : ''}</span><span>Открыть в Telegram ↗</span></div></a>`);
