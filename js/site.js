@@ -2710,7 +2710,7 @@ function fx(kind, ms, word){
   const NOISE = ['Нет!', 'Неправда!', 'Чушь!', 'Враньё!', 'Не слушай!', 'Это ложь!', 'Хватит!', 'Да кто поверит?!', 'Бред!', 'Тишина!'];
   const box = document.createElement('div'); box.id = 'trial';
   box.innerHTML = `<div class="tr-dim"></div><div class="tr-stage"><div class="tr-world">
-      <div class="tr-room tr-sc"></div><div class="tr-room tr-sc"></div><div class="tr-wall tr-sc"></div><div class="tr-wall tr-sc"></div><div class="tr-floor tr-sc"></div>
+      ${'<div class="tr-room tr-sc"></div>'.repeat(8)}${'<div class="tr-wall tr-sc"></div>'.repeat(8)}<div class="tr-floor tr-sc"></div>
       ${SPK.map((k, i) => `<div class="tr-spk tr-sc" data-i="${i}" style="width:${k.w}px;background-image:url(${k.img})"></div><div class="tr-pod tr-sc"></div>`).join('')}
     </div></div><div class="tr-stage tr-top"><div class="tr-world tr-words"></div></div><div class="tr-scan"></div><div class="tr-flash"></div>
     <div class="tr-hud"><div class="tr-tag"><b>СУД</b><span>над секретом</span></div>
@@ -2727,9 +2727,17 @@ function fx(kind, ms, word){
   const q = c => box.querySelector(c), world = q('.tr-world'), words = q('.tr-words'), truth = q('.tr-truth'), ret = q('.tr-ret'), lifeEl = q('.tr-lives');
   const spkEl = [...box.querySelectorAll('.tr-spk')], podEl = [...box.querySelectorAll('.tr-pod')];
   const floor = q('.tr-floor'), fin = q('.tr-final'), fbar = q('.tr-focus');
-  // зал — замкнутая коробка вокруг круга трибун: камера крутится на 360°, и пустоты за краем нет нигде
-  box.querySelectorAll('.tr-room').forEach((w, i) => { w.style.transform = `translate3d(0px,-420px,${RC + (i ? ROOM : -ROOM)}px) rotateY(${i ? 180 : 0}deg) translate(-50%,-50%)`; });
-  box.querySelectorAll('.tr-wall').forEach((w, i) => { w.style.transform = `translate3d(${i ? ROOM : -ROOM}px,-420px,${RC}px) rotateY(${i ? -90 : 90}deg) translate(-50%,-50%)`; });
+  // зал — замкнутая коробка вокруг круга трибун: камера крутится на 360°, и пустоты за краем нет нигде.
+  // Каждая стена — 4 полосы: огромную плоскость, которая уходит за камеру, браузер иногда не рисует целиком.
+  const SEG = 4, SW = 2 * ROOM / SEG;
+  const wall = (els, side, img) => els.forEach((w, n) => {
+    const k = n >> 2 ? 1 : 0, j = n % SEG, off = -ROOM + SW * (j + .5);   // k — какая из двух стен, off — центр полосы вдоль стены
+    const [x, z, ry] = side === 'z' ? [k ? -off : off, RC + (k ? ROOM : -ROOM), k ? 180 : 0] : [k ? ROOM : -ROOM, RC + (k ? off : -off), k ? -90 : 90];
+    w.style.width = SW + 2 + 'px';   // +2 — без щелей на стыках
+    w.style.backgroundPosition = img ? `${-(SW * j) - (7200 - 2 * ROOM) / 2}px 0` : `${-(SW * j)}px 0`;
+    w.style.transform = `translate3d(${x}px,-420px,${z}px) rotateY(${ry}deg) translate(-50%,-50%)`;
+  });
+  wall([...box.querySelectorAll('.tr-room')], 'z', true); wall([...box.querySelectorAll('.tr-wall')], 'x', false);
   floor.style.transform = `translate3d(0px,${FLOOR}px,${RC}px) rotateX(90deg) translate(-50%,-50%)`;
 
   // ----- кто застрял -----

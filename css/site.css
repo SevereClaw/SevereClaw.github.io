@@ -1156,14 +1156,14 @@ body.kgone :is(header,nav,main,footer,#sbar,#snd,#dusthint,#wander,#saber,#peekr
 #trial{position:fixed;inset:0;z-index:9100;visibility:hidden;overflow:hidden;cursor:none;user-select:none;-webkit-user-select:none;touch-action:none}
 #trial.on{visibility:visible}
 #trial .tr-dim{position:absolute;inset:0;background:rgba(4,5,12,0);transition:background 3s ease,backdrop-filter 3s ease}
-#trial.court .tr-dim{background:rgba(4,5,12,.9)}
+#trial.court .tr-dim{background:#060914}
 #trial .tr-stage{position:absolute;inset:0;perspective:900px;perspective-origin:50% 50%;overflow:hidden}
 #trial .tr-world{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
 #trial .tr-world>*{position:absolute;left:0;top:0;backface-visibility:hidden}
 #trial .tr-sc{opacity:0;transition:opacity 3.2s ease .3s}
 #trial.court .tr-sc{opacity:1}
-#trial .tr-room{width:5200px;height:5400px;background:url(../art/court/room.webp) center/cover;filter:brightness(.62) saturate(1.15)}
-#trial .tr-wall{width:5200px;height:5400px;background:#0b1430 url(../art/court/wall.webp) 0 0/180px 480px;filter:brightness(.5)}
+#trial .tr-room{width:1300px;height:5400px;background:url(../art/court/room.webp) 0 0/7200px 5400px no-repeat;filter:brightness(.62) saturate(1.15)}
+#trial .tr-wall{width:1300px;height:5400px;background:#0b1430 url(../art/court/wall.webp) 0 0/180px 480px;filter:brightness(.5)}
 #trial .tr-floor{width:5200px;height:5200px;background:repeating-conic-gradient(#e8e4dc 0 25%,#101014 0 50%) 0 0/240px 240px;
   -webkit-mask:radial-gradient(closest-side,#000 40%,transparent 100%);mask:radial-gradient(closest-side,#000 40%,transparent 100%)}
 #trial.court .tr-floor{opacity:.42}
