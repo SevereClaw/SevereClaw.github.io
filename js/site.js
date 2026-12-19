@@ -2960,7 +2960,7 @@ function fx(kind, ms, word){
   function pickB(i){ sel = (i + barrel.length) % barrel.length;
     slots.querySelectorAll('button').forEach((b, j) => { b.classList.toggle('on', j === sel); b.setAttribute('aria-checked', j === sel); });
     if (state === 'play') P5.play('hover'); }
-  let lines = [], simT = 0, camT = 0, nextAt = 0, made = 0, weakAt = 1, cur = null, state = 'off', lives = 3, bullet = null, raf = 0, last = 0, ffKey = false, ffBtn = false, endT = null;
+  let slowMoUntil = 0, lines = [], simT = 0, camT = 0, nextAt = 0, made = 0, weakAt = 1, cur = null, state = 'off', lives = 3, bullet = null, raf = 0, last = 0, ffKey = false, ffBtn = false, endT = null;
   let litT = 0, qbs = [], noiseAt = 0, hush = 0, focus = 1, fKey = false, fBtn = false, lastSpk = -1, dirSpk = 1, F = null;
   // noise: фиолетовый выкрик пролетает поперёк кадра; over — утверждение, которое он закрывает
   function mkLine(text, weak, C, noise, over){
@@ -3108,8 +3108,39 @@ function fx(kind, ms, word){
     if (navigator.vibrate) try { navigator.vibrate(30); } catch(e){}
     const tr = truthGot(); tr[cur] = Date.now(); store.set('secTruth', JSON.stringify(tr)); renderSecrets();
     const won = { lives, t: simT, L };
-    pop('tr-cry', 'Ошибаешься!', null, null, 1300);
-    endT = setTimeout(() => finalStart(ok => reveal(won, ok)), still ? 300 : 1100);
+    cutIn(x, y);
+    endT = setTimeout(() => finalStart(ok => vote(() => reveal(won, ok))), still ? 300 : 1900);
+  }
+
+  // ----- попадание: трещина по экрану из точки удара, замедление и врезка «НЕТ, ЭТО НЕ ТАК!» -----
+  function cutIn(x, y){
+    if (!still) slowMoUntil = performance.now() + 900;
+    const W = innerWidth, H = innerHeight, rays = [];
+    for (let i = 0; i < 11; i++){ const a = i / 11 * Math.PI * 2 + rnd(-.2, .2); let px = x, py = y, d = `M${x} ${y}`;
+      for (let k = 0; k < 4; k++){ const l = rnd(60, 220); px += Math.cos(a + rnd(-.35, .35)) * l; py += Math.sin(a + rnd(-.35, .35)) * l; d += ` L${px.toFixed(0)} ${py.toFixed(0)}`; }
+      rays.push(`<path d="${d}"/>`); }
+    const rings = [40, 90, 150].map(r => `<circle cx="${x}" cy="${y}" r="${r + rnd(-10, 10)}"/>`).join('');
+    const cr = pop('tr-crack', '', null, null, 1700);
+    cr.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${rays.join('')}${rings}</svg>`;
+    const ava = ($('av') && $('av').src) || '';
+    const ci = pop('tr-cut', '', null, null, still ? 900 : 1600);
+    ci.innerHTML = `<div class="band"><i class="lines"></i>${ava ? `<img src="${esc(ava)}" alt="">` : ''}<b>НЕТ, ЭТО НЕ ТАК!</b></div>`;
+    P5.play('swoosh');
+  }
+
+  // ----- голосование: три барабана с портретами крутятся и останавливаются на «ЛОЖЬ» -----
+  function vote(after){
+    if (still){ after(); return; }
+    const el = pop('tr-vote', '', null, null, 4200);
+    const faces = SPK.map(k => k.img), N = 14;
+    const reel = r => { const seq = []; for (let i = 0; i < N; i++) seq.push(faces[(i * 3 + r * 2) % faces.length]);
+      return `<div class="rl"><div class="st" style="--n:${N}">${seq.map(f => `<i style="background-image:url(${f})"></i>`).join('')}<i class="lie">ЛОЖЬ</i></div></div>`; };
+    el.innerHTML = `<small>ГОЛОСОВАНИЕ</small><div class="rls">${reel(0)}${reel(1)}${reel(2)}</div><b class="vd">Виновна: ЛОЖЬ</b>`;
+    const sts = [...el.querySelectorAll('.st')];
+    requestAnimationFrame(() => requestAnimationFrame(() => sts.forEach((st, i) => { st.style.transitionDuration = (1.1 + i * .45) + 's'; st.classList.add('go'); })));
+    sts.forEach((st, i) => setTimeout(() => { P5.play('hover'); st.parentNode.classList.add('stop'); }, 1100 + i * 450));
+    setTimeout(() => { el.classList.add('done'); P5.play('select'); shake = .4; }, 1100 + 2 * 450 + 250);
+    setTimeout(after, 3300);
   }
 
   // ----- финальный удар: правда рассыпана кусками предложения, собрать их по порядку -----
@@ -3179,7 +3210,7 @@ function fx(kind, ms, word){
     if (slow !== box.classList.contains('slow')){ box.classList.toggle('slow', slow); if (slow) P5.play('swoosh'); ffSync(); }
     focus = slow ? Math.max(0, focus - dt / 3.2) : Math.min(1, focus + dt / 10);
     fbar.style.setProperty('--f', focus.toFixed(3)); fbar.classList.toggle('empty', focus < .02);
-    const sp = slow ? SLOW : box.classList.contains('ff') ? FF : 1;
+    const sp = (slow ? SLOW : box.classList.contains('ff') ? FF : 1) * (now < slowMoUntil ? .18 : 1);
     camT += dt * sp; shake = Math.max(0, shake - dt * 2.4);
     if (state === 'final' && F && !F.done){ const k = clamp((now - F.t0) / F.dur); fin.style.setProperty('--t', (1 - k).toFixed(3)); if (k >= 1) finalEnd(false); }
     if (state === 'play'){
@@ -3248,14 +3279,27 @@ function fx(kind, ms, word){
 
   setInterval(() => {
     if (!armed || state !== 'off' || document.hidden || Date.now() - lastAct > 25000 || busy()) return;
-    if (++stuck >= (store.get('secTruthSeen') ? 75 : 90)){ store.set('secTruthSeen', '1'); start(); }
+    if (++stuck >= (store.get('secTruthSeen') ? 75 : 90)){ store.set('secTruthSeen', '1'); stuck = 0; askTrial(); }
   }, 1000);
   if (test) setTimeout(start, 1500);
+  // перед автозапуском — спросить. «Потом» — ещё 3 минуты тишины; дважды отказался — в этот заход больше не предлагаем
+  let asked = null, declines = 0;
+  function askTrial(){
+    if (asked || declines >= 2 || !pick()) return;
+    asked = document.createElement('div'); asked.id = 'trask'; asked.setAttribute('role', 'dialog');
+    asked.innerHTML = `<span class="bear">🐻</span><div><b>Застрял, да? У-пу-пу…</b><small>Могу созвать суд — там подскажут один секрет.</small>
+      <div class="bt"><button type="button" class="go">⚖ Начать суд</button><button type="button" class="no">Потом</button></div></div>`;
+    document.body.appendChild(asked); requestAnimationFrame(() => asked.classList.add('on'));
+    const close = yes => { if (!asked) return; const a = asked; asked = null; clearTimeout(a._t); a.classList.remove('on'); setTimeout(() => a.remove(), 400);
+      if (yes) start(); else { declines++; stuck = -180; } };
+    asked.querySelector('.go').onclick = () => close(true); asked.querySelector('.no').onclick = () => close(false);
+    asked._t = setTimeout(() => close(false), 15000);
+  }
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-trial],#secTrial'); if (!b || b.disabled) return;
     e.preventDefault(); start(b.dataset.trial || null);
   });
-  window.__trial = { start, end, state: () => ({ state, lives, cur, simT, made, lines: lines.length, weakAge: (lines.find(L => L.weak) || {}).t0 != null ? simT - lines.find(L => L.weak).t0 : null, sel: barrel[sel],
+  window.__trial = { start, end, cutIn, vote, askTrial, state: () => ({ state, lives, cur, simT, made, lines: lines.length, weakAge: (lines.find(L => L.weak) || {}).t0 != null ? simT - lines.find(L => L.weak).t0 : null, sel: barrel[sel],
     focus, hush, noise: lines.filter(L => L.noise && !L.hit).length, final: F && { parts: F.parts, pos: F.pos, done: F.done }, yaw: cam.yaw }) };
 })();
 

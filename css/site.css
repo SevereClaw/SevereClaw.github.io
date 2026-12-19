@@ -1563,3 +1563,47 @@ body.kgone :is(header,nav,main,footer,#sbar,#snd,#dusthint,#wander,#saber,#peekr
 .chg .t1{isolation:isolate}
 .gbtns .btn-st{background:#1b2838;border-color:#66c0f4;color:#fff}
 .gbtns .btn-st:hover{color:var(--ink)}
+/* суд: трещина, врезка, голосование, вопрос перед стартом */
+#trial .tr-crack{position:absolute;inset:0;z-index:3;pointer-events:none;animation:trCrack 1.7s ease-out both}
+#trial .tr-crack svg{width:100%;height:100%}
+#trial .tr-crack path,#trial .tr-crack circle{fill:none;stroke:rgba(255,255,255,.85);stroke-width:2;stroke-linejoin:bevel;filter:drop-shadow(0 0 4px #ffd43b);stroke-dasharray:1400;stroke-dashoffset:1400;animation:trCrackDraw .25s ease-out forwards}
+#trial .tr-crack circle{stroke-width:1.2;stroke:rgba(255,255,255,.55)}
+@keyframes trCrackDraw{to{stroke-dashoffset:0}}
+@keyframes trCrack{0%,60%{opacity:1}100%{opacity:0;transform:translateY(40px)}}
+#trial .tr-cut{position:absolute;inset:0;z-index:5;pointer-events:none;display:flex;align-items:center}
+#trial .tr-cut .band{position:relative;width:100%;height:min(30vh,240px);display:flex;align-items:center;gap:3vw;padding:0 6vw;overflow:hidden;
+  background:linear-gradient(90deg,#b80f2e,#ff2e55 50%,#b80f2e);transform:skewY(-6deg);box-shadow:0 0 0 6px #ffd43b,0 0 60px rgba(255,40,80,.6);animation:trCut 1.6s cubic-bezier(.2,.9,.2,1) both}
+#trial .tr-cut .lines{position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.14) 0 2px,transparent 2px 40px);animation:trLines .3s linear infinite}
+#trial .tr-cut img{position:relative;height:150%;aspect-ratio:1;object-fit:cover;border-radius:50%;border:5px solid #ffd43b;transform:skewY(6deg);animation:trCutAva 1.6s cubic-bezier(.2,.9,.2,1) both}
+#trial .tr-cut b{position:relative;font:700 italic clamp(40px,8vw,120px)/1 Oswald,sans-serif;letter-spacing:.02em;color:#fff;white-space:nowrap;
+  text-shadow:5px 5px 0 #4a0010,0 0 20px rgba(255,255,255,.5);transform:skewY(6deg);animation:trCutTxt 1.6s cubic-bezier(.2,.9,.2,1) both}
+@keyframes trCut{0%{transform:skewY(-6deg) scaleY(0)}12%{transform:skewY(-6deg) scaleY(1)}82%{transform:skewY(-6deg) scaleY(1);opacity:1}100%{transform:skewY(-6deg) scaleY(0);opacity:0}}
+@keyframes trCutTxt{0%{transform:skewY(6deg) translateX(60vw)}18%{transform:skewY(6deg) translateX(0)}80%{transform:skewY(6deg) translateX(-2vw)}100%{transform:skewY(6deg) translateX(-60vw)}}
+@keyframes trCutAva{0%{transform:skewY(6deg) translateX(-40vw)}20%{transform:skewY(6deg) translateX(0)}100%{transform:skewY(6deg) translateX(-1vw)}}
+@keyframes trLines{to{background-position:40px 0}}
+#trial .tr-vote{position:absolute;left:50%;top:44%;z-index:5;transform:translate(-50%,-50%);text-align:center;pointer-events:none;animation:trVoteIn .35s ease-out both}
+#trial .tr-vote small{display:block;font:700 14px Rubik,sans-serif;letter-spacing:.4em;color:#ffd43b;margin-bottom:10px}
+#trial .tr-vote .rls{display:flex;gap:10px;padding:12px;background:#1a0a10;border:4px solid #ffd43b;box-shadow:0 0 40px rgba(255,190,0,.35),inset 0 0 20px #000}
+#trial .tr-vote .rl{width:clamp(90px,14vw,140px);height:clamp(90px,14vw,140px);overflow:hidden;background:#000;border:2px solid #5a3a00}
+#trial .tr-vote .st{display:flex;flex-direction:column;transition:transform 1s cubic-bezier(.15,.85,.25,1.08)}
+#trial .tr-vote .st.go{transform:translateY(calc(-100% * var(--n) / (var(--n) + 1)))}
+#trial .tr-vote .st i{flex:none;width:100%;aspect-ratio:1;background:#222 50% 4%/220% auto no-repeat;filter:saturate(.8)}
+#trial .tr-vote .st i.lie{display:grid;place-items:center;background:radial-gradient(#ff2e55,#7a0018);font:700 italic clamp(22px,3.4vw,34px) Oswald,sans-serif;color:#fff;text-shadow:3px 3px 0 #3a000a;filter:none}
+#trial .tr-vote .rl.stop{animation:trReel .25s ease-out}
+@keyframes trReel{50%{transform:translateY(6px)}}
+#trial .tr-vote .vd{display:block;margin-top:12px;font:700 italic clamp(26px,4.5vw,48px)/1 Oswald,sans-serif;color:#ff2e55;text-shadow:3px 3px 0 #000,0 0 20px rgba(255,46,85,.6);opacity:0;transform:scale(2)}
+#trial .tr-vote.done .vd{opacity:1;transform:none;transition:opacity .2s,transform .35s cubic-bezier(.3,1.6,.5,1)}
+#trial .tr-vote.done .rls{animation:trVoteWin .6s ease-out 2}
+@keyframes trVoteWin{50%{box-shadow:0 0 80px rgba(255,46,85,.9),inset 0 0 20px #000;border-color:#ff2e55}}
+@keyframes trVoteIn{from{opacity:0;transform:translate(-50%,-50%) scale(.8)}}
+#trask{position:fixed;right:20px;bottom:24px;z-index:9300;display:flex;gap:12px;align-items:flex-start;max-width:min(360px,calc(100vw - 40px));padding:14px 16px;
+  background:#120a10;border:2px solid #ffd43b;box-shadow:6px 6px 0 #b80f2e,0 10px 40px rgba(0,0,0,.5);transform:translateX(120%) rotate(3deg);transition:transform .45s cubic-bezier(.2,1.3,.4,1)}
+#trask.on{transform:none}
+#trask .bear{font-size:38px;line-height:1;animation:trBear 1.6s ease-in-out infinite}
+@keyframes trBear{50%{transform:rotate(-10deg) translateY(-3px)}}
+#trask b{display:block;font:700 17px Oswald,sans-serif;color:#ffd43b;letter-spacing:.02em}
+#trask small{display:block;margin-top:3px;font-size:13px;color:#e6c3cd}
+#trask .bt{display:flex;gap:8px;margin-top:10px}
+#trask button{font:600 13px Rubik,sans-serif;padding:7px 12px;cursor:pointer;border:0}
+#trask .go{background:#ffd43b;color:#1a0a10}
+#trask .no{background:none;color:#c9a9b4;border:1px solid #5a3a45}
