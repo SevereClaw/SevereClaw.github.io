@@ -151,7 +151,7 @@ module.exports = [
     shots: [['0.mp4', 720, 404, 'Вход в Windows'], ['1.webp', 980, 620, 'Лаунчер с живым предпросмотром']] },
 
   { slug: 'lunashot', repo: 'LunaShot', name: 'LunaShot', look: 'p3', os: 'Windows', osLd: 'Windows',
-    file: 'lunashot.exe', soon: true,
+    file: 'lunashot.exe', size: '2,5 МБ',
     lead: 'Скриншотер в духе Persona 3. Экран уходит под синюю воду, а в момент снимка разлетается осколками стекла.',
     seo: 'LunaShot — бесплатный скриншотер для Windows в духе Persona 3: выделяешь область, экран разлетается осколками, снимок уже в буфере обмена и в папке.',
     does: [
