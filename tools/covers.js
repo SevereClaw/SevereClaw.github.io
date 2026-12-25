@@ -16,7 +16,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await g.screenshot({ path: path.join(ROOT, 'art/apps', p.slug, 'og.jpg'), type: 'jpeg', quality: 86 });
     await g.setViewportSize({ width: 800, height: 420 });
     await g.addStyleTag({ content: p.shots.length
-      ? `.say{display:none!important}.hero{height:420px!important;padding:0!important;grid-template-columns:1fr!important}.hero::before{top:0!important;height:auto!important;clip-path:polygon(62% 0,100% 0,100% 100%,38% 100%)!important}.main{width:${p.shots[0][2] < p.shots[0][1] / 2 ? 640 : 560}px!important;justify-self:center}.main.tall{width:400px!important;align-self:start;margin-top:26px!important}`
+      ? `.say{display:none!important}.hero{height:420px!important;padding:0!important;grid-template-columns:1fr!important}.hero::before{top:0!important;height:auto!important;clip-path:polygon(62% 0,100% 0,100% 100%,38% 100%)!important}.main{width:${p.shots[0][2] < p.shots[0][1] / 2 ? 640 : 560}px!important;justify-self:center}.main.tall{width:400px!important;align-self:start;margin-top:26px!important}${p.shots[0][2] > p.shots[0][1] * .75 ? '.main{align-self:start;margin-top:26px!important}' : ''}`
       : '.hero::before{top:0!important;height:auto!important;clip-path:polygon(88% 0,100% 0,100% 100%,76% 100%)!important}.lead{display:none!important}.hero{height:420px!important;padding:0 48px!important}h1{font-size:96px!important}' });
     await g.screenshot({ path: path.join(ROOT, 'art/apps', p.slug, 'card.jpg'), type: 'jpeg', quality: 84 }); await g.close();
   }));

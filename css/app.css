@@ -38,7 +38,7 @@ section,.more{padding-block:clamp(44px,6vw,88px)}
 .main :is(img,video){position:relative;width:100%;background:#0b0b0f}
 .main img,.gal img{cursor:zoom-in}
 .main.tall{width:min(100%,400px);justify-self:center}
-.p4 .main::before{background:#fff}.cyber .main::before,.rose .main::before{background:var(--plate)}
+:is(.p4,.p5) .main::before{background:#fff}.cyber .main::before,.rose .main::before{background:var(--plate)}
 .plain .hero{grid-template-columns:minmax(0,1fr);padding-block:clamp(36px,6vw,96px) clamp(64px,9vw,140px)}
 .plain h1{font-size:clamp(54px,11.5vw,168px);max-width:7em}
 .plain .hero::before{clip-path:polygon(84% 0,100% 0,100% 100%,70% 100%)}

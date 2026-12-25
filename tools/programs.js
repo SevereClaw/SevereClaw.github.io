@@ -47,7 +47,7 @@ module.exports = [
       ['Запись вечера', 'Одна кнопка пишет весь разговор в MP3. А последние 10 секунд Discord можно превратить в звук для саундборда.'] ],
     start: ['Установи <a href="https://vb-audio.com/Voicemeeter/banana.htm" rel="noopener" target="_blank">Voicemeeter Banana</a>: весь звук идёт через него.', 'Скачай Steal Your Voice и запусти. Устанавливать не нужно.', 'При первом запуске откроется обучение. Потом нажми «Автонастройка».'],
     note: 'Работает с Voicemeeter Standard, Banana и Potato. Лучше всего — с Banana.',
-    shots: [] },
+    shots: [['1.webp', 1040, 1048, 'Голос и пресеты']] },
 
   { slug: 'attackonshadow', repo: 'AttackOnShadow', name: 'Attack On Shadow', look: 'p3', os: 'Windows 10 и 11', osLd: 'Windows',
     file: 'AttackOnShadow.exe', size: '0,3 МБ',
@@ -106,7 +106,7 @@ module.exports = [
       ['Невидимка', 'Прячет статус на полчаса, час или три. А после 10 минут паузы он уберётся сам.'] ],
     start: ['Скачай и запусти программу. Discord должен быть открыт на этом же компьютере, не в браузере.', 'Откроется окно «Подключение к Discord»: оно проведёт по шагам, это пара минут и один раз.', 'Включи музыку. Секунд через 10 она появится в профиле.'],
     note: 'Windows может показать предупреждение о неизвестной программе. Нажми «Подробнее», затем «Выполнить в любом случае».',
-    shots: [] },
+    shots: [['1.webp', 582, 941, 'Главное окно']] },
 
   { slug: 'tvphone', repo: 'TVPhone', name: 'TVPhone', look: 'p4', os: 'Windows и телефон на Android', osLd: 'Windows',
     lead: 'Экран Android-телефона в окне на компьютере. По Wi-Fi, без проводов и командной строки.',
