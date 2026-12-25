@@ -2022,6 +2022,7 @@ async function loadGist(){
     if (aTxt){ const first = !ACT; ACT = JSON.parse(aTxt); if (first && P) renderNow(); renderMusic(); renderGames(); renderShinri(); renderMoments(); renderAnime(); renderAnimePanel(); renderYouTube(); renderTelegram(); renderSteam(); renderCommits(); }
     renderPrograms(); renderRunning(); renderYear();
     if (STALE_P) renderLastSeen();
+    Bell.update();
   } catch(e){ console.warn('loadGist', e); }
 }
 
@@ -2557,6 +2558,132 @@ addEventListener('keydown', e => { if (e.key === 'Escape'){ if ($('vidm').classL
   requestAnimationFrame(() => box.classList.add('on')); secret('june15');
   // сначала со звуком; если браузер не разрешает звук без нажатия — без звука и кнопка «Со звуком»
   v.play().catch(() => { v.muted = true; snd.hidden = false; v.play().catch(() => { snd.hidden = false; }); });
+})();
+
+/* ================= колокольчик: что конкретно обновилось на сайте =================
+   Лента собирается из тех же данных, что и разделы (их приносит бот), сервер для этого не нужен.
+   Что гость уже видел, помнит его браузер (bellSeen); выключенные темы — bellOff.
+   Первый раз «новым» считается то, что появилось за последние 3 дня. */
+const Bell = (() => {
+  const DAY = 864e5, KEEP = 30 * DAY, FIRST = 3 * DAY, MAX = 40;
+  const KINDS = [["prog", "Новые версии программ"], ["site", "Изменения на сайте"], ["clip", "Клипы в «Моментах»"], ["yt", "Видео на YouTube"], ["tg", "Посты в Telegram"],
+    ["shinri", "Матчи и достижения в Shinri"], ["rev", "Отзывы обо мне и программах"], ["qa", "Ответы на вопросы"], ["anime", "Аниме"], ["steam", "Достижения Steam"], ["git", "Правки в коде программ"]];
+  const json = (k, d) => { try { const v = JSON.parse(store.get(k)); return v == null ? d : v; } catch(e){ return d; } };
+  let off = new Set(json('bellOff', ['git'])), mem = json('bellSeen', null), seen = new Set(mem && mem.ids || []);
+  let list = [], hot = new Set(), known = null, setup = false;
+  const btn = $('bell'), pan = $('bellp'), box = $('bellL'), num = $('bellN');
+  const isOpen = () => btn.getAttribute('aria-expanded') === 'true';
+  const save = () => store.set('bellSeen', JSON.stringify({ base: mem.base, ids: [...seen].slice(-900) }));
+  const fresh = e => e.at >= mem.base && !seen.has(e.id);
+  const cut = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
+  const B = s => `<b>${esc(s)}</b>`;
+  const names = (a, n = 3) => { a = [...new Set(a.filter(Boolean))]; return a.slice(0, n).map(B).join(', ') + (a.length > n ? ` и ещё ${a.length - n}` : ''); };
+  const li = a => a.slice(0, 3).map(x => `<i class="li">${esc(cut(x, 140))}</i>`).join('') + (a.length > 3 ? `<i>и ещё ${a.length - 3}</i>` : '');
+  // из описания релиза — только само новое, без «скачай и запусти», номеров сборок и шагов установки
+  const NOISE = /^(скача|как (запустить|установить)|какой файл|установка|чтобы перенести|настройки хранятся|сборка из|если стоит|новое[.:]?$|что нового|x86|\d+[.)] )/i;
+  const notes = r => (r.notes || []).filter(t => t && !NOISE.test(t.trim()) && !(t.length < 45 && /\d+\.\d+/.test(t)));
+  const https = u => /^https:\/\//.test(u || '') ? u : '';
+
+  // одно событие: id, kind — тема, at — когда, g — с чем объединять (в пределах дня), x — данные
+  function collect(){
+    const out = [], add = (kind, id, at, g, x) => { at = +new Date(at || 0); if (at && at <= Date.now() + 6e5 && Date.now() - at < KEEP) out.push({ kind, id, at, g, x }); };
+    const A = ACT || {}, S = A.shinri || {}, an = A.anime || {};
+    Object.entries(A.programs || {}).forEach(([repo, r]) => r && r.tag && add('prog', `p:${repo}:${r.tag}`, r.at, '', { repo, ...r }));
+    (A.commits || []).forEach(c => { if (!c || !c.repo || /^merge\b/i.test(c.msg || '')) return;
+      const own = /\.github\.io$/i.test(c.repo); add(own ? 'site' : 'git', 'c:' + c.sha, c.time, own ? 'site' : 'git:' + c.repo, c); });
+    (A.clips || []).forEach(c => c && c.url && clipAlive(c) && add('clip', 'v:' + c.id, c.posted || c.time, 'clip', c));
+    ((A.youtube || {}).videos || []).forEach(v => add('yt', 'y:' + v.id, v.published, '', v));
+    (A.telegram || []).forEach(c => (c.posts || [c.post]).filter(Boolean).forEach(p => add('tg', 't:' + (p.id || p.url), p.date, '', { c, p })));
+    (S.matches || []).forEach(m => add('shinri', 'm:' + m.start, m.end, 'match', m));
+    (S.achievements || []).forEach(a => a.done && add('shinri', 'a:' + a.id, a.at, 'ach', a));
+    ((S.profile || {}).reviews || []).forEach(r => add('rev', `r:${r.author}:${r.at}`, r.at, '', r));
+    (REVIEWS || []).forEach(r => add('rev', 'pr:' + r.id, r.time, '', r));
+    (ASKS || []).forEach(a => a && a.q && a.a && add('qa', 'q:' + a.id, a.at || a.qt, '', a));
+    (an.list || []).forEach(x => add('anime', `w:${x.title}:${x.ep || 0}`, x.updated, '', { ...x, now: true }));
+    (an.done || []).forEach(x => add('anime', 'd:' + x.title, x.updated, 'done', x));
+    ((A.achievements || {}).recent || []).forEach(a => add('steam', `s:${a.appid}:${a.name}`, a.at, 'steam', a));
+    return out.sort((a, b) => b.at - a.at);
+  }
+  // похожее за один день — одной строкой: «3 новых клипа», а не три уведомления
+  function group(evs){
+    const m = new Map();
+    evs.forEach(e => { const k = e.g ? e.g + '|' + new Date(e.at).toDateString() : e.id; m.has(k) ? m.get(k).push(e) : m.set(k, [e]); });
+    return [...m.values()].slice(0, MAX);
+  }
+  const card = repo => [...document.querySelectorAll('#grid .pj')].find(c => (c.dataset.repo || '').toLowerCase() === repo.toLowerCase());
+  const title = repo => (PROJECTS.find(p => p.repo.toLowerCase() === repo.toLowerCase()) || {}).title || repo;
+  const face = x => { const i = x.char ? shinriChar(x.charId || x.char) || shinriChar(x.char) : null; return x.char ? shAvatar(x.charId || (i && i.id)) || '' : ''; };
+  // как показать: ic — значок, img — картинка поверх него, html — текст, sec/el — куда вести, run — что открыть
+  function view(g){
+    const { kind, x, g: gk } = g[0], n = g.length, xs = g.map(e => e.x);
+    if (kind === 'prog') return { ic: '⬇', img: PAGES[x.repo] ? `art/apps/${PAGES[x.repo]}/card.jpg` : '', html: `Вышла новая версия ${B(title(x.repo))} ${esc(x.tag)}${li(notes(x).slice(0, 3))}`, sec: 'projects', el: () => card(x.repo) };
+    if (kind === 'site') return { ic: '✦', html: `${B('Сайт обновился')}${li(xs.map(c => c.msg))}`, sec: 'changes', el: () => $('cm') };
+    if (kind === 'git') return { ic: '⌨', html: `${n} ${pl(n, 'правка', 'правки', 'правок')} в коде ${B(title(x.repo))}${li(xs.map(c => c.msg))}`, sec: 'changes', el: () => $('cm') };
+    if (kind === 'clip') return { ic: '🎬', img: face(x), html: (n > 1 ? `${n} ${pl(n, 'новый клип', 'новых клипа', 'новых клипов')} в «Моментах»: ` : 'Новый клип в «Моментах»: ') + names(xs.map(c => clipTitle(c))) + (xs.some(c => c.char) ? ` · за ${esc([...new Set(xs.map(c => c.char).filter(Boolean))].slice(0, 3).join(', '))}` : ''),
+      sec: 'moments', el: () => $('mom'), run: n === 1 ? () => openClip(x) : null };
+    if (kind === 'yt') return { ic: '▶', img: `https://i.ytimg.com/vi/${encodeURIComponent(x.id)}/default.jpg`, html: `${x.short ? 'Новый Shorts' : 'Новое видео'} на YouTube: ${B(x.title)}`, sec: 'youtube', el: () => $('yt') };
+    if (kind === 'tg') return { ic: '✈', img: tgAvLocal(x.c.channel), html: `Новый пост в Telegram ${B(x.c.title || x.c.channel)}${x.p.text ? `<i>${esc(cut(x.p.text, 120))}</i>` : (x.p.photos || []).length || x.p.photo ? '<i>Фото</i>' : ''}`,
+      sec: 'telegram', el: () => [...document.querySelectorAll('#tgl .tp')].find(a => a.getAttribute('href') === x.p.url) };
+    if (gk === 'match'){ const ch = xs.map(m => m.char); return { ic: '⚖', img: face(xs.find(m => m.char) || {}), html: (n > 1 ? `Сыграл ${n} ${pl(n, 'матч', 'матча', 'матчей')} в Shinri Trial` : 'Сыграл матч в Shinri Trial') + (ch.some(Boolean) ? ' за ' + names(ch) : ''), sec: 'shinri', el: () => $('shinriBox').firstElementChild }; }
+    if (gk === 'ach') return { ic: esc(x.icon || '🏆'), html: (n > 1 ? `Открыл ${n} ${pl(n, 'достижение', 'достижения', 'достижений')} в Shinri: ` : 'Открыл достижение в Shinri: ') + names(xs.map(a => a.title)) + (n === 1 && x.desc ? `<i>${esc(x.desc)}</i>` : ''), sec: 'shinri', el: () => document.querySelector('#shinri .achhd') };
+    if (kind === 'rev' && x.repo) return { ic: esc((x.name || '★').slice(0, 1).toUpperCase()), html: `Новый отзыв на ${B(title(x.repo))}${x.name ? ' от ' + B(x.name) : ''}, ${starStr(x.stars)}${x.text ? `<i>${esc(cut(x.text, 120))}</i>` : ''}`, run: () => openReviews(x.repo) };
+    if (kind === 'rev') return { ic: esc([...(x.author || '★')][0].toUpperCase()), html: `Новый отзыв обо мне на Shinri Reviews от ${B(x.author || 'игрока')}${x.rating ? ', ' + starStr(x.rating) : ''}${x.text ? `<i>${esc(cut(x.text, 120))}</i>` : ''}`, sec: 'shinri', el: () => document.querySelector('#shinri .shp') };
+    if (kind === 'qa') return { ic: '💬', html: `Ответил на вопрос: ${B(cut(x.q, 90))}<i>${esc(cut(x.a, 120))}</i>`, sec: 'qa', el: () => $('qaList') };
+    if (gk === 'done') return { ic: '✓', img: https(x.img), html: (n > 1 ? `Досмотрел ${n} аниме: ` : 'Досмотрел аниме ') + names(xs.map(a => a.title)), run: openAnp };
+    if (kind === 'anime') return { ic: '▶', img: https(x.img), html: x.ep ? `Смотрю ${B(x.title)}: ${esc(x.ep)} серия${x.total ? ' из ' + esc(x.total) : ''}` : `Начинаю смотреть ${B(x.title)}`, sec: 'anime', el: () => $('anList') };
+    return { ic: '🏆', img: https(x.icon), html: `${n > 1 ? `${n} ${pl(n, 'новое достижение', 'новых достижения', 'новых достижений')}` : 'Новое достижение'} в Steam: ${names(xs.map(a => a.name))} · ${esc([...new Set(xs.map(a => a.game))].slice(0, 2).join(', '))}`, sec: 'steam', el: () => $('steam') };
+  }
+  function draw(){
+    const evs = list.filter(e => !off.has(e.kind)), n = group(evs.filter(fresh)).length;
+    num.hidden = !n; num.textContent = n > 9 ? '9+' : n;
+    btn.setAttribute('aria-label', n ? `Уведомления: ${n} ${pl(n, 'новое', 'новых', 'новых')}` : 'Уведомления');
+    if (!isOpen()) return;
+    $('bellT').textContent = setup ? 'О чём уведомлять' : 'Уведомления'; $('bellS').setAttribute('aria-pressed', setup);
+    let html;
+    if (setup) html = KINDS.map(([k, t]) => `<label class="bset"><span>${t}</span><input type="checkbox" role="switch" data-k="${k}"${off.has(k) ? '' : ' checked'}></label>`).join('')
+      + '<p class="bnote">Настройки и отметки о прочитанном хранятся только в твоём браузере.</p>';
+    else {
+      const gs = group(evs); pan._go = gs.map(view);
+      html = gs.map((g, i) => { const v = pan._go[i];
+        return `<button type="button" class="bi${g.some(e => hot.has(e.id)) ? ' new' : ''}" data-i="${i}"><span class="av">${v.ic}${v.img ? `<img src="${esc(v.img)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span><span class="tx">${v.html}<time>${agoLong(g[0].at)}</time></span></button>`; }).join('')
+        || `<div class="bempty">${ACT ? 'Пока ничего нового. Загляни позже.' : 'Загружаю новости…'}</div>`;
+    }
+    if (box._h !== html){ box._h = html; box.innerHTML = html; }
+  }
+  function ring(){ btn.classList.remove('ring'); void btn.offsetWidth; btn.classList.add('ring'); }
+  function read(){ list.forEach(e => { if (off.has(e.kind)) return; if (fresh(e)) hot.add(e.id); seen.add(e.id); }); if (mem) save(); }
+  // пришли данные (раз в 30 секунд): пересобрать ленту, о появившемся при госте — сказать сразу
+  function update(){
+    if (!ACT) return;
+    list = collect();
+    if (!mem){ mem = { base: Date.now() - FIRST }; save(); }
+    const add = known ? list.filter(e => !known.has(e.id) && fresh(e) && !off.has(e.kind)) : [];
+    const first = !known; known = new Set([...(known || []), ...list.map(e => e.id)]);
+    if (isOpen() && !setup) read();
+    draw();
+    if (add.length && !isOpen()){ ring(); const t = document.createElement('i'); t.innerHTML = view(group(add)[0]).html.split('<i')[0]; toast('🔔 ' + cut(t.textContent, 110)); }
+    else if (first && !num.hidden) ring();
+  }
+  function open(){ setup = false; hot = new Set(); btn.setAttribute('aria-expanded', 'true'); if (mem) read(); pan.hidden = false; draw(); box.scrollTop = 0; requestAnimationFrame(() => pan.classList.add('on')); }
+  function close(){ if (!isOpen()) return; btn.setAttribute('aria-expanded', 'false'); pan.classList.remove('on'); setTimeout(() => { if (!isOpen()) pan.hidden = true; }, 200); }
+  function follow(v){
+    close(); if (v.run) return v.run();
+    const own = $(v.sec), sec = own && own.closest('main > section'); if (!sec || sec.style.display === 'none') return;
+    const a = document.querySelector(`nav a[href="#${sec.id}"]`); P5.go(sec, a ? a.textContent.trim() : '');
+    setTimeout(() => { const el = v.el && v.el(); if (!el || !el.offsetWidth) return;
+      const r = el.getBoundingClientRect(), c = el.closest('.clamped'); if (c && r.top > c.getBoundingClientRect().bottom - 60) return;   // на телефоне свёрнуто — остаёмся у заголовка раздела
+      scrollTo({ top: Math.max(0, r.top + scrollY - (r.height < innerHeight * .7 ? (innerHeight - r.height) / 2 : 90)), behavior: 'instant' });
+      el.classList.remove('bhl'); void el.offsetWidth; el.classList.add('bhl'); setTimeout(() => el.classList.remove('bhl'), 1900); }, 460);
+  }
+  btn.onclick = () => isOpen() ? close() : open();
+  $('bellS').onclick = () => { setup = !setup; if (!setup && mem) read(); draw(); box.scrollTop = 0; };
+  box.addEventListener('click', e => { const b = e.target.closest('.bi'); if (b) follow(pan._go[+b.dataset.i]); });
+  box.addEventListener('change', e => { const k = e.target.dataset.k; if (!k) return; e.target.checked ? off.delete(k) : off.add(k); store.set('bellOff', JSON.stringify([...off])); box._h = null; draw();
+    const again = box.querySelector(`[data-k="${k}"]`); if (again) again.focus(); });
+  document.addEventListener('pointerdown', e => { if (isOpen() && !e.target.closest('#bell,#bellp')) close(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen()){ close(); btn.focus(); } });
+  addEventListener('storage', e => { if (e.key === 'bellSeen'){ const m = json('bellSeen', null); if (m){ mem = m; (m.ids || []).forEach(i => seen.add(i)); draw(); } } });   // прочитал в другой вкладке
+  return { update };
 })();
 
 loadGist();
