@@ -80,6 +80,10 @@ const isMyVictim = v => { const m = myVictim(); if (!m || !v) return false;
   store.set('myShinri', JSON.stringify({ id: k.trim(), nick: k.trim() })); })();   // подходит и id профиля, и ник   // до того, как ниже заведём гостю id
 function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.h); toast.h=setTimeout(()=>el.classList.remove('on'),4000); }
 
+/* раздел просмотрен, когда дошёл до середины экрана. Доля видимой площади не годится:
+   раздел в несколько экранов высотой никогда не набрал бы и 20% */
+const SEC_SEEN = { rootMargin: '-35% 0px -35% 0px', threshold: 0 };
+
 /* ================= секреты для гостей: найденные хранятся в браузере гостя, в разделе «Секреты» — подсказки ================= */
 const SECRETS = [
   ["upupu",   "🐻", "У-пу-пу",            "Нашёл того, кто живёт в углу",          "Кто-то смеётся «у-пу-пу». Набери его смех — или постучи пять раз по смерти внизу"],
@@ -958,7 +962,7 @@ async function geo(){
 function trackStay(vid){
   const t0 = Date.now(); let shown = 0, since = document.hidden ? 0 : t0, depth = 0, sentAt = 0;
   const seen = new Set(), clicks = [];
-  const io2 = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) seen.add(e.target.id); }), { threshold: .35 });
+  const io2 = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) seen.add(e.target.id); }), SEC_SEEN);
   document.querySelectorAll('main section[id]').forEach(s => io2.observe(s));
   addEventListener('scroll', () => { const h = document.documentElement.scrollHeight - innerHeight; if (h > 0) depth = Math.max(depth, Math.round(scrollY / h * 100)); }, { passive: true });
   document.addEventListener('click', e => {
@@ -1250,10 +1254,12 @@ function shProfileHTML(p){
   return `<div class="sub" style="margin-top:26px">Shinri Reviews<small>что про меня пишут игроки</small></div>${card}${list}`;
 }
 function renderShinri(){
-  const box = $('shinri'); if (!box) return;
+  const box = $('shinriBox'); if (!box) return;
   const S = ACT && ACT.shinri;
   const prof = shProfileHTML(S && S.profile);
-  if (!S || (!(S.matches || []).length && !prof)){ box.innerHTML = ''; return; }
+  const none = !S || (!(S.matches || []).length && !prof);
+  $('shinri').style.display = none ? 'none' : '';
+  if (none){ box.innerHTML = ''; return; }
   let last = "", hist = "";
   if ((S.matches || []).length){
     const [m, ...prev] = S.matches;
@@ -1455,7 +1461,8 @@ function renderShinri(){
       ${a.done ? `<em class="tl">${TIER[a.tier][1]}${a.at ? " · " + new Date(a.at).toLocaleDateString("ru-RU", { day: "numeric", month: "short" }) : ""}</em>`
         : `<i class="pg"><u style="width:${Math.round(a.progress[0] / a.progress[1] * 100)}%"></u></i><em class="pn">${a.progress[0]} / ${a.progress[1]}${near(a) ? " · почти!" : ""}</em>`}</div></div>`).join("")}</div>${foldBtn("ach", achIn.length, 6, "все достижения")}` : "";
   const tot = S.total || {};
-  const html = `<div class="sub">Shinri Trial${tot.matches ? `<small>${nMatch(tot.matches)} · ${hrs(tot.min || 0)} за ${S.days || 30} дней</small>` : ""}</div>${last}${hist}${hero}${grid}${homies}${trials}${mates}${lobbies}${badges}${prof}`;
+  $('shN').innerHTML = tot.matches ? `${nMatch(tot.matches)} · ${hrs(tot.min || 0)}<span class="wide"> за ${esc(S.days || 30)} дней</span>` : "";
+  const html = `${last}${hist}${hero}${grid}${homies}${trials}${mates}${lobbies}${badges}${prof}`;
   if (box.dataset.h === html) return;          // ничего не изменилось — не трогаем (под курсором может играть музыка «Домашних»)
   box.dataset.h = html; box.innerHTML = html; shFold(box); trialAnim(box); shwAnim(box); chgAnim(box);
   box.querySelectorAll('[data-shp]').forEach(b => b.onclick = () => { shPeriod = b.dataset.shp; store.set('shPeriod', shPeriod); renderShinri(); });
@@ -2653,7 +2660,7 @@ $('yr').textContent = new Date().getFullYear();
   // все видимые разделы
   const seen = new Set();
   const io3 = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; seen.add(e.target.id);
-    if ([...document.querySelectorAll('main section[id]')].filter(s => s.offsetParent !== null || s.style.display !== 'none').every(s => seen.has(s.id))) secret('explore'); }), { threshold: .2 });
+    if ([...document.querySelectorAll('main section[id]')].filter(s => s.offsetParent !== null || s.style.display !== 'none').every(s => seen.has(s.id))) secret('explore'); }), SEC_SEEN);
   document.querySelectorAll('main section[id]').forEach(s => io3.observe(s));
   // консоль
   window.severe = () => { secret('console'); return "у-пу-пу… теперь ты хакер. Остальные секреты — на сайте."; };
@@ -2794,7 +2801,8 @@ function fx(kind, ms, word){
   let saveT = null;
   const save = () => { clearTimeout(saveT); saveT = setTimeout(() => {
     store.set('dustSeen', JSON.stringify([...seen].slice(-2500))); store.set('dustDirty', JSON.stringify([...dirty].slice(-600))); }, 400); };
-  const keyOf = el => { const sec = (el.closest('section[id]') || {}).id || '';
+  const keyOf = el => { let sec = (el.closest('section[id]') || {}).id || '';
+    if (sec === 'shinri') sec = 'now';                       // раньше Shinri был внутри «Сейчас»: у старых гостей карточки запомнены так
     const t = (el.querySelector('h3,b,strong') || el).textContent || '';
     return sec + ':' + t.replace(/[\d.,:;%×\/·+\-—–()]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 70).toLowerCase(); };
 
@@ -2935,7 +2943,7 @@ function fx(kind, ms, word){
 /* ===== «Домашние»: жертва нажала «это я?» (или навела на свой ник) — резкая склейка: экран чёрный, сразу идёт видео,
    ник уезжает в угол и остаётся на виду. Своя ссылка (?k=…) — видео по наведению на ник. Пропустить — кнопкой или Esc. */
 (() => {
-  const box = $('shinri'); if (!box) return;
+  const box = $('shinriBox'); if (!box) return;
   const sc = document.createElement('div'); sc.id = 'kscene'; sc.setAttribute('role', 'dialog'); sc.setAttribute('aria-label', 'Сцена');
   sc.innerHTML = `<video playsinline preload="none" poster="art/kill.jpg"><source src="art/kill.webm" type='video/webm; codecs="av01.0.08M.08"'><source src="art/kill.mp4" type="video/mp4"></video>
     <div class="kbars"><i></i><i></i></div><div class="knick"><b></b><small></small></div>
