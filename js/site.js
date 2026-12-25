@@ -2474,7 +2474,8 @@ let momCat = store.get('momCat') || 'all';
 const clipCat = c => c.cat || (c.game === 'Shinri Trial' ? 'shinri' : 'games');
 function renderMoments(){
   const alive = ((ACT && ACT.clips) || []).filter(c => c && c.url && clipAlive(c));
-  $('moments').style.display = alive.length ? '' : 'none';
+  $('moments').style.display = alive.length || shotList().length ? '' : 'none';
+  $('momNote').hidden = !alive.length; renderShots();
   // вкладки — когда есть клипы и из Shinri, и из других игр (у них разные каналы в Discord)
   const n = { all: alive.length, shinri: alive.filter(c => clipCat(c) === 'shinri').length };
   n.games = n.all - n.shinri;
@@ -2494,6 +2495,50 @@ function renderMoments(){
   $('mom').querySelectorAll('video[data-src]').forEach(clipLazy);
   $('mom').onclick = e => { const b = e.target.closest('[data-clip]'); if (b) openClip(list[+b.dataset.clip]); };
 }
+/* ===== «Моменты»: скриншоты, отправленные на сайт из LunaShot =====
+   Список приходит в activity.json, картинки лежат в своём gist: превью — в shots.json, большие — по одной (shot-<id>.txt).
+   Превью грузим, когда раздел рядом с экраном, большую — когда её открыли. */
+const shotList = () => { const s = ACT && ACT.shots; return s && /^[\da-f]{8,64}$/i.test(s.gist || '') ? (s.list || []).filter(x => x && /^[\da-f]{6,64}$/.test(x.id)) : []; };
+const shotName = s => s.char ? 'За ' + s.char : s.game || 'Скриншот';
+const jpg = u => /^data:image\/(jpeg|png|webp);base64,[\w+/=\s]+$/.test(u || '') ? u : '';
+let shotThumbs = {}, shotV = null, shotBusy = false, shotNear = false, shotCur = null;
+const shotFull = new Map();
+async function loadShotThumbs(){
+  const s = ACT && ACT.shots; if (!shotNear || shotBusy || !shotList().length || shotV === s.v) return;
+  shotBusy = true;
+  try { const t = await rawFile(s.gist, 'shots.json'); if (t){ shotThumbs = JSON.parse(t).m || {}; shotV = s.v; paintShots(); } } catch(e){ console.warn('shots', e); }
+  shotBusy = false;
+}
+function paintShots(){ $('shots').querySelectorAll('.sc').forEach(b => { const u = jpg(shotThumbs[b.dataset.shot]), i = b.querySelector('img'); if (u && !i.src){ i.onload = () => i.classList.add('ok'); i.src = u; } }); }
+function renderShots(){
+  const l = shotList(), box = $('shotsBox'); box.hidden = !l.length; if (!l.length) return;
+  $('shotsN').textContent = l.length;
+  const html = l.map(s => `<button type="button" class="sc" data-shot="${s.id}" aria-label="${esc('Открыть снимок: ' + shotName(s))}"><img alt=""><span><b>${esc(shotName(s))}</b><small>${s.time ? esc(ago(s.time)) : ''}</small></span></button>`).join('');
+  if (box._h !== html){ box._h = html; $('shots').innerHTML = html; paintShots(); }
+  if (!box._io){ box._io = true; const near = () => { shotNear = true; loadShotThumbs(); };
+    'IntersectionObserver' in window ? new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)){ o.disconnect(); near(); } }, { rootMargin: '600px' }).observe(box) : near(); }
+  loadShotThumbs();
+}
+async function openShot(id){
+  const l = shotList(), k = l.findIndex(s => s.id === id), s = l[k]; if (!s) return;
+  shotCur = id; const v = $('shotV'), t = jpg(shotThumbs[id]);
+  $('shotT').textContent = shotName(s);
+  const when = s.time ? new Date(s.time).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
+  const cap = [s.char && s.game, when].filter(Boolean).join(' · '); $('shotS').textContent = cap;
+  $('shotP').hidden = k <= 0; $('shotNx').hidden = k >= l.length - 1;
+  v.alt = 'Скриншот: ' + shotName(s); $('shotm').classList.add('on');
+  if (shotFull.has(id)){ v.classList.remove('wait'); v.src = shotFull.get(id); return; }
+  v.classList.add('wait'); if (t) v.src = t; else v.removeAttribute('src');
+  const u = jpg(await rawFile(ACT.shots.gist, `shot-${id}.txt`)); if (shotCur !== id) return;
+  if (!u){ $('shotS').textContent = cap + ' · большая картинка не загрузилась'; v.classList.remove('wait'); return; }
+  shotFull.set(id, u); v.classList.remove('wait'); v.src = u;
+}
+function closeShot(){ shotCur = null; $('shotm').classList.remove('on'); }
+function stepShot(d){ const l = shotList(), n = l[l.findIndex(s => s.id === shotCur) + d]; if (n) openShot(n.id); }
+$('shots').addEventListener('click', e => { const b = e.target.closest('[data-shot]'); if (b) openShot(b.dataset.shot); });
+$('shotX').onclick = closeShot; $('shotP').onclick = () => stepShot(-1); $('shotNx').onclick = () => stepShot(1);
+$('shotm').addEventListener('click', e => { if (e.target === $('shotm')) closeShot(); });
+addEventListener('keydown', e => { if (!shotCur) return; if (e.key === 'Escape') closeShot(); else if (e.key === 'ArrowLeft') stepShot(-1); else if (e.key === 'ArrowRight') stepShot(1); });
 function openClip(c){
   if (!c) return;
   $('vidT').textContent = clipTitle(c);
@@ -2597,7 +2642,7 @@ setInterval(() => { if (!document.hidden) loadUpdates().then(() => Bell.update()
    Первый раз «новым» считается то, что появилось за последние 3 дня. */
 const Bell = (() => {
   const DAY = 864e5, KEEP = 30 * DAY, FIRST = 3 * DAY, MAX = 40;
-  const KINDS = [["prog", "Новые версии программ"], ["site", "Обновления сайта"], ["clip", "Клипы в «Моментах»"], ["yt", "Видео на YouTube"], ["tg", "Посты в Telegram"],
+  const KINDS = [["prog", "Новые версии программ"], ["site", "Обновления сайта"], ["clip", "Клипы и скриншоты в «Моментах»"], ["yt", "Видео на YouTube"], ["tg", "Посты в Telegram"],
     ["shinri", "Матчи и достижения в Shinri"], ["rev", "Отзывы обо мне и программах"], ["qa", "Ответы на вопросы"], ["anime", "Аниме"], ["steam", "Достижения Steam"], ["git", "Правки в коде программ"]];
   const json = (k, d) => { try { const v = JSON.parse(store.get(k)); return v == null ? d : v; } catch(e){ return d; } };
   let off = new Set(json('bellOff', ['git'])), mem = json('bellSeen', null), seen = new Set(mem && mem.ids || []);
@@ -2624,6 +2669,7 @@ const Bell = (() => {
       if (!ownRepo(c.repo)) add('git', 'c:' + c.sha, c.time, 'git:' + c.repo, c); });      // правки самого сайта — из журнала, а не из коммитов
     UPDATES.forEach(u => add('site', 'u:' + u.v, u.at, '', u));
     (A.clips || []).forEach(c => c && c.url && clipAlive(c) && add('clip', 'v:' + c.id, c.posted || c.time, 'clip', c));
+    shotList().forEach(s => add('clip', 'sh:' + s.id, s.time, 'shot', s));
     ((A.youtube || {}).videos || []).forEach(v => add('yt', 'y:' + v.id, v.published, '', v));
     (A.telegram || []).forEach(c => (c.posts || [c.post]).filter(Boolean).forEach(p => add('tg', 't:' + (p.id || p.url), p.date, '', { c, p })));
     (S.matches || []).forEach(m => add('shinri', 'm:' + m.start, m.end, 'match', m));
@@ -2652,6 +2698,8 @@ const Bell = (() => {
     if (kind === 'site') return { ic: '✦', html: `Обновление сайта ${esc(x.v)}: ${B(x.title)}${li(x.items.map(i => i.t))}`, sec: 'updates',
       el: () => { const i = UPDATES.indexOf(x); if (i >= UP_SHOW && !upAll){ upAll = true; renderUpdates(); } const d = [...document.querySelectorAll('#upl .up')].find(q => q.dataset.v === String(x.v)); if (d) d.open = true; return d; } };
     if (kind === 'git') return { ic: '⌨', html: `${n} ${pl(n, 'правка', 'правки', 'правок')} в коде ${B(title(x.repo))}${li(xs.map(c => c.msg))}`, sec: 'changes', el: () => $('cm') };
+    if (gk === 'shot') return { ic: '📷', img: face(x), html: (n > 1 ? `${n} ${pl(n, 'новый скриншот', 'новых скриншота', 'новых скриншотов')} в «Моментах»` : 'Новый скриншот в «Моментах»') + (xs.some(s => s.char || s.game) ? ': ' + names(xs.map(s => s.char || s.game)) : ''),
+      sec: 'moments', el: () => $('shots'), run: n === 1 ? () => openShot(x.id) : null };
     if (kind === 'clip') return { ic: '🎬', img: face(x), html: (n > 1 ? `${n} ${pl(n, 'новый клип', 'новых клипа', 'новых клипов')} в «Моментах»: ` : 'Новый клип в «Моментах»: ') + names(xs.map(c => clipTitle(c))) + (xs.some(c => c.char) ? ` · за ${esc([...new Set(xs.map(c => c.char).filter(Boolean))].slice(0, 3).join(', '))}` : ''),
       sec: 'moments', el: () => $('mom'), run: n === 1 ? () => openClip(x) : null };
     if (kind === 'yt') return { ic: '▶', img: `https://i.ytimg.com/vi/${encodeURIComponent(x.id)}/default.jpg`, html: `${x.short ? 'Новый Shorts' : 'Новое видео'} на YouTube: ${B(x.title)}`, sec: 'youtube', el: () => $('yt') };
@@ -2983,7 +3031,7 @@ function fx(kind, ms, word){
 (() => {
   const test = /[?&]dust\b/.test(location.search);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches && !test) return;
-  const CARDS = '.chg .cc,.shach .bd,.pj,.list > a,.list > .row,.row,.shc .c,.sg,.hi,.shtr .k,.mc,.qa > *,.cm > *,.tgl > *,.guests > *,.sach a,.hm-p,.hm-r';
+  const CARDS = '.chg .cc,.shach .bd,.pj,.list > a,.list > .row,.row,.shc .c,.sg,.hi,.shtr .k,.mc,.sc,.qa > *,.cm > *,.tgl > *,.guests > *,.sach a,.hm-p,.hm-r';
   const LIVE = '#acts,#running,#voice,#music,.playing,#secrets,nav,footer,header';    // то, что меняется само каждую минуту, не пылим
   let seen = new Set(), dirty = new Set();
   try { if (!test){ seen = new Set(JSON.parse(store.get('dustSeen') || '[]')); dirty = new Set(JSON.parse(store.get('dustDirty') || '[]')); } } catch(e){}

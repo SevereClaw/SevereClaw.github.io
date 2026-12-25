@@ -1929,3 +1929,22 @@ html.rc-on .toast{z-index:9900}
 #upFoot:not([hidden])::after{content:"";display:inline-block;width:3px;height:3px;margin:0 8px;border-radius:50%;background:var(--faint);vertical-align:3px}
 @media (max-width:640px){.up summary{gap:12px;padding:13px 12px;flex-wrap:wrap}.up summary b{font-size:17px}.up time{order:5;flex-basis:100%;margin:-4px 0 0 64px}
   .up ul{padding:0 12px 12px}.up li{grid-template-columns:1fr;gap:1px}}
+
+/* ================= «Моменты»: скриншоты из LunaShot ================= */
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.sc{position:relative;display:block;width:100%;aspect-ratio:16/10;padding:0;overflow:hidden;border:1px solid var(--line);background:#0b1020;color:#fff;font:inherit;text-align:left;cursor:pointer;transition:border-color .2s,transform .2s}
+.sc:is(:hover,:focus-visible){border-color:var(--acc);transform:translateY(-2px);outline:none}
+.sc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s}
+.sc img.ok{opacity:1}
+.sc span{position:absolute;left:0;right:0;bottom:0;padding:26px 11px 9px;background:linear-gradient(transparent,rgba(5,7,13,.9));font-size:13px;line-height:1.35}
+.sc b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc small{font-size:12px;color:#b9c6d8}
+.shotm .box{width:min(1240px,calc(100vw - 24px))}
+.shv{position:relative;margin-top:14px;background:#05070d;display:grid;place-items:center;min-height:180px}
+.shv img{display:block;max-width:100%;max-height:74vh;max-height:74dvh}
+.shv img.wait{filter:blur(6px);width:100%;object-fit:contain}
+.shp-b{position:absolute;left:0;top:50%;width:44px;height:72px;margin-top:-36px;border:0;background:rgba(5,7,13,.6);color:#fff;font:400 32px/1 Rubik,sans-serif;cursor:pointer;transition:background .2s,color .2s}
+.shp-b.nx{left:auto;right:0}
+.shp-b:is(:hover,:focus-visible){background:#f2fbff;color:#0a1a4a;outline:none}
+.shp-b[hidden]{display:none}
+@media (max-width:640px){.shots{grid-template-columns:1fr 1fr;gap:8px}}
