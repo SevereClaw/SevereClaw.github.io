@@ -2022,7 +2022,7 @@ async function loadGist(){
     if (aTxt){ const first = !ACT; ACT = JSON.parse(aTxt); if (first && P) renderNow(); renderMusic(); renderGames(); renderShinri(); renderMoments(); renderAnime(); renderAnimePanel(); renderYouTube(); renderTelegram(); renderSteam(); renderCommits(); }
     renderPrograms(); renderRunning(); renderYear();
     if (STALE_P) renderLastSeen();
-    Bell.update();
+    updatesReady.then(() => Bell.update());
   } catch(e){ console.warn('loadGist', e); }
 }
 
@@ -2560,13 +2560,42 @@ addEventListener('keydown', e => { if (e.key === 'Escape'){ if ($('vidm').classL
   v.play().catch(() => { v.muted = true; snd.hidden = false; v.play().catch(() => { snd.hidden = false; }); });
 })();
 
+/* ================= Update log: журнал обновлений сайта =================
+   Записи лежат в updates.json (новые сверху), как добавить — в README. Отсюда же колокольчик берёт «Сайт обновился». */
+let UPDATES = [], upAll = false;
+const UP_KIND = { new: 'Новое', better: 'Лучше', fix: 'Исправлено' }, UP_SHOW = 4;
+async function loadUpdates(){
+  try {
+    const r = await fetch('updates.json', { cache: 'no-cache' }); if (!r.ok) return;
+    const l = await r.json(); if (!Array.isArray(l)) return;
+    UPDATES = l.filter(u => u && u.v && u.at && Array.isArray(u.items)).sort((a, b) => new Date(b.at) - new Date(a.at)); renderUpdates();
+  } catch(e){ console.warn('updates.json', e); }
+}
+function renderUpdates(){
+  const n = UPDATES.length; $('updates').style.display = n ? '' : 'none'; if (!n) return;
+  $('upV').textContent = 'версия ' + UPDATES[0].v;
+  $('upFoot').hidden = false; $('upFoot').textContent = 'Версия ' + UPDATES[0].v;
+  const box = $('upl'), open = new Set([...box.querySelectorAll('.up[open]')].map(d => d.dataset.v)), first = !box.firstElementChild;
+  box.innerHTML = UPDATES.slice(0, upAll ? n : UP_SHOW).map((u, i) => `<details class="up" data-v="${esc(u.v)}"${(first ? i === 0 : open.has(String(u.v))) ? ' open' : ''}><summary><span class="vr">${esc(u.v)}</span><b>${esc(u.title)}</b><time datetime="${esc(u.at)}">${new Date(u.at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}</time></summary>
+    <ul>${u.items.map(x => { const k = UP_KIND[x.k] ? x.k : 'new'; return `<li><em class="${k}">${UP_KIND[k]}</em><span>${x.to && $(x.to) ? `<a href="#${esc(x.to)}">${esc(x.t)}</a>` : esc(x.t)}</span></li>`; }).join('')}</ul></details>`).join('');
+  $('upMore').hidden = n <= UP_SHOW; $('upMore').textContent = upAll ? 'Свернуть' : `Вся история (${n})`;
+}
+$('upMore').onclick = () => { upAll = !upAll; renderUpdates(); if (!upAll) $('updates').scrollIntoView({ block: 'start', behavior: 'instant' }); };
+// переход к разделу — той же волной, что и из меню
+function goSec(id){ const s = $(id); if (!s || s.style.display === 'none') return false;
+  const a = document.querySelector(`nav a[href="#${id}"]`), h = s.querySelector('h2'); P5.go(s, a ? a.textContent.trim() : h ? h.childNodes[1].textContent.trim() : ''); return true; }
+$('upl').addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (a){ e.preventDefault(); if (!goSec(a.getAttribute('href').slice(1))) toast('Этого раздела сейчас нет на странице'); } });
+$('upFoot').onclick = () => goSec('updates');
+const updatesReady = loadUpdates();
+setInterval(() => { if (!document.hidden) loadUpdates().then(() => Bell.update()); }, 10 * 60000);     // вышло обновление, пока гость на сайте
+
 /* ================= колокольчик: что конкретно обновилось на сайте =================
    Лента собирается из тех же данных, что и разделы (их приносит бот), сервер для этого не нужен.
    Что гость уже видел, помнит его браузер (bellSeen); выключенные темы — bellOff.
    Первый раз «новым» считается то, что появилось за последние 3 дня. */
 const Bell = (() => {
   const DAY = 864e5, KEEP = 30 * DAY, FIRST = 3 * DAY, MAX = 40;
-  const KINDS = [["prog", "Новые версии программ"], ["site", "Изменения на сайте"], ["clip", "Клипы в «Моментах»"], ["yt", "Видео на YouTube"], ["tg", "Посты в Telegram"],
+  const KINDS = [["prog", "Новые версии программ"], ["site", "Обновления сайта"], ["clip", "Клипы в «Моментах»"], ["yt", "Видео на YouTube"], ["tg", "Посты в Telegram"],
     ["shinri", "Матчи и достижения в Shinri"], ["rev", "Отзывы обо мне и программах"], ["qa", "Ответы на вопросы"], ["anime", "Аниме"], ["steam", "Достижения Steam"], ["git", "Правки в коде программ"]];
   const json = (k, d) => { try { const v = JSON.parse(store.get(k)); return v == null ? d : v; } catch(e){ return d; } };
   let off = new Set(json('bellOff', ['git'])), mem = json('bellSeen', null), seen = new Set(mem && mem.ids || []);
@@ -2590,7 +2619,8 @@ const Bell = (() => {
     const A = ACT || {}, S = A.shinri || {}, an = A.anime || {};
     Object.entries(A.programs || {}).forEach(([repo, r]) => r && r.tag && add('prog', `p:${repo}:${r.tag}`, r.at, '', { repo, ...r }));
     (A.commits || []).forEach(c => { if (!c || !c.repo || /^merge\b/i.test(c.msg || '')) return;
-      const own = /\.github\.io$/i.test(c.repo); add(own ? 'site' : 'git', 'c:' + c.sha, c.time, own ? 'site' : 'git:' + c.repo, c); });
+      if (!/\.github\.io$/i.test(c.repo)) add('git', 'c:' + c.sha, c.time, 'git:' + c.repo, c); });      // правки самого сайта — из журнала, а не из коммитов
+    UPDATES.forEach(u => add('site', 'u:' + u.v, u.at, '', u));
     (A.clips || []).forEach(c => c && c.url && clipAlive(c) && add('clip', 'v:' + c.id, c.posted || c.time, 'clip', c));
     ((A.youtube || {}).videos || []).forEach(v => add('yt', 'y:' + v.id, v.published, '', v));
     (A.telegram || []).forEach(c => (c.posts || [c.post]).filter(Boolean).forEach(p => add('tg', 't:' + (p.id || p.url), p.date, '', { c, p })));
@@ -2617,7 +2647,8 @@ const Bell = (() => {
   function view(g){
     const { kind, x, g: gk } = g[0], n = g.length, xs = g.map(e => e.x);
     if (kind === 'prog') return { ic: '⬇', img: PAGES[x.repo] ? `art/apps/${PAGES[x.repo]}/card.jpg` : '', html: `Вышла новая версия ${B(title(x.repo))} ${esc(x.tag)}${li(notes(x).slice(0, 3))}`, sec: 'projects', el: () => card(x.repo) };
-    if (kind === 'site') return { ic: '✦', html: `${B('Сайт обновился')}${li(xs.map(c => c.msg))}`, sec: 'changes', el: () => $('cm') };
+    if (kind === 'site') return { ic: '✦', html: `Обновление сайта ${esc(x.v)}: ${B(x.title)}${li(x.items.map(i => i.t))}`, sec: 'updates',
+      el: () => { const i = UPDATES.indexOf(x); if (i >= UP_SHOW && !upAll){ upAll = true; renderUpdates(); } const d = [...document.querySelectorAll('#upl .up')].find(q => q.dataset.v === String(x.v)); if (d) d.open = true; return d; } };
     if (kind === 'git') return { ic: '⌨', html: `${n} ${pl(n, 'правка', 'правки', 'правок')} в коде ${B(title(x.repo))}${li(xs.map(c => c.msg))}`, sec: 'changes', el: () => $('cm') };
     if (kind === 'clip') return { ic: '🎬', img: face(x), html: (n > 1 ? `${n} ${pl(n, 'новый клип', 'новых клипа', 'новых клипов')} в «Моментах»: ` : 'Новый клип в «Моментах»: ') + names(xs.map(c => clipTitle(c))) + (xs.some(c => c.char) ? ` · за ${esc([...new Set(xs.map(c => c.char).filter(Boolean))].slice(0, 3).join(', '))}` : ''),
       sec: 'moments', el: () => $('mom'), run: n === 1 ? () => openClip(x) : null };
@@ -2676,7 +2707,7 @@ const Bell = (() => {
   function follow(v){
     close(); if (v.run) return v.run();
     const own = $(v.sec), sec = own && own.closest('main > section'); if (!sec || sec.style.display === 'none') return;
-    const a = document.querySelector(`nav a[href="#${sec.id}"]`); P5.go(sec, a ? a.textContent.trim() : '');
+    goSec(sec.id);
     setTimeout(() => { const el = v.el && v.el(); if (!el || !el.offsetWidth) return;
       const r = el.getBoundingClientRect(), c = el.closest('.clamped'); if (c && r.top > c.getBoundingClientRect().bottom - 60) return;   // на телефоне свёрнуто — остаёмся у заголовка раздела
       scrollTo({ top: Math.max(0, r.top + scrollY - (r.height < innerHeight * .7 ? (innerHeight - r.height) / 2 : 90)), behavior: 'instant' });

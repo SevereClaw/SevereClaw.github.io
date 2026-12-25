@@ -28,7 +28,7 @@
 <link rel="preload" href="fonts/oswald-600.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="fonts/rubik-400.woff" as="font" type="font/woff" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%2305070d'/%3E%3Ctext x='32' y='46' font-family='Arial' font-weight='700' font-size='38' text-anchor='middle' fill='%2366e0ff'%3ES%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/site.css?v=d2cdabdc">
+<link rel="stylesheet" href="css/site.css?v=dd214b7d">
 </head>
 <body>
 <!-- ты читаешь исходник. Напечатай на сайте слово «memento» — это секрет. -->
@@ -53,7 +53,7 @@
 </div>
 
 <nav><div class="wrap">
-  <a href="#now">Сейчас</a><a href="#projects">Проекты</a><a href="#shinri">Shinri</a><a href="#moments">Моменты</a><a href="#links">Связь</a><a href="#qa">Вопросы</a><a href="#youtube">YouTube</a><a href="#tiktok">TikTok</a><a href="#telegram">Telegram</a><a href="#friends">Друзья</a><a href="#guests">Гости</a><a href="#changes">Изменения</a><a href="#secrets">Секреты</a>
+  <a href="#now">Сейчас</a><a href="#projects">Проекты</a><a href="#shinri">Shinri</a><a href="#moments">Моменты</a><a href="#links">Связь</a><a href="#qa">Вопросы</a><a href="#youtube">YouTube</a><a href="#tiktok">TikTok</a><a href="#telegram">Telegram</a><a href="#friends">Друзья</a><a href="#guests">Гости</a><a href="#updates">Update log</a><a href="#secrets">Секреты</a>
 </div><button id="bell" type="button" aria-label="Уведомления" aria-haspopup="dialog" aria-expanded="false" aria-controls="bellp" title="Что нового на сайте"><span class="dm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg></span><b id="bellN" hidden></b></button></nav>
 
 <main class="wrap">
@@ -141,13 +141,19 @@
     <div class="note">Без отметки ты анонимен: для статистики сайт видит только примерную страну и город (по IP, сам IP не сохраняется), устройство и какие разделы открывались.</div>
   </section>
 
+  <section id="updates" style="display:none">
+    <h2><span aria-hidden="true">13</span>Update log <small class="secn" id="upV"></small></h2>
+    <div class="upl rv" id="upl"></div>
+    <button class="btn" id="upMore" type="button" hidden></button>
+  </section>
+
   <section id="changes" style="display:none">
-    <h2><span aria-hidden="true">13</span>Что я делал на GitHub</h2>
+    <h2><span aria-hidden="true">14</span>Что я делал на GitHub</h2>
     <div class="cm rv" id="cm"></div>
   </section>
 
   <section id="secrets">
-    <h2><span aria-hidden="true">14</span>Секреты <small class="secn" id="secN"></small></h2>
+    <h2><span aria-hidden="true">15</span>Секреты <small class="secn" id="secN"></small></h2>
     <p class="note" style="margin:-8px 0 16px">На сайте спрятаны секреты. Найденные сохраняются в твоём браузере, у закрытых — подсказки. Застрял — созови суд и выбей правду.</p>
     <button class="sec-call" id="secTrial" type="button">⚖ Созвать суд</button>
     <div class="shach secs rv" id="secList"></div>
@@ -155,7 +161,7 @@
 
   <footer>
     <span><b>Memento mori</b> · до тёмного часа <span id="dh">--:--:--</span></span>
-    <span><button type="button" class="cmpbtn" id="cmpOpen">Проверить браузер</button> · © <span id="yr"></span> SevereClaw</span>
+    <span><button type="button" class="cmpbtn" id="upFoot" hidden></button><button type="button" class="cmpbtn" id="cmpOpen">Проверить браузер</button> · © <span id="yr"></span> SevereClaw</span>
   </footer>
 </main>
 <div id="nagi" aria-hidden="true"><div class="stage"><div class="zm"><div class="shk"><div class="kb"><div class="img"></div>
@@ -200,6 +206,6 @@
 <button id="snd" type="button" aria-label="Звук" title="Звук интерфейса"></button>
 <div class="tip" id="tip"></div>
 
-<script src="js/site.js?v=803b21dd"></script>
+<script src="js/site.js?v=3ee0d98b"></script>
 </body>
 </html>
