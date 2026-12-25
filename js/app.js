@@ -26,6 +26,11 @@
     reviews(((rev && rev.reviews) || []).filter(r => String(r.repo).toLowerCase() === repo));
   }
   function release(x){
+    const soon = document.body.dataset.soon;
+    if (x.tag && soon){                                            // первый релиз вышел — вместо кода кнопка «Скачать»
+      const a = document.querySelector('.dl'), code = el('a', 'Код на GitHub', 'alt'); code.href = a.href;
+      a.href = soon; a.textContent = 'Скачать'; a.after(code);
+    }
     if (x.tag){
       const n = +x.downloads || 0;
       $('ver').textContent = `. Версия ${x.tag} от ${day(x.at)}` + (n >= 10 ? `, ${n.toLocaleString('ru-RU')} ${plural(n, 'скачивание', 'скачивания', 'скачиваний')}` : '') + '.';

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<!-- собрано из tools/programs.js: правь там и запусти node tools/pages.js -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LunaShot — бесплатная программа для Windows</title>
+<meta name="description" content="LunaShot — бесплатный скриншотер для Windows в духе Persona 3: выделяешь область, экран разлетается осколками, снимок уже в буфере обмена и в папке.">
+<meta name="author" content="SevereClaw">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#071a4f">
+<link rel="canonical" href="https://severeclaw.github.io/lunashot/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SevereClaw">
+<meta property="og:url" content="https://severeclaw.github.io/lunashot/">
+<meta property="og:title" content="LunaShot">
+<meta property="og:description" content="Скриншотер в духе Persona 3. Экран уходит под синюю воду, а в момент снимка разлетается осколками стекла.">
+<meta property="og:image" content="https://severeclaw.github.io/art/apps/lunashot/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ru_RU">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../art/icon-180.png">
+<link rel="apple-touch-icon" href="../art/icon-180.png">
+<link rel="preload" href="../fonts/oswald-600.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="../css/app.css?v=789a4bce">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"LunaShot","description":"LunaShot — бесплатный скриншотер для Windows в духе Persona 3: выделяешь область, экран разлетается осколками, снимок уже в буфере обмена и в папке.","url":"https://severeclaw.github.io/lunashot/","operatingSystem":"Windows","applicationCategory":"UtilitiesApplication","image":"https://severeclaw.github.io/art/apps/lunashot/og.jpg","inLanguage":"ru","author":{"@type":"Person","name":"SevereClaw","url":"https://severeclaw.github.io/"},"offers":{"@type":"Offer","price":"0","priceCurrency":"RUB"}}</script>
+</head>
+<body class="p3" data-repo="LunaShot" data-soon="https://github.com/SevereClaw/LunaShot/releases/latest/download/lunashot.exe">
+<header class="bar"><a class="home" href="../">SevereClaw</a><a href="../#projects">Все программы</a></header>
+<main>
+<section class="hero">
+  <div class="say">
+    <h1>LunaShot</h1>
+    <p class="lead">Скриншотер в духе Persona 3. Экран уходит под синюю воду, а в момент снимка разлетается осколками стекла.</p>
+    <div class="get"><a class="dl" href="https://github.com/SevereClaw/LunaShot">Код на GitHub</a></div>
+    <p class="meta">Бесплатно. Windows<span id="ver">. Релиза пока нет: выйдет — здесь появится кнопка «Скачать».</span></p>
+  </div>
+  <figure class="main"><video src="../art/apps/lunashot/0.mp4" poster="../art/apps/lunashot/0.webp" width="720" height="404" muted loop playsinline autoplay preload="metadata" aria-label="LunaShot: Снимок от начала до конца"></video></figure>
+</section>
+<section class="does">
+  <h2>Что умеет</h2>
+  <dl><div><dt>Одна клавиша</dt><dd>PrtScn — и можно выделять. Протянул мышью — снята область, просто кликнул — весь экран.</dd></div><div><dt>Сразу под рукой</dt><dd>Снимок уже в буфере обмена: вставляй в чат по Ctrl+V. Копия лежит в «Изображения\Lunashot».</dd></div><div><dt>Вода, луна и стекло</dt><dd>Вся графика и анимация нарисованы кодом на Rust, картинок из игры внутри нет.</dd></div><div><dt>Не задерживает</dt><dd>Анимацию можно пропустить клавишей Esc или правой кнопкой мыши.</dd></div><div><dt>Живёт в трее</dt><dd>Значок с луной возле часов. Клик по нему тоже открывает выбор области.</dd></div></dl>
+</section>
+<section class="shots">
+  <h2>Как выглядит</h2>
+  <div class="gal"><figure class=""><img src="../art/apps/lunashot/1.webp" width="720" height="404" alt="LunaShot: Выбор области" loading="lazy" decoding="async"><figcaption>Выбор области</figcaption></figure><figure class=""><img src="../art/apps/lunashot/2.webp" width="720" height="404" alt="LunaShot: Область выделена" loading="lazy" decoding="async"><figcaption>Область выделена</figcaption></figure><figure class=""><img src="../art/apps/lunashot/3.webp" width="720" height="404" alt="LunaShot: Снимок сделан" loading="lazy" decoding="async"><figcaption>Снимок сделан</figcaption></figure></div>
+  <p class="small">Это настоящая анимация программы на рабочем столе для примера.</p>
+</section>
+<div class="two">
+<section class="start">
+  <h2>Как начать</h2>
+  <ol><li><div>Скачай lunashot.exe и запусти. Сразу откроется выбор области.</div></li><li><div>Протяни мышью по нужному месту.</div></li><li><div>Дальше программа ждёт в трее: жми PrtScn.</div></li></ol>
+  <p class="note">Нужна видеокарта с OpenGL 3.3. Если PrtScn занят другой программой, работает Ctrl+Shift+F12. В Windows 11 клавишу может перехватывать «Ножницы»: это отключается в «Параметры → Специальные возможности → Клавиатура».</p>
+</section>
+<div class="side">
+<section class="news" id="news" hidden><h2>Что нового</h2><div></div></section>
+<section class="revs">
+  <h2>Отзывы</h2>
+  <div id="revs"><p>Отзывов пока нет. Попробуй программу и напиши первым.</p></div>
+  <a class="alt" href="../?review=LunaShot#projects">Оставить отзыв</a>
+</section>
+</div>
+</div>
+<nav class="more" aria-label="Другие программы">
+  <h2>Другие программы</h2>
+  <ul><li><a class="p4" href="../midnightclips/"><b>MidnightClips</b></a></li><li><a class="cyber" href="../cybercall/"><b>CyberCall</b></a></li><li><a class="p5" href="../stealyourvoice/"><b>Steal Your Voice</b></a></li><li><a class="p3" href="../attackonshadow/"><b>Attack On Shadow</b></a></li><li><a class="p5" href="../doulander/"><b>Doulander</b></a></li><li><a class="p3" href="../mp3-player/"><b>MP3 Плеер</b></a></li><li><a class="p3" href="../music-discord/"><b>Music → Discord</b></a></li><li><a class="p4" href="../tvphone/"><b>TVPhone</b></a></li><li><a class="cyber" href="../cyberdirstat/"><b>CyberDirStat</b></a></li><li><a class="p3" href="../darkhourlogin/"><b>DarkHour Login</b></a></li><li><a class="cyber" href="../antidoubleclick/"><b>AntiDoubleClick</b></a></li><li><a class="rose" href="../hello-cleanup/"><b>Hello, CleanUp.</b></a></li></ul>
+</nav>
+</main>
+<footer><a href="../">severeclaw.github.io</a><a href="https://discord.gg/wXXveqKku5" rel="noopener">Discord-сервер</a><a href="https://github.com/SevereClaw/LunaShot/issues" rel="noopener">Сообщить об ошибке</a></footer>
+<dialog id="zoom" aria-label="Картинка крупно"><button type="button" aria-label="Закрыть">×</button><img alt=""></dialog>
+<script src="../js/app.js?v=d84d5b0a"></script>
+</body>
+</html>

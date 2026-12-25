@@ -183,7 +183,7 @@ $('social').innerHTML = SOCIAL.map(s => `<a class="row" href="${esc(s.url)}" tar
   ${ICONS[s.icon]||''}<div class="t"><b>${esc(s.name)}</b><small>${esc(s.note)}</small></div><span class="ar">→</span></a>`).join('');
 
 /* у этих программ есть своя страница (/<адрес>/), собирается из tools/programs.js */
-const PAGES = { "MidnightClips":"midnightclips", "CyberCall":"cybercall", "StealYourVoice":"stealyourvoice", "AttackOnShadow":"attackonshadow", "Doulander":"doulander", "MP3-Player":"mp3-player", "DiscordMonitror":"music-discord", "TVPhone":"tvphone", "CyberDirStart":"cyberdirstat", "DarkHourLogin":"darkhourlogin", "AntiDoubleClick":"antidoubleclick", "Hello-CleanUp":"hello-cleanup" };
+const PAGES = { "MidnightClips":"midnightclips", "CyberCall":"cybercall", "StealYourVoice":"stealyourvoice", "AttackOnShadow":"attackonshadow", "Doulander":"doulander", "MP3-Player":"mp3-player", "DiscordMonitror":"music-discord", "TVPhone":"tvphone", "CyberDirStart":"cyberdirstat", "DarkHourLogin":"darkhourlogin", "LunaShot":"lunashot", "AntiDoubleClick":"antidoubleclick", "Hello-CleanUp":"hello-cleanup" };
 function cardHTML(p){
   const page = PAGES[p.repo];
   const dl = p.auto ? `<a href="${GH+esc(p.repo)}/releases" target="_blank" rel="noopener">Релизы</a>`

@@ -18,8 +18,8 @@ const media = (p, [f, w, h, cap], lazy) => {
 
 function page(p) {
   const url = SITE + p.slug + '/', rel = GH + p.repo + '/releases/latest', dl = p.file ? rel + '/download/' + p.file : rel;
-  const [main, ...rest] = p.shots, title = `${p.name} — скачать бесплатно для ${p.osLd.replace(', ', ' и ')}`;
-  const ld = { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: p.name, description: p.seo, url, downloadUrl: rel,
+  const [main, ...rest] = p.shots, title = p.soon ? `${p.name} — бесплатная программа для ${p.osLd}` : `${p.name} — скачать бесплатно для ${p.osLd.replace(', ', ' и ')}`;
+  const ld = { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: p.name, description: p.seo, url, ...(p.soon ? {} : { downloadUrl: rel }),
     operatingSystem: p.osLd, applicationCategory: 'UtilitiesApplication', image: `${SITE}art/apps/${p.slug}/og.jpg`, inLanguage: 'ru',
     author: { '@type': 'Person', name: 'SevereClaw', url: SITE }, offers: { '@type': 'Offer', price: '0', priceCurrency: 'RUB' } };
   const others = P.filter(x => x !== p);
@@ -51,15 +51,15 @@ function page(p) {
 <link rel="stylesheet" href="../css/app.css?v=${V.css}">
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
 </head>
-<body class="${p.look}${main ? '' : ' plain'}" data-repo="${esc(p.repo)}">
+<body class="${p.look}${main ? '' : ' plain'}" data-repo="${esc(p.repo)}"${p.soon ? ` data-soon="${dl}"` : ''}>
 <header class="bar"><a class="home" href="../">SevereClaw</a><a href="../#projects">Все программы</a></header>
 <main>
 <section class="hero">
   <div class="say">
     <h1>${esc(p.name)}</h1>
     <p class="lead">${esc(p.lead)}</p>
-    <div class="get"><a class="dl" href="${dl}">Скачать${p.android ? ' для Windows' : ''}</a>${p.android ? `<a class="alt" href="${p.android}">Для Android</a>` : ''}<a class="alt" href="${GH + p.repo}">Код на GitHub</a></div>
-    <p class="meta">Бесплатно. ${esc(p.os)}${p.size ? `, ${esc(p.size)}` : ''}<span id="ver" hidden></span></p>
+    <div class="get">${p.soon ? `<a class="dl" href="${GH + p.repo}">Код на GitHub</a>` : `<a class="dl" href="${dl}">Скачать${p.android ? ' для Windows' : ''}</a>${p.android ? `<a class="alt" href="${p.android}">Для Android</a>` : ''}<a class="alt" href="${GH + p.repo}">Код на GitHub</a>`}</div>
+    <p class="meta">Бесплатно. ${esc(p.os)}${p.size ? `, ${esc(p.size)}` : ''}<span id="ver"${p.soon ? '>. Релиза пока нет: выйдет — здесь появится кнопка «Скачать».' : ' hidden>'}</span></p>
   </div>${main ? `
   <figure class="main${main[2] > main[1] * 1.2 ? ' tall' : ''}">${media(p, main)}</figure>` : ''}
 </section>
