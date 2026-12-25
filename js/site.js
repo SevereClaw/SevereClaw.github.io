@@ -1160,14 +1160,19 @@ const Lyrics = (() => {
     if (l[0].t > 3000) l.unshift({ t: 0, s: '' });
     return l;
   }
-  function pick(found, title, artists, dur){
+  // Музыка Persona: в файлах стоит композитор или «Persona 3 Reload OST», а в базе — певица. Считаем их одним исполнителем
+  const PERSONA = /persona|ペルソナ|atlus|アトラス|meguro|目黒|lotus juice|yumi kawamura|川村ゆみ|shihoko hirata|平田志穂子|azumi takahashi|高橋あず美|inaizumi|kitajoh|喜多條|kozuka|小塚|^lyn\b/i;
+  // в базе бывают тексты, где время половины строк сбито в одну точку: по ним не поспеть
+  const crowded = l => { const n = l.filter((x, i) => i && x.s && l[i - 1].s && x.t - l[i - 1].t < 450).length; return n > 4 && n > l.length * .2; };
+  function pick(found, title, artists, dur, ours){
     const nt = norm(title), best = { sync: null, plain: null };
     for (const r of Array.isArray(found) ? found : []){
       if (!r || norm(clean(r.trackName)) !== nt) continue;
-      const ra = people(r.artistName); if (artists.length && !artists.some(a => ra.some(b => a === b || (a.length > 3 && b.length > 3 && (a.includes(b) || b.includes(a)))))) continue;
+      const ra = people(r.artistName), kin = ours && (PERSONA.test(r.artistName || '') || PERSONA.test(r.albumName || '')); if (!kin && !artists.some(a => ra.some(b => a === b || (a.length > 3 && b.length > 3 && (a.includes(b) || b.includes(a)))))) continue;
       if (r.instrumental) continue;
       const off = dur && r.duration ? Math.abs(r.duration * 1000 - dur) : 0;
-      if (r.syncedLyrics && off <= 3500 && (!best.sync || off < best.sync.off)){ const lines = parse(r.syncedLyrics); if (lines) best.sync = { off, lines }; }   // другая версия песни — время строк не сойдётся
+      if (!artists.length && !(dur && off <= 2500)) continue;             // исполнителя не знаем — верим только совпавшей длине
+      if (r.syncedLyrics && off <= 3500 && (!best.sync || off < best.sync.off)){ const lines = parse(r.syncedLyrics); if (lines && !crowded(lines)) best.sync = { off, lines }; }   // другая версия песни — время строк не сойдётся
       if (!best.plain && (r.plainLyrics || r.syncedLyrics)) best.plain = { text: String(r.plainLyrics || r.syncedLyrics.replace(/\[[^\]]*\]/g, '')).trim() };
     }
     return best.sync || (best.plain && best.plain.text ? best.plain : null);
@@ -1176,10 +1181,27 @@ const Lyrics = (() => {
     let title = clean(t.title), artist = t.artist;
     const m = !artist && /^(.+?)\s+[—–-]\s+(.+)$/.exec(title); if (m){ artist = m[1]; title = m[2]; }
     const arts = people(artist), dur = t.start && t.end ? t.end - t.start : 0;
-    if (!title || !arts.length) return null;                             // без исполнителя легко показать чужой текст
-    const ask = async p => { const r = await fetch(API + new URLSearchParams(p), { signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined }); if (!r.ok) throw new Error('LRCLIB ' + r.status); return pick(await r.json(), title, arts, dur); };
-    const one = await ask({ track_name: title, artist_name: String(artist).split(/,|;|&/)[0].trim() });
-    return one && one.lines ? one : (await ask({ q: `${arts[0]} ${title}` }).catch(() => null)) || one;
+    const ours = !arts.length || PERSONA.test(artist) || PERSONA.test(t.album || '');
+    if (!title || (!arts.length && !dur)) return null;                   // без исполнителя легко показать чужой текст
+    const ask = async p => { const r = await fetch(API + new URLSearchParams(p), { signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined }); if (!r.ok) throw new Error('LRCLIB ' + r.status); return pick(await r.json(), title, arts, dur, ours); };
+    let failed = null;
+    let got = arts.length ? await ask({ track_name: title, artist_name: String(artist).split(/,|;|&/)[0].trim() }) : null;
+    const also = async p => { if (got && got.lines) return; const x = await ask(p).catch(e => { failed = e; return null; }); if (x && (x.lines || !got)) got = x; };
+    if (arts.length) await also({ q: `${arts[0]} ${title}` });
+    if (ours){
+      await also({ track_name: title }); await also({ q: 'persona ' + title });
+      const ap = title.replace(/\b(it|that|what|let)s\b/gi, "$1's").replace(/\b(do|ca|wo|is|did)nt\b/gi, "$1n't"); if (ap !== title) await also({ q: ap });      // «Its Going Down Now»
+      // «Песня -Revelations Arrange-»: слова как у оригинала, а время строк другое
+      const base = title.replace(/\s*[-–~][^-–~]{3,}[-–~]\s*$/, '').trim();
+      if (!got && base && base !== title){ const x = await askBase(base).catch(e => { failed = e; return null; }); if (x) got = x; }
+    }
+    if (!got && failed) throw failed;                                    // база не ответила — это не «текста нет», спросим ещё раз
+    return got;
+  }
+  async function askBase(base){
+    const r = await fetch(API + new URLSearchParams({ q: base })); if (!r.ok) throw new Error('LRCLIB ' + r.status);
+    const x = pick(await r.json(), base, ['persona'], 0, true); if (!x) return null;
+    return x.lines ? { text: x.lines.map(l => l.s).join('\n') } : x;
   }
   // часы гостя могут спешить: сверяемся с сервером сайта, иначе строки не попадут в песню
   let clock = null;
@@ -1274,7 +1296,7 @@ const Lyrics = (() => {
       build(); el.hidden = false; show(); });
   }
   const https = u => /^https:\/\//.test(u || '');
-  return { update, _test: { parse, pick, clean, people } };
+  return { update, _test: { parse, pick, clean, people, find } };
 })();
 function renderMusic(){
   const box = $('music'); if (!box) return;
@@ -1316,7 +1338,7 @@ function renderMusic(){
   if (!card && !hist){ box.innerHTML = ''; box._h = ''; Lyrics.update(null); return; }
   const html = `<div class="sub">Музыка${tracks.length ? `<small>сегодня ${tracks.length >= 10 ? '10+' : tracks.length} ${tracks.length === 1 ? 'трек' : tracks.length < 5 ? 'трека' : 'треков'}</small>` : ''}</div>${card}${hist}`;
   if (box._h !== html){ box._h = html; box.innerHTML = html; }          // тот же трек — не трогаем: текст песни не дёргается
-  Lyrics.update(now && now.details ? { title: now.details, artist: now.state || '', cover: asset(now, now.assets && now.assets.large_image), start: now.timestamps && now.timestamps.start, end: now.timestamps && now.timestamps.end, paused: now.paused } : null, box.querySelector('.track'));
+  Lyrics.update(now && now.details ? { title: now.details, artist: now.state || '', album: (now.assets && now.assets.large_text) || '', cover: asset(now, now.assets && now.assets.large_image), start: now.timestamps && now.timestamps.start, end: now.timestamps && now.timestamps.end, paused: now.paused } : null, box.querySelector('.track'));
   tickNow();
 }
 function renderGames(){
