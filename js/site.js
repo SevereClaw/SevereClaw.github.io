@@ -1259,6 +1259,10 @@ function shProfileHTML(p){
   const list = rv.length ? `<div class="shr">${rv.map(x => `<article><header>${starsHTML(x.rating)}<b>${esc(x.author || "игрок")}</b>${x.at ? `<time>${esc(ago(x.at))}</time>` : ""}</header><p>${esc(x.text)}</p></article>`).join("")}</div>` : "";
   return `<div class="sub" style="margin-top:26px">Shinri Reviews<small>что про меня пишут игроки</small></div>${card}${list}`;
 }
+// переливы достижений идут, только пока список на экране
+const achIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('off', !e.isIntersecting)), { rootMargin: '100px' }) : null;
+function achPause(el){ if (!achIO) return; achIO.disconnect(); [el, $('secList')].forEach(x => x && achIO.observe(x)); }
+achPause();
 function renderShinri(){
   const box = $('shinriBox'); if (!box) return;
   const S = ACT && ACT.shinri;
@@ -1470,7 +1474,7 @@ function renderShinri(){
   $('shN').innerHTML = tot.matches ? `${nMatch(tot.matches)} · ${hrs(tot.min || 0)}<em class="wide"> за ${esc(S.days || 30)} дней</em>` : "";
   const html = `${last}${hist}${hero}${grid}${homies}${trials}${mates}${lobbies}${badges}${prof}`;
   if (box.dataset.h === html) return;          // ничего не изменилось — не трогаем (под курсором может играть музыка «Домашних»)
-  box.dataset.h = html; box.innerHTML = html; shFold(box); trialAnim(box); shwAnim(box); chgAnim(box);
+  box.dataset.h = html; box.innerHTML = html; shFold(box); trialAnim(box); shwAnim(box); chgAnim(box); achPause(box.querySelector('.shach'));
   box.querySelectorAll('[data-shp]').forEach(b => b.onclick = () => { shPeriod = b.dataset.shp; store.set('shPeriod', shPeriod); renderShinri(); });
   box.querySelectorAll('[data-acht]').forEach(b => b.onclick = () => { achTab = b.dataset.acht; store.set('achTab', achTab); renderShinri(); });
 }

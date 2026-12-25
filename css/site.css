@@ -1722,7 +1722,7 @@ body.kgone :is(header,nav,main,footer,#sbar,#snd,#dusthint,#wander,#saber,#peekr
 
 .shach{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .shach .bd{position:relative;overflow:hidden;gap:14px;padding:12px 14px;opacity:1;filter:none;transition:transform .2s,border-color .2s,box-shadow .2s;
-  animation:achIn .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 25ms)}
+  animation:achIn .45s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0) * 25ms)}
 .shach .bd:not(.on){background:rgba(10,16,24,.55)}
 .shach .bd:not(.on) .ic i{filter:grayscale(1) brightness(.55);opacity:.7}
 .shach .bd:not(.on) b{color:var(--dim)}
@@ -1736,11 +1736,17 @@ body.kgone :is(header,nav,main,footer,#sbar,#snd,#dusthint,#wander,#saber,#peekr
 .shach .ic::before{content:"";position:absolute;inset:5px;transform:rotate(45deg);border:2px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03)}
 .shach .bd.on .ic::before{border-color:var(--tc);background:linear-gradient(135deg,color-mix(in srgb,var(--tc) 35%,transparent),rgba(0,0,0,.35));
   box-shadow:0 0 14px -2px var(--tc),inset 0 0 8px color-mix(in srgb,var(--tc2) 40%,transparent)}
-.shach .ic i{position:relative;font-style:normal}
-.shach .bd.on.t3 .ic::before{background:conic-gradient(from 0deg,#7fe3ff,#e5b8ff,#ffd6f0,#7fe3ff);animation:achPlat 6s linear infinite;opacity:.85}
-/* блик по полученным */
+.shach .ic i{position:relative;z-index:1;font-style:normal}
+/* платина переливается: поверх ромба плавно проявляется второй, других оттенков. Меняется только opacity —
+   это делает видеокарта; а hue-rotate заново прогонял фильтр по каждой медали на каждом кадре */
+.shach .bd.on.t3 .ic::before{background:conic-gradient(from 0deg,#7fe3ff,#e5b8ff,#ffd6f0,#7fe3ff);opacity:.85}
+.shach .bd.on.t3 .ic::after{content:"";position:absolute;inset:7px;transform:rotate(45deg);
+  background:conic-gradient(from 0deg,#ffb8e6,#ffe6b0,#b4ffe4,#ffb8e6);opacity:0;animation:achPlat 3s ease-in-out infinite alternate}
+/* блик по полученным: двигается через transform (не left) — без пересчёта вёрстки и перерисовки карточек */
 .shach .bd.on::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;pointer-events:none;
-  background:linear-gradient(100deg,transparent,rgba(255,255,255,.14),transparent);transform:skewX(-20deg);animation:achShine 7s ease-in-out infinite;animation-delay:calc(var(--i) * .37s)}
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.14),transparent);transform:skewX(-20deg);animation:achShine 7s ease-in-out infinite;animation-delay:calc(var(--i,0) * .37s)}
+/* список не на экране — переливы на паузе (класс ставит achPause в site.js) */
+.shach.off .bd.on::after,.shach.off .bd.on.t3 .ic::after{animation-play-state:paused}
 .shach .tl{display:inline-block;margin-top:5px;font-style:normal;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--tc)}
 .shach .pg{height:4px;margin-top:7px;background:rgba(255,255,255,.07);border-radius:2px;overflow:hidden}
 .shach .pg u{background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 45%,#334),var(--tc));border-radius:2px}
@@ -1749,9 +1755,9 @@ body.kgone :is(header,nav,main,footer,#sbar,#snd,#dusthint,#wander,#saber,#peekr
 .shach .bd.near .pn{color:var(--tc)}
 .shach .bd.near .ic i{filter:grayscale(.4) brightness(.85);opacity:1}
 @keyframes achIn{from{opacity:0;transform:translateY(10px) scale(.97)}}
-@keyframes achShine{0%,70%{left:-60%}100%{left:130%}}
-@keyframes achPlat{to{filter:hue-rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.shach .bd,.shach .bd.on::after,.shach .bd.on.t3 .ic::before{animation:none}}
+@keyframes achShine{0%,70%{transform:translateX(0) skewX(-20deg)}100%{transform:translateX(475%) skewX(-20deg)}}
+@keyframes achPlat{to{opacity:.9}}
+@media (prefers-reduced-motion:reduce){.shach .bd,.shach .bd.on::after,.shach .bd.on.t3 .ic::after{animation:none}}
 @media (max-width:620px){.achhd .ah-tiers{margin-left:0}}
 
 /* ================= «Итоги 2026» ================= */
