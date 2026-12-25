@@ -841,6 +841,7 @@ function renderGuests(v){
   }).join('') : `<div class="gempty">${'<i></i>'.repeat(6)}<span>Здесь пока пусто — твоя аватарка может стать первой</span></div>`;
   const n = $('gN'); if (n) n.textContent = list.length ? `Уже отметились: ${list.length}` : '';
   if (v && v.stats){
+    GUEST_STATS = v.stats;
     const s = v.stats, src = Object.entries(s.bySourceToday || {}).sort((a,b) => b[1]-a[1]).slice(0,4)
       .map(([k,n]) => `${esc(SRC[k] || k)} ${n}`).join(' · ');
     const w = s.who || {}, wn = (w.friend||0) + (w.acq||0) + (w.stranger||0);
@@ -1103,7 +1104,7 @@ function videoUrl(a){
   if (/rutube/i.test([a.name, a.details, a.state].join(' '))) return `https://rutube.ru/search/?query=${q(title)}`;
   return `https://www.youtube.com/results?search_query=${q(title, chan)}`;
 }
-let ACT = null;
+let ACT = null, GUEST_STATS = null;
 const hm = min => { min = Math.round(min); const h = Math.floor(min/60), m = min%60; return h ? (m ? `${h} ч ${m} мин` : `${h} ч`) : `${m} мин`; };
 const hrs = min => (min/60).toLocaleString('ru-RU', {maximumFractionDigits: min < 600 ? 1 : 0}) + ' ч';
 const tipEl = () => $('tip');
@@ -3605,3 +3606,168 @@ function chgAnim(box){
     const r = c.getBoundingClientRect(); c.style.setProperty('--mx', ((e.clientX - r.left) / r.width - .5).toFixed(3)); c.style.setProperty('--my', ((e.clientY - r.top) / r.height - .5).toFixed(3)); });
   g.addEventListener('pointerout', e => { const c = e.target.closest('.cc'); if (c && !c.contains(e.relatedTarget)){ c.style.setProperty('--mx', 0); c.style.setProperty('--my', 0); } });
 }
+
+/* ================= «Итоги 2026»: слайды на весь экран и картинка, чтобы поделиться =================
+   Кнопка в шапке видна с 1 декабря по 31 января, ссылка severeclaw.github.io/#2026 работает всегда.
+   До Нового года цифры живые (от бота), потом — снимок RC_SNAP: иначе в итоги 2026-го попал бы 2027-й.
+   Обновить снимок: в консоли сайта JSON.stringify(recapData()) — и вставить сюда вместе с датой RC_DATE. */
+const RC_DATE = "25 декабря";
+const RC_SNAP = {"programs":18,"releases":545,"downloads":5518,"top":[["StealYourVoice",90],["MidnightClips",83],["MP3-Player",76],["CyberSite",73],["DiscordMonitror",44]],"games":112,"level":74,"rating":{"avg":4.63,"count":67},"chars":[["character3_2","Кокичи Ома",26],["character2_2","Нагито Комаэда",10],["character3_15","Анджи Ёнага",10],["character2_13","Бьякуя Тогами",8]],"kills":35,"chron":62,"trial":[11,11,0],"mates":[["~Мирия~",29,"character3_9"],["SirSancho[ST]",18,"character1_2"],["MB|Matracina",8,"character3_2"]],"gmod":2810,"anime":[50,2111,853],"visits":139};
+function recapData(){
+  const R = JSON.parse(JSON.stringify(RC_SNAP)), A = ACT;
+  if (Date.now() >= new Date(2027, 0, 1).getTime()) return R;
+  R.live = !!A;
+  if (GUEST_STATS && GUEST_STATS.total) R.visits = Math.max(R.visits, GUEST_STATS.total);
+  if (!A) return R;
+  const P = Object.entries(A.programs || {}).filter(([, p]) => p.count > 0);
+  if (P.length){
+    R.programs = P.length; R.releases = P.reduce((s, [, p]) => s + p.count, 0); R.downloads = P.reduce((s, [, p]) => s + (p.downloads || 0), 0);
+    R.top = P.sort((a, b) => b[1].count - a[1].count).slice(0, 5).map(([n, p]) => [n, p.count]);
+  }
+  const S = A.shinri || {}, pr = S.profile, K = S.kills;
+  if (pr && pr.games){ R.games = pr.games; R.level = pr.level; R.rating = pr.rating || R.rating;
+    const ch = (pr.characters || []).filter(c => c.id && c.name).slice(0, 4).map(c => [c.id, c.name, c.n]); if (ch.length) R.chars = ch; }
+  if (K && K.total){ R.kills = K.total; R.chron = K.matches;
+    if (K.trials) R.trial = [K.trials.asKiller || 0, K.trials.caught || 0, K.trials.escaped || 0];
+    const m = (K.mates || []).slice(0, 3).map(v => [v.nick, v.n, v.charId || (shinriChar(v.char) || {}).id || ""]); if (m.length) R.mates = m; }
+  const g = ((A.steam || {}).games || []).find(x => /garry/i.test(x.name)); if (g && g.total) R.gmod = Math.round(g.total);
+  const an = (A.anime || {}).stats; if (an && an.completed) R.anime = [an.completed, an.episodes, an.hours];
+  return R;
+}
+(() => {
+  const nf = n => Number(n || 0).toLocaleString('ru-RU'), num = (n, cls = "") => `<b class="rc-n ${cls}" data-n="${esc(n)}">${nf(n)}</b>`;
+  const name = r => (PROJECTS.find(p => p.repo.toLowerCase() === r.toLowerCase()) || {}).title || r;
+  const btn = $('rcOpen'), now = new Date();
+  const LINK = SITE_URL + '#2026';
+  if (btn) btn.hidden = !(now >= new Date(2026, 11, 1) && now < new Date(2027, 1, 1));
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const DUR = 8000;
+  let el = null, R = null, i = 0, n = 0, t0 = 0, spent = 0, hold = false, raf = 0, back = null, inerted = [], card = null;
+
+  const rating = () => R.rating ? String(R.rating.avg).replace('.', ',') : "";
+  function slides(){
+    const [k, caught, esc_] = R.trial, top = R.top[0][1], c = R.chars[0], ci = shinriChar(c[0]) || {}, [an, ep, h] = R.anime;
+    const found = SECRETS.filter(x => secGot()[x[0]]).length;
+    const kv = (v, l) => `<div>${typeof v === 'number' ? num(v) : `<b>${esc(v)}</b>`}<small>${l}</small></div>`;
+    return [
+      { c: '#66e0ff', cls: 'cover', h: `<em>SevereClaw · итоги года</em><strong class="rc-year">2026</strong><p>Год, в котором появились этот сайт и все мои программы.</p>` },
+      { c: '#3d7bff', h: `<em>Код</em>${num(R.programs, 'big')}<h3>${plural(R.programs, 'программа', 'программы', 'программ')} за год</h3><p>Начал с Doulander 25 октября. Остальные — следом, меньше чем за два месяца.</p>
+          <div class="rc-kv">${kv(R.releases, plural(R.releases, 'релиз', 'релиза', 'релизов'))}${kv(R.downloads, plural(R.downloads, 'скачивание', 'скачивания', 'скачиваний'))}</div><p class="rc-note">Скачивания — вместе с автообновлениями.</p>` },
+      { c: '#ffd400', h: `<em>Код</em><h3>Чаще всего обновлял</h3><ol class="rc-bars">${R.top.map(([r, v], j) => `<li style="--w:${v / top * 100}%;--j:${j}"><span>${esc(name(r))}</span><b>${nf(v)}</b><i></i></li>`).join('')}</ol><p class="rc-note">Число релизов на GitHub.</p>` },
+      { c: '#f0c040', bg: 'art/shinri.jpg', h: `<em>Главная игра</em><h3 class="xl">Shinri Trial</h3>
+          <div class="rc-kv">${kv(R.games, plural(R.games, 'игра', 'игры', 'игр') + ' в трекере')}${kv(R.level, 'уровень')}${R.rating ? kv(rating() + ' ★', nf(R.rating.count) + ' ' + plural(R.rating.count, 'оценка', 'оценки', 'оценок')) : ''}</div>
+          <p>Это режим Garry's Mod. В самом Garry's Mod у меня ${nf(R.gmod)} ч в Steam.</p><p class="rc-note">За всё время: Shinri Reviews и Steam по годам не делят.</p>` },
+      { c: '#b98cff', cls: 'char', por: c[0], h: `<em>Любимый персонаж</em><h3 class="xl">${esc(c[1])}</h3>${ci.quote ? `<q>${esc(ci.quote)}</q>` : ''}
+          <p>${num(c[2])} ${plural(c[2], 'игра', 'игры', 'игр')} за него</p><div class="rc-row">${R.chars.slice(1).map(x => `<span>${shImg(x[0])}<small>${esc(x[1])}<b>${nf(x[2])}</b></small></span>`).join('')}</div><p class="rc-note">По данным Shinri Reviews за всё время.</p>` },
+      { c: '#ff2e88', h: `<em>Классный суд</em>${num(R.kills, 'big')}<h3>${plural(R.kills, 'убийство', 'убийства', 'убийств')}</h3>
+          <div class="rc-kv">${kv(k, 'раз судили как убийцу')}${kv(caught, 'раз вычислили')}${kv(esc_, 'раз ушёл безнаказанным')}</div>
+          <p>${!k ? 'До суда дело не дошло.' : !esc_ ? 'Ни разу не ушёл от суда. У-пу-пу…' : 'Иногда правда так и не находится. У-пу-пу…'}</p><p class="rc-note">По хроникам ${nf(R.chron)} ${plural(R.chron, 'матча', 'матчей', 'матчей')} Shinri Trial.</p>` },
+      { c: '#ff7a59', h: `<em>Компания</em><h3>С кем играл чаще всего</h3><div class="rc-pod">${R.mates.map((m, j) => `<div class="p${j + 1}">${shImg(m[2])}<b>${esc(m[0])}</b><small>${nf(m[1])} ${plural(m[1], 'матч', 'матча', 'матчей')} вместе</small></div>`).join('')}</div><p>Спасибо, что были рядом. Даже когда голосовали против меня.</p>` },
+      { c: '#ff66aa', h: `<em>Аниме</em>${num(an, 'big')}<h3>досмотрено до конца</h3><div class="rc-kv">${kv(ep, plural(ep, 'серия', 'серии', 'серий'))}${kv(h, plural(h, 'час', 'часа', 'часов'))}${kv(Math.round(h / 24), plural(Math.round(h / 24), 'сутки', 'суток', 'суток') + ' без сна')}</div><p>Из новинок 2026 года — «Киберпанк: Бегущие по краю 2».</p><p class="rc-note">Весь мой список на Shikimori за всё время.</p>` },
+      { c: '#3ddc84', h: `<em>Этот сайт</em>${num(R.visits, 'big')}<h3>${plural(R.visits, 'заход', 'захода', 'заходов')} гостей</h3><p>Сайту меньше года: он появился 13 августа.</p>
+          <div class="rc-you"><small>А ты нашёл</small><b>${found} из ${SECRETS.length}</b><small>${found === SECRETS.length ? 'секретов. Все! Уважаю.' : found ? 'секретов. Остальные ещё ждут.' : 'секретов. Поищи, они тут есть.'}</small></div>` },
+      { c: '#66e0ff', cls: 'end', h: `<em>2026 · всё</em><h3 class="xl">С Новым годом!</h3><div class="rc-sum">${sum().map(([v, l]) => `<div><b>${esc(v)}</b><small>${esc(l)}</small></div>`).join('')}</div>
+          <div class="rc-act"><button type="button" class="btn" data-rc="share">Поделиться картинкой</button><button type="button" class="btn" data-rc="copy">Скопировать ссылку</button><button type="button" class="btn" data-rc="again">Ещё раз</button></div>
+          ${R.live ? '' : `<p class="rc-note">Цифры на ${RC_DATE}.</p>`}` },
+    ];
+  }
+  const sum = () => [[nf(R.programs), plural(R.programs, 'программа', 'программы', 'программ')], [nf(R.releases), plural(R.releases, 'релиз', 'релиза', 'релизов')], [nf(R.downloads), plural(R.downloads, 'скачивание', 'скачивания', 'скачиваний')],
+    [nf(R.kills), plural(R.kills, 'убийство', 'убийства', 'убийств') + ' в Shinri'], [nf(R.anime[0]), 'аниме досмотрено'], [nf(R.visits), plural(R.visits, 'заход', 'захода', 'заходов') + ' на сайт']];
+
+  function count(root){
+    if (still) return;
+    root.querySelectorAll('[data-n]').forEach(b => { const to = +b.dataset.n; if (to < 2) return; const s = performance.now();
+      const f = x => { if (!b.isConnected) return; const p = Math.min(1, (x - s) / 1100), e = 1 - Math.pow(1 - p, 4); b.textContent = nf(Math.round(to * e)); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  }
+  function show(j){
+    i = Math.max(0, Math.min(n - 1, j)); spent = 0; t0 = performance.now();
+    el.querySelectorAll('.rc-s').forEach((s, x) => { s.classList.toggle('on', x === i); s.setAttribute('aria-hidden', x !== i); s.inert = x !== i; });
+    el.querySelectorAll('.rc-bar i').forEach((b, x) => b.style.setProperty('--p', x < i ? 1 : 0));
+    const s = el.querySelectorAll('.rc-s')[i]; el.style.setProperty('--rc', s.dataset.c); s.scrollTop = 0; count(s);
+    el.querySelector('.rc-prev').disabled = !i; el.querySelector('.rc-next').disabled = i === n - 1;
+  }
+  const go = d => { if (i + d < 0 || i + d >= n) return; P5.play('swoosh'); show(i + d); };
+  function tick(now){
+    if (!el) return; raf = requestAnimationFrame(tick);
+    if (!hold && !document.hidden) spent += Math.min(100, now - t0); t0 = now;
+    if (still || i === n - 1) return el.querySelectorAll('.rc-bar i')[i].style.setProperty('--p', 1);      // последний слайд и «без анимаций» — листают сами
+    el.querySelectorAll('.rc-bar i')[i].style.setProperty('--p', Math.min(1, spent / DUR));
+    if (spent >= DUR) show(i + 1);
+  }
+  function open(){
+    if (el) return; R = recapData(); card = null; back = document.activeElement;
+    const list = slides(); n = list.length;
+    el = document.createElement('div'); el.id = 'recap'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Итоги 2026 года');
+    el.innerHTML = `<div class="rc-bar" aria-hidden="true">${list.map(() => '<i></i>').join('')}</div><button type="button" class="rc-x" aria-label="Закрыть">×</button>
+      ${list.map(s => `<div class="rc-s ${s.cls || ''}" data-c="${s.c}">${s.bg ? `<div class="rc-bg" style="background-image:url('${s.bg}')"></div>` : ''}${s.por ? `<div class="rc-por">${shImg(s.por)}</div>` : ''}<div class="rc-t">${s.h}</div></div>`).join('')}
+      <button type="button" class="rc-prev" aria-label="Назад">‹</button><button type="button" class="rc-next" aria-label="Дальше">›</button>
+      ${still ? '' : `<div class="rc-snow" aria-hidden="true">${Array.from({ length: 36 }, () => `<i style="left:${(Math.random() * 100).toFixed(1)}%;--s:${(2 + Math.random() * 4).toFixed(1)}px;--d:${(7 + Math.random() * 9).toFixed(1)}s;--o:${(-Math.random() * 16).toFixed(1)}s;--x:${(Math.random() * 80 - 40).toFixed(0)}px"></i>`).join('')}</div>`}`;
+    document.body.appendChild(el);
+    inerted = [...document.body.children].filter(x => x !== el && x.id !== 'toast' && !x.inert); inerted.forEach(x => x.inert = true);
+    document.documentElement.classList.add('rc-on');
+    el.addEventListener('click', e => {
+      const a = e.target.closest('[data-rc]');
+      if (a) return void ({ share, copy, again: () => show(0) })[a.dataset.rc]();
+      if (e.target.closest('.rc-x')) return close();
+      if (e.target.closest('.rc-prev')) return go(-1);
+      if (e.target.closest('.rc-next')) return go(1);
+      if (held) return;                                                    // держал палец — читал, а не листал
+      go(e.clientX < innerWidth * .3 ? -1 : 1);
+    });
+    let down = 0, held = false;
+    el.addEventListener('pointerdown', () => { hold = true; down = performance.now(); held = false; });
+    const up = () => { if (hold) held = performance.now() - down > 350; hold = false; };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
+    show(0); el.querySelector('.rc-next').focus({ preventScroll: true });
+    requestAnimationFrame(() => el && el.classList.add('on')); t0 = performance.now(); raf = requestAnimationFrame(tick);
+    draw().then(b => card = b).catch(() => {});                            // картинка заранее: «Поделиться» требует ответа сразу после нажатия
+  }
+  function close(){
+    if (!el) return; const x = el; el = null; cancelAnimationFrame(raf); hold = false;
+    inerted.forEach(e => e.inert = false); document.documentElement.classList.remove('rc-on');
+    x.classList.remove('on'); setTimeout(() => x.remove(), 350);
+    if (location.hash === '#2026') history.replaceState(null, '', location.pathname + location.search);
+    if (back && back.focus) back.focus({ preventScroll: true });
+  }
+  // пока открыты итоги, клавиши — только их: слова-пасхалки и прокрутка под ними не срабатывают
+  addEventListener('keydown', e => {
+    if (!el) return; e.stopPropagation();
+    if (e.key === 'Escape'){ e.preventDefault(); close(); }
+    else if (e.key === 'ArrowRight'){ e.preventDefault(); go(1); }
+    else if (e.key === 'ArrowLeft'){ e.preventDefault(); go(-1); }
+  }, true);
+
+  async function draw(){
+    const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+    await Promise.all(['600 80px Oswald', '500 34px Rubik', '400 34px Rubik'].map(f => document.fonts.load(f, 'Итоги 2026').catch(() => {})));
+    const por = await new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = shAvatar(R.chars[0][0]); });
+    const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#0b2b45'); bg.addColorStop(.5, '#070b18'); bg.addColorStop(1, '#101a4a'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.save(); g.transform(1, 0, -.18, 1, 0, 0); g.fillStyle = 'rgba(102,224,255,.07)'; for (let x = 0; x < W + 400; x += 180) g.fillRect(x, 0, 70, H); g.restore();
+    const text = (s, x, y, f, c, max) => { g.font = f; g.fillStyle = c; let z = +f.match(/(\d+)px/)[1]; while (max && g.measureText(s).width > max && z > 16){ z -= 2; g.font = f.replace(/\d+px/, z + 'px'); } g.fillText(s, x, y); };
+    text('SEVERECLAW · ИТОГИ ГОДА', 72, 118, '600 38px Oswald', '#66e0ff'); text('2026', 64, 392, '600 274px Oswald', '#f2fbff');
+    if (por){ g.save(); g.beginPath(); g.moveTo(700, 90); g.lineTo(1010, 90); g.lineTo(970, 420); g.lineTo(660, 420); g.closePath(); g.clip(); g.drawImage(por, 655, 80, 360, 360); g.restore();
+      g.strokeStyle = '#66e0ff'; g.lineWidth = 5; g.beginPath(); g.moveTo(700, 90); g.lineTo(1010, 90); g.lineTo(970, 420); g.lineTo(660, 420); g.closePath(); g.stroke(); }
+    sum().forEach(([v, l], j) => { const x = 72 + (j % 2) * 480, y = 490 + Math.floor(j / 2) * 200;
+      g.fillStyle = 'rgba(110,170,255,.09)'; g.fillRect(x, y, 456, 176); g.fillStyle = '#66e0ff'; g.fillRect(x, y, 6, 176);
+      text(v, x + 32, y + 98, '600 88px Oswald', '#f2fbff', 400); text(l, x + 32, y + 146, '400 32px Rubik', '#a3b1c6', 400); });
+    text('Главная игра', 72, 1142, '400 30px Rubik', '#a3b1c6'); text('Shinri Trial', 72, 1196, '600 48px Oswald', '#f0c040', 440);
+    text('Любимый персонаж', 552, 1142, '400 30px Rubik', '#a3b1c6'); text(R.chars[0][1], 552, 1196, '600 48px Oswald', '#f0c040', 456);
+    text('severeclaw.github.io', 72, 1286, '500 34px Rubik', '#66e0ff');
+    return new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(), 'image/png'));
+  }
+  async function share(){
+    try { card = card || await draw(); } catch(e){ return toast('Картинка не получилась. Скопируй ссылку.'); }
+    const file = new File([card], 'severeclaw-2026.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer:coarse)').matches){
+      try { return void await navigator.share({ files: [file], text: 'Итоги 2026 — ' + LINK }); } catch(e){ if (e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(card); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast('Картинка сохранена.');
+  }
+  function copy(){ (navigator.clipboard ? navigator.clipboard.writeText(LINK) : Promise.reject()).then(() => toast('Ссылка скопирована.'), () => toast(LINK)); }
+
+  if (btn) btn.onclick = open;
+  const byHash = () => { if (location.hash === '#2026') open(); };
+  addEventListener('hashchange', byHash);
+  // по ссылке: ждём свежие цифры от бота, но не дольше 4 секунд
+  if (location.hash === '#2026'){ const s = Date.now(), w = setInterval(() => { if (ACT || Date.now() - s > 4000){ clearInterval(w); byHash(); } }, 150); }
+})();
