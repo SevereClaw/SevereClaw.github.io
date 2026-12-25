@@ -182,13 +182,16 @@ function renderSecrets(){
 $('social').innerHTML = SOCIAL.map(s => `<a class="row" href="${esc(s.url)}" target="_blank" rel="noopener">
   ${ICONS[s.icon]||''}<div class="t"><b>${esc(s.name)}</b><small>${esc(s.note)}</small></div><span class="ar">→</span></a>`).join('');
 
+/* у этих программ есть своя страница (/<адрес>/), собирается из tools/programs.js */
+const PAGES = { "MidnightClips":"midnightclips", "CyberCall":"cybercall", "StealYourVoice":"stealyourvoice", "AttackOnShadow":"attackonshadow", "Doulander":"doulander", "MP3-Player":"mp3-player", "DiscordMonitror":"music-discord", "TVPhone":"tvphone", "CyberDirStart":"cyberdirstat", "DarkHourLogin":"darkhourlogin", "AntiDoubleClick":"antidoubleclick", "Hello-CleanUp":"hello-cleanup" };
 function cardHTML(p){
+  const page = PAGES[p.repo];
   const dl = p.auto ? `<a href="${GH+esc(p.repo)}/releases" target="_blank" rel="noopener">Релизы</a>`
                     : `<a href="${GH+esc(p.repo)}/releases/latest" target="_blank" rel="noopener">Скачать</a>`;
-  const links = [dl]
+  const links = (page ? [`<a href="${page}/">Подробнее</a>`] : []).concat(dl)
     .concat((p.extra||[]).map(e => `<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.label)}</a>`))
     .concat([`<a href="${GH+esc(p.repo)}" target="_blank" rel="noopener">Код</a>`]).join('');
-  return `<article class="pj ${esc(p.style)}" data-repo="${esc(p.repo)}"><h3>${esc(p.title)}</h3><p>${esc(p.text)}</p><div class="tags">${esc(p.tags)}</div><div class="upd"></div><button class="rate" data-rw="${esc(p.repo)}"><span class="s">☆☆☆☆☆</span><span class="n">оставить отзыв</span></button><div class="lk">${links}</div></article>`;
+  return `<article class="pj ${esc(p.style)}" data-repo="${esc(p.repo)}">${page ? `<a class="cover" href="${page}/" tabindex="-1" aria-hidden="true"><img src="art/apps/${page}/card.jpg" width="800" height="420" alt="" loading="lazy" decoding="async"></a>` : ''}<h3>${page ? `<a href="${page}/">${esc(p.title)}</a>` : esc(p.title)}</h3><p>${esc(p.text)}</p><div class="tags">${esc(p.tags)}</div><div class="upd"></div><button class="rate" data-rw="${esc(p.repo)}"><span class="s">☆☆☆☆☆</span><span class="n">оставить отзыв</span></button><div class="lk">${links}</div></article>`;
 }
 $('grid').innerHTML = PROJECTS.map(cardHTML).join('');
 
@@ -1939,6 +1942,10 @@ function openReviews(repo){
 }
 function closeReviews(){ $('rwm').classList.remove('on'); }
 document.addEventListener('click', e => { const b = e.target.closest('.pj .rate'); if (b) openReviews(b.dataset.rw); });
+// со страницы программы: /?review=<репозиторий>#projects — сразу окно отзыва (когда загрузятся уже оставленные)
+{ const repo = new URLSearchParams(location.search).get('review'), p = repo && PROJECTS.find(x => x.repo.toLowerCase() === repo.toLowerCase()) || PAGES[repo] && { repo };
+  if (p){ history.replaceState(null, '', location.pathname + location.hash); const s = Date.now(), w = setInterval(() => { if (!ACT && Date.now() - s < 3500) return;
+    clearInterval(w); $('ask').classList.remove('on'); openReviews(p.repo); }, 200); } }
 $('rwX').onclick = closeReviews;
 $('rwm').addEventListener('click', e => { if (e.target === $('rwm')) closeReviews(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('rwm').classList.contains('on')) closeReviews(); });
@@ -2287,7 +2294,7 @@ const Compat = (() => {
 
 /* ===== телефоны: длинные блоки свёрнуты, «Показать всё» ===== */
 (() => {
-  const BOXES = [['grid', 620, 'проекты'], ['gl', 360, 'гостей'], ['cm', 480, 'изменения'], ['tgl', 520, 'посты'], ['fr', 300, 'друзей'], ['qaList', 520, 'вопросы'], ['mom', 640, 'моменты']];
+  const BOXES = [['grid', 980, 'проекты'], ['gl', 360, 'гостей'], ['cm', 480, 'изменения'], ['tgl', 520, 'посты'], ['fr', 300, 'друзей'], ['qaList', 520, 'вопросы'], ['mom', 640, 'моменты']];
   const mq = matchMedia('(max-width:640px)'), opened = new Set();
   function apply(){
     BOXES.forEach(([id, max, what]) => {
