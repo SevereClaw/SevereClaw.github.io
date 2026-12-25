@@ -2093,7 +2093,7 @@ const P5 = (() => {
     setTimeout(land, 520);
     setTimeout(() => { wipe.classList.remove('go'); busy = false; }, 1050);
   }
-  document.querySelectorAll('nav a[href^="#"]').forEach(a => a.addEventListener('click', e => {
+  document.querySelectorAll('nav a[href^="#"],.toprog').forEach(a => a.addEventListener('click', e => {
     const sec = document.getElementById(a.getAttribute('href').slice(1)); if (!sec) return;
     e.preventDefault(); go(sec, a.textContent.trim());
   }));
