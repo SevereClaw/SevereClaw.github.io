@@ -18,7 +18,7 @@ const media = (p, [f, w, h, cap], lazy) => {
 
 function page(p) {
   const url = SITE + p.slug + '/', rel = GH + p.repo + '/releases/latest', dl = p.file ? rel + '/download/' + p.file : rel;
-  const [main, ...rest] = p.shots, title = p.soon ? `${p.name} — бесплатная программа для ${p.osLd}` : `${p.name} — скачать бесплатно для ${p.osLd.replace(', ', ' и ')}`;
+  const [main, ...rest] = p.shots, title = p.soon ? `${p.name} — бесплатная программа для ${p.osLd}` : `${p.name} — скачать бесплатно для ${p.osLd.replace(/, ([^,]*)$/, ' и $1')}`;
   const ld = { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: p.name, description: p.seo, url, ...(p.soon ? {} : { downloadUrl: rel }),
     operatingSystem: p.osLd, applicationCategory: 'UtilitiesApplication', image: `${SITE}art/apps/${p.slug}/og.jpg`, inLanguage: 'ru',
     author: { '@type': 'Person', name: 'SevereClaw', url: SITE }, offers: { '@type': 'Offer', price: '0', priceCurrency: 'RUB' } };
@@ -58,7 +58,7 @@ function page(p) {
   <div class="say">
     <h1>${esc(p.name)}</h1>
     <p class="lead">${esc(p.lead)}</p>
-    <div class="get">${p.soon ? `<a class="dl" href="${GH + p.repo}">Код на GitHub</a>` : `<a class="dl" href="${dl}">Скачать${p.android ? ' для Windows' : ''}</a>${p.android ? `<a class="alt" href="${p.android}">Для Android</a>` : ''}<a class="alt" href="${GH + p.repo}">Код на GitHub</a>`}</div>
+    <div class="get">${p.soon ? `<a class="dl" href="${GH + p.repo}">Код на GitHub</a>` : `<a class="dl" href="${dl}">${p.get || (p.android ? 'Скачать для Windows' : 'Скачать')}</a>${p.android ? `<a class="alt" href="${p.android}">Для Android</a>` : ''}<a class="alt" href="${GH + p.repo}">Код на GitHub</a>`}</div>
     <p class="meta">Бесплатно. ${esc(p.os)}${p.size ? `, ${esc(p.size)}` : ''}<span id="ver"${p.soon ? '>. Релиза пока нет: выйдет — здесь появится кнопка «Скачать».' : ' hidden>'}</span></p>
   </div>${main ? `
   <figure class="main${main[2] > main[1] * 1.2 ? ' tall' : ''}">${media(p, main)}</figure>` : ''}
