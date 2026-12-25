@@ -6,7 +6,8 @@
 /* акцент сайта плавно меняется под текущую игру */
 @property --acc{syntax:"<color>";inherits:true;initial-value:#66e0ff}
 @property --acc2{syntax:"<color>";inherits:true;initial-value:#7b8cff}
-:root{transition:--acc var(--tdur,1.6s) ease-in-out,--acc2 var(--tdur,1.6s) ease-in-out;--acc2:#7b8cff;
+/* цвета темы наследует вся страница: каждый шаг перехода пересчитывает стили всех элементов. Поэтому 28 шагов, а не каждый кадр */
+:root{transition:--acc var(--tdur,1.6s) steps(28,end),--acc2 var(--tdur,1.6s) steps(28,end);--acc2:#7b8cff;
   --bg:#05070d; --fg:#e8eef7; --dim:#8492a6; --faint:#4a5568;
   --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.16);
   --acc:#66e0ff; --card:rgba(255,255,255,.025);
@@ -154,6 +155,7 @@ body.nagi .now .who b,body.nagi .now .who small{text-shadow:0 2px 10px #000,0 0 
   50%{transform:translate(.9%,0);clip-path:inset(62% 0 14% 0)}75%{opacity:.6;transform:translate(-.7%,0);clip-path:inset(20% 0 66% 0)}100%{opacity:0}}
 @keyframes nagiFlash{0%{opacity:1}100%{opacity:0}}
 @keyframes nagiScan{0%{opacity:1}100%{opacity:0}}
+#nagi:not(.on,.out) :is(.kb,.swirl){animation:none}
 @keyframes nagiKb{from{transform:scale(1)}to{transform:scale(1.06)}}
 @keyframes nagiSwirl{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#nagi .zm,#nagi .shk,#nagi .gl,#nagi .kb,#nagi .swirl,#nagi .scan,#nagi .fl{animation:none!important}}
@@ -229,15 +231,15 @@ a.shm:hover{border-color:var(--k)}
 /* гости */
 .guests{display:flex;flex-wrap:wrap;gap:14px;min-height:56px}
 .g{position:relative;width:52px;height:52px;border-radius:50%;padding:2px;
-  background:conic-gradient(from var(--a,0deg),#66e0ff,#a78bfa,#ff6bcb,#ffd36b,#66e0ff);animation:spin 4s linear infinite}
-.g img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid var(--bg);background:#111827;display:block}
+}
+.g::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#66e0ff,#a78bfa,#ff6bcb,#ffd36b,#66e0ff);animation:spin 4s linear infinite;animation-delay:inherit}
+.g img{position:relative;width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid var(--bg);background:#111827;display:block}
 .g .via{position:absolute;right:-2px;bottom:-2px;width:18px;height:18px;border-radius:50%;background:var(--bg);display:grid;place-items:center}
 .g .via svg{width:12px;height:12px;fill:var(--acc)}
 .g::after{content:attr(data-tip);position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);white-space:nowrap;font-size:12px;
   background:#0f1626;border:1px solid var(--line2);padding:5px 9px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:3}
 .g:hover::after{opacity:1}
-@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
-@keyframes spin{to{--a:360deg}}
+@keyframes spin{to{transform:rotate(360deg)}}
 .gstat{margin-top:18px;font-size:13px;color:var(--dim)}
 .gstat b{color:var(--fg);font-weight:500}
 .sign{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:20px}
@@ -263,9 +265,9 @@ a.hi:hover{background:#0b1020}
 .track em{display:flex;align-items:center;gap:8px;font-style:normal;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#4ade80}
 .track em.past{color:var(--faint)}
 .eq{display:inline-flex;gap:2px;align-items:flex-end;height:10px}
-.eq i{width:2px;background:#4ade80;animation:eq .9s ease-in-out infinite}
+.eq i{width:2px;height:10px;transform-origin:50% 100%;background:#4ade80;animation:eq .9s ease-in-out infinite}
 .eq i:nth-child(2){animation-delay:-.3s}.eq i:nth-child(3){animation-delay:-.6s}
-@keyframes eq{0%,100%{height:3px}50%{height:10px}}
+@keyframes eq{0%,100%{transform:scaleY(.3)}50%{transform:none}}
 .track strong{display:block;font:500 20px/1.25 Oswald,sans-serif;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .track p{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .track .bar{margin-top:12px;--k:#4ade80}
@@ -658,6 +660,7 @@ a.anR:hover{background:rgba(255,255,255,.05)}
 #peek .say{position:absolute;right:150px;top:10px;white-space:nowrap;font:500 18px/1.2 Oswald,sans-serif;letter-spacing:.04em;color:#e9f6fb;background:#0a0f1c;border:1px solid #2a8fb0;padding:8px 12px;opacity:0;transform:translateY(8px) rotate(12deg);transition:.3s .35s}
 #peek.on .say{opacity:1;transform:rotate(12deg)}
 #peek .say::after{content:"";position:absolute;right:-7px;top:50%;width:12px;height:12px;background:#0a0f1c;border:solid #2a8fb0;border-width:1px 1px 0 0;transform:translateY(-50%) rotate(45deg)}
+#peek:not(.on,.go) .sp{animation-play-state:paused}
 @keyframes peekSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#peek,#peek.on,#peek.go{transition:opacity .3s}#peek .sp{animation:none}}
 /* ===== 15 июня: «What day is it?» — на весь экран при каждом заходе ===== */
@@ -767,7 +770,7 @@ h2::after{background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 45%,tran
 .sub::before{content:"";width:5px;height:5px;align-self:center;background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 0 8px var(--acc)}
 
 /* аватарка: вращающееся кольцо в цветах темы */
-.now .ava::before{content:"";position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(from var(--a,0deg),var(--acc),var(--acc2),transparent 70%,var(--acc));
+.now .ava::before{content:"";position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(var(--acc),var(--acc2),transparent 70%,var(--acc));
   animation:spin 5s linear infinite;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 2px));
   filter:drop-shadow(0 0 6px color-mix(in srgb,var(--acc) 70%,transparent))}
 .now .ava i{z-index:1}
@@ -812,9 +815,11 @@ footer #dh{color:var(--acc);font-variant-numeric:tabular-nums}
 .chip:hover{transform:translateY(-2px) skewX(-6deg)}
 
 /* лучи света сверху — как сквозь толщу воды */
-.rays{position:fixed;inset:0;z-index:-2;pointer-events:none;overflow:hidden;opacity:.55;mix-blend-mode:screen}
+.rays{position:fixed;inset:0;z-index:-2;pointer-events:none;overflow:hidden;opacity:.55}
 .rays i{position:absolute;top:-30vh;height:130vh;width:14vw;transform-origin:50% 0;
-  background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 22%,transparent),transparent 75%);filter:blur(18px);animation:ray 11s ease-in-out infinite alternate}
+  animation:ray 11s ease-in-out infinite alternate}
+/* размытие — на вложенном слое: он рисуется один раз, а мерцает (opacity) уже готовая картинка */
+.rays i::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 22%,transparent),transparent 75%);filter:blur(18px)}
 .rays i:nth-child(1){left:8%;transform:rotate(14deg);animation-duration:13s}
 .rays i:nth-child(2){left:34%;width:9vw;transform:rotate(9deg);animation-delay:-4s}
 .rays i:nth-child(3){left:58%;width:18vw;transform:rotate(18deg);animation-duration:15s;animation-delay:-7s}
@@ -908,11 +913,11 @@ html.dark-hour .dhtag{display:inline-flex;align-items:center;gap:6px;color:#6dff
 .hm-stats span{font-size:11px;color:#c58aa6;text-transform:uppercase;letter-spacing:.08em;text-align:right}
 .hm-stats b{display:block;font:700 24px/1 Oswald,sans-serif;color:#fff;letter-spacing:0}
 .hm-eq{display:flex;align-items:flex-end;gap:3px;height:22px;width:28px}
-.hm-eq i{flex:1;background:var(--pk);height:20%;border-radius:1px;opacity:.45;transition:height .1s}
+.hm-eq i{flex:1;background:var(--pk);height:100%;transform:scaleY(.2);transform-origin:50% 100%;border-radius:1px;opacity:.45;transition:transform .1s}
 .homies.hm-on .hm-eq i{opacity:1;animation:hmEq .9s ease-in-out infinite alternate}
 .homies.hm-on .hm-eq i:nth-child(2){animation-delay:-.3s}.homies.hm-on .hm-eq i:nth-child(3){animation-delay:-.6s}
 .homies.hm-on .hm-eq i:nth-child(4){animation-delay:-.15s}.homies.hm-on .hm-eq i:nth-child(5){animation-delay:-.45s}
-@keyframes hmEq{0%{height:15%}100%{height:100%}}
+@keyframes hmEq{0%{transform:scaleY(.15)}100%{transform:none}}
 /* портрет, перечёркнутый розовым крестом */
 .hm-ph{position:relative;display:block;flex:none;overflow:hidden;background:#140a12}
 .hm-ph img{width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(.85) contrast(1.05) brightness(.8);transition:filter .3s,transform .3s}
@@ -1150,7 +1155,7 @@ html.fx-persona :is(header,main){animation:fxShatter .5s steps(2,end)}
     radial-gradient(40% 30% at 30% 40%,rgba(255,255,255,.45),transparent 70%),
     radial-gradient(35% 28% at 70% 60%,rgba(220,235,250,.4),transparent 70%),
     radial-gradient(30% 25% at 50% 20%,rgba(255,255,255,.3),transparent 70%);
-  animation:dFog var(--fd,7s) var(--dl,0s) ease-in-out infinite alternate;mix-blend-mode:screen}
+  animation:dFog var(--fd,7s) var(--dl,0s) ease-in-out infinite alternate}
 @keyframes dFog{0%{transform:translate(-12%,-4%) scale(1);opacity:.65}50%{opacity:1}100%{transform:translate(12%,6%) scale(1.15);opacity:.75}}
 .dustl.off{opacity:0;filter:blur(10px);transform:translateY(-14px) scale(1.06)}
 .dustl.off .fog{animation-duration:1.2s}
@@ -1485,23 +1490,24 @@ body.kgone :is(header,nav,main,footer,#sbar,#snd,#dusthint,#wander,#saber,#peekr
 .tr-bar i{z-index:1;left:clamp(2px,var(--p),calc(100% - 5px))}
 .tr-bar u{z-index:1;top:auto!important;bottom:-30px;transform:translateX(-50%)!important;left:clamp(56px,var(--p),calc(100% - 56px))!important}
 /* Персонаж недели: подвижная версия */
-@property --shwa{syntax:"<angle>";inherits:false;initial-value:0deg}
-.shw{--mx:0;--my:0;isolation:isolate;border:0;padding:1px;background:conic-gradient(from var(--shwa),#f0c040,transparent 25%,#ff4a8a 50%,transparent 75%,#f0c040);animation:shwBorder 6s linear infinite;
+.shw{--mx:0;--my:0;isolation:isolate;border:0;padding:1px;background:none;
   transform:perspective(900px) rotateY(calc(var(--mx) * 5deg)) rotateX(calc(var(--my) * -5deg));transition:transform .35s ease-out}
-@keyframes shwBorder{to{--shwa:360deg}}
+.shw::before{content:"";position:absolute;left:50%;top:50%;width:130%;aspect-ratio:1;translate:-50% -50%;z-index:-1;
+  background:conic-gradient(#f0c040,transparent 25%,#ff4a8a 50%,transparent 75%,#f0c040);animation:spin 6s linear infinite}
+@media (max-width:640px){.shw::before{width:240%}}
 .shw::after{content:"";position:absolute;inset:1px;z-index:-1;background:#0a0d16}
 .shw .bgp{z-index:0;inset:-40px;animation:shwDrift 18s ease-in-out infinite alternate;translate:calc(var(--mx) * -18px) calc(var(--my) * -12px)}
 @keyframes shwDrift{from{transform:scale(1.15) translateX(-2%)}to{transform:scale(1.25) translateX(3%)}}
-.shw .stripes{position:absolute;inset:0;z-index:0;background:repeating-linear-gradient(115deg,rgba(240,192,64,.04) 0 14px,transparent 14px 46px);background-size:200% 100%;animation:shwStr 14s linear infinite;mix-blend-mode:screen}
-@keyframes shwStr{to{background-position:-400px 0}}
+.shw .stripes{position:absolute;inset:0 -406px 0 0;z-index:0;background:repeating-linear-gradient(115deg,rgba(240,192,64,.04) 0 14px,transparent 14px 46px);animation:shwStr 14s linear infinite}
+@keyframes shwStr{to{transform:translateX(-406.04px)}}   /* ровно 8 полос — без скачка на повторе */
 .shw .mq{position:absolute;left:0;right:0;bottom:-14px;z-index:0;display:flex;white-space:nowrap;overflow:hidden;pointer-events:none;opacity:.09}
 .shw .mq span{flex:none;padding-right:.4em;font:700 96px/1 Oswald,sans-serif;letter-spacing:.04em;color:transparent;-webkit-text-stroke:1.5px #f0c040;animation:shwMq 40s linear infinite}
 @keyframes shwMq{to{transform:translateX(-100%)}}
-.shw .dots{position:absolute;inset:0;z-index:1;pointer-events:none;background-image:radial-gradient(1.5px 1.5px at 20% 30%,#ffe9a8,transparent),radial-gradient(1px 1px at 70% 60%,#fff,transparent),radial-gradient(1.5px 1.5px at 45% 80%,#ffd27a,transparent),radial-gradient(1px 1px at 85% 25%,#fff,transparent),radial-gradient(2px 2px at 60% 15%,#ffe9a8,transparent);
+.shw .dots{position:absolute;inset:0 0 -180px;z-index:1;pointer-events:none;background-image:radial-gradient(1.5px 1.5px at 20% 30%,#ffe9a8,transparent),radial-gradient(1px 1px at 70% 60%,#fff,transparent),radial-gradient(1.5px 1.5px at 45% 80%,#ffd27a,transparent),radial-gradient(1px 1px at 85% 25%,#fff,transparent),radial-gradient(2px 2px at 60% 15%,#ffe9a8,transparent);
   background-size:260px 180px;animation:shwDots 12s linear infinite;opacity:.7}
-@keyframes shwDots{to{background-position:0 -180px}}
+@keyframes shwDots{to{transform:translateY(-180px)}}
 .shw .sweep{position:absolute;top:0;bottom:0;left:-40%;width:30%;z-index:3;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,236,170,.16),transparent);transform:skewX(-18deg);animation:shwSweep 5.5s ease-in-out infinite}
-@keyframes shwSweep{0%,55%{left:-40%}100%{left:130%}}
+@keyframes shwSweep{0%,55%{transform:translateX(0) skewX(-18deg)}100%{transform:translateX(566.7%) skewX(-18deg)}}
 .shw .crn{position:absolute;z-index:3;width:16px;height:16px;border:2px solid #f0c040;opacity:0;transition:opacity .4s .9s,transform .5s .9s}
 .shw .c1{left:8px;top:8px;border-right:0;border-bottom:0;transform:translate(-8px,-8px)}.shw .c2{right:8px;top:8px;border-left:0;border-bottom:0;transform:translate(8px,-8px)}
 .shw .c3{left:8px;bottom:8px;border-right:0;border-top:0;transform:translate(-8px,8px)}.shw .c4{right:8px;bottom:8px;border-left:0;border-top:0;transform:translate(8px,8px)}
@@ -1556,7 +1562,7 @@ body.kgone :is(header,nav,main,footer,#sbar,#snd,#dusthint,#wander,#saber,#peekr
 .chg .cc:hover .ph q{opacity:1;transform:none}
 .chg .shn{position:absolute;top:0;bottom:0;left:-60%;width:40%;z-index:2;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,255,255,.22),transparent);transform:skewX(-18deg)}
 .chg .cc:hover .shn{animation:chgShine .8s ease-out}
-@keyframes chgShine{to{left:130%}}
+@keyframes chgShine{to{transform:translateX(475%) skewX(-18deg)}}
 .chg .t{padding:9px 10px 11px}
 .chg .t b{display:block;font:600 15px/1.2 Oswald,sans-serif;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chg .t small{display:block;font-size:12px;color:var(--dim);margin-top:2px}
@@ -1745,8 +1751,6 @@ body.kgone :is(header,nav,main,footer,#sbar,#snd,#dusthint,#wander,#saber,#peekr
 /* блик по полученным: двигается через transform (не left) — без пересчёта вёрстки и перерисовки карточек */
 .shach .bd.on::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;pointer-events:none;
   background:linear-gradient(100deg,transparent,rgba(255,255,255,.14),transparent);transform:skewX(-20deg);animation:achShine 7s ease-in-out infinite;animation-delay:calc(var(--i,0) * .37s)}
-/* список не на экране — переливы на паузе (класс ставит achPause в site.js) */
-.shach.off .bd.on::after,.shach.off .bd.on.t3 .ic::after{animation-play-state:paused}
 .shach .tl{display:inline-block;margin-top:5px;font-style:normal;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--tc)}
 .shach .pg{height:4px;margin-top:7px;background:rgba(255,255,255,.07);border-radius:2px;overflow:hidden}
 .shach .pg u{background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 45%,#334),var(--tc));border-radius:2px}
@@ -1848,3 +1852,5 @@ html.rc-on .toast{z-index:9900}
 @media (max-height:560px){.rc-n.big{font-size:80px}.rc-t{padding-top:52px}}
 /* меню на ПК: с пунктом Shinri все разделы должны помещаться без прокрутки */
 @media (min-width:641px){nav .wrap{gap:clamp(12px,1.6vw,18px)}}
+/* раздел (или туман на карточке) не на экране — его анимации на паузе. Класс .asleep ставит sleepIO в site.js */
+.asleep,.asleep::before,.asleep::after,.asleep *,.asleep *::before,.asleep *::after{animation-play-state:paused!important}

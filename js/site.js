@@ -285,6 +285,10 @@ async function repoDates(){
 repoDates();
 setInterval(repoDates, 5*60000);
 
+// анимации идут только у того, что на экране (или рядом): остальные разделы спят — см. .asleep в site.css
+const sleepIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('asleep', !e.isIntersecting)), { rootMargin: '150px 0px' }) : null;
+if (sleepIO) document.querySelectorAll('.wrap > header,main > section').forEach(el => sleepIO.observe(el));
+
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } }), {threshold:.1});
 document.querySelectorAll('.rv').forEach((el,i) => { el.style.transitionDelay = (i%4)*80+'ms'; io.observe(el); });
 
@@ -1259,10 +1263,6 @@ function shProfileHTML(p){
   const list = rv.length ? `<div class="shr">${rv.map(x => `<article><header>${starsHTML(x.rating)}<b>${esc(x.author || "игрок")}</b>${x.at ? `<time>${esc(ago(x.at))}</time>` : ""}</header><p>${esc(x.text)}</p></article>`).join("")}</div>` : "";
   return `<div class="sub" style="margin-top:26px">Shinri Reviews<small>что про меня пишут игроки</small></div>${card}${list}`;
 }
-// переливы достижений идут, только пока список на экране
-const achIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('off', !e.isIntersecting)), { rootMargin: '100px' }) : null;
-function achPause(el){ if (!achIO) return; achIO.disconnect(); [el, $('secList')].forEach(x => x && achIO.observe(x)); }
-achPause();
 function renderShinri(){
   const box = $('shinriBox'); if (!box) return;
   const S = ACT && ACT.shinri;
@@ -1474,7 +1474,7 @@ function renderShinri(){
   $('shN').innerHTML = tot.matches ? `${nMatch(tot.matches)} · ${hrs(tot.min || 0)}<em class="wide"> за ${esc(S.days || 30)} дней</em>` : "";
   const html = `${last}${hist}${hero}${grid}${homies}${trials}${mates}${lobbies}${badges}${prof}`;
   if (box.dataset.h === html) return;          // ничего не изменилось — не трогаем (под курсором может играть музыка «Домашних»)
-  box.dataset.h = html; box.innerHTML = html; shFold(box); trialAnim(box); shwAnim(box); chgAnim(box); achPause(box.querySelector('.shach'));
+  box.dataset.h = html; box.innerHTML = html; shFold(box); trialAnim(box); shwAnim(box); chgAnim(box);
   box.querySelectorAll('[data-shp]').forEach(b => b.onclick = () => { shPeriod = b.dataset.shp; store.set('shPeriod', shPeriod); renderShinri(); });
   box.querySelectorAll('[data-acht]').forEach(b => b.onclick = () => { achTab = b.dataset.acht; store.set('achTab', achTab); renderShinri(); });
 }
@@ -2560,7 +2560,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape'){ if ($('vidm').classL
 })();
 
 loadGist();
-setInterval(loadGist, 30000);
+setInterval(() => { if (!document.hidden) loadGist(); }, 30000);          // вкладка в фоне — не качаем; вернулся — обновится сразу
 document.addEventListener('visibilitychange', () => { if (!document.hidden) loadGist(); });
 
 /* ================= подсветка карточек за курсором и полоска прокрутки ================= */
@@ -2598,31 +2598,42 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
   }
   addEventListener('resize', size); size();
   addEventListener('pointermove', e => { mx = e.clientX/W - .5; my = e.clientY/H - .5; });
-  let fr = 0, c1 = [102,224,255], c2 = [123,140,255];
+  let fr = 0, last = 0, c1 = [102,224,255], c2 = [123,140,255];
+  // свечение крупных частиц — готовая картинка на каждый цвет: shadowBlur на каждой частице и каждом кадре слишком дорог
+  const glows = new Map();
+  const lighter = cc => cc.map(v => Math.round(v + (255 - v) * .35));
+  function glow(cc){
+    const k = cc.join(); let g = glows.get(k); if (g) return g;
+    if (glows.size > 8) glows.clear();
+    const R = 12, lt = lighter(cc); g = document.createElement('canvas'); g.width = g.height = R * 2 * dpr;
+    const q = g.getContext('2d'); q.scale(dpr, dpr); q.fillStyle = `rgb(${lt})`; q.shadowColor = `rgba(${cc},.9)`; q.shadowBlur = 8;
+    q.beginPath(); q.arc(R, R, 2, 0, 6.283); q.fill();
+    glows.set(k, g); return g;
+  }
   const rgbOf = v => (String(v).match(/[\d.]+/g) || []).slice(0, 3).map(Number);
-  (function frame(){
-    if (fr++ % 6 === 0){ const cs = getComputedStyle(document.documentElement); const a = rgbOf(cs.getPropertyValue('--acc')), b = rgbOf(cs.getPropertyValue('--acc2'));
+  (function frame(now = 0){
+    requestAnimationFrame(frame);
+    if (now - last < 12) return;                 // на мониторах 120–240 Гц хватит и 60 кадров
+    last = now;
+    if (fr++ % 30 === 0){ const cs = getComputedStyle(document.documentElement); const a = rgbOf(cs.getPropertyValue('--acc')), b = rgbOf(cs.getPropertyValue('--acc2'));
       if (a.length === 3) c1 = a; if (b.length === 3) c2 = b; }
-    x.clearRect(0,0,W,H);
+    x.globalAlpha = 1; x.clearRect(0,0,W,H); x.lineWidth = 1;
+    const s1 = `rgb(${c1})`, f1 = `rgb(${lighter(c1)})`, f2 = `rgb(${lighter(c2)})`;
     for (const p of ps){
       p.y += p.vy; p.x += p.vx; p.tw += p.ts;
       if (p.y < -10 || p.x < -10 || p.x > W+10) Object.assign(p, mk(false));
       const px = p.x - mx*30*p.z + (p.bub ? Math.sin(p.tw * 3) * 3 : 0), py = p.y - my*30*p.z;
       const al = p.a * (.55 + .45*Math.sin(p.tw));
       if (p.bub){
-        const rr = p.r * p.z * 1.8, cc = c1;
-        x.shadowBlur = 0; x.lineWidth = 1;
-        x.beginPath(); x.arc(px, py, rr, 0, 6.283); x.strokeStyle = `rgba(${cc[0]},${cc[1]},${cc[2]},${al * .8})`; x.stroke();
-        x.beginPath(); x.arc(px - rr * .35, py - rr * .35, rr * .28, 0, 6.283); x.fillStyle = `rgba(255,255,255,${al * .7})`; x.fill();
+        const rr = p.r * p.z * 1.8;
+        x.globalAlpha = al * .8; x.strokeStyle = s1; x.beginPath(); x.arc(px, py, rr, 0, 6.283); x.stroke();
+        x.globalAlpha = al * .7; x.fillStyle = '#fff'; x.beginPath(); x.arc(px - rr * .35, py - rr * .35, rr * .28, 0, 6.283); x.fill();
         continue;
       }
-      x.beginPath(); x.arc(px, py, p.r*p.z*1.6, 0, 6.283);
-      const cc = p.z > .6 ? c2 : c1, lt = cc.map(v => Math.round(v + (255 - v) * .35));
-      x.fillStyle = `rgba(${lt[0]},${lt[1]},${lt[2]},${al})`;
-      x.shadowColor = `rgba(${cc[0]},${cc[1]},${cc[2]},.9)`; x.shadowBlur = p.r > 1.4 ? 8 : 0;
-      x.fill();
+      x.globalAlpha = al; const r = p.r * p.z * 1.6;
+      if (p.r > 1.4){ const h = 12 * Math.max(.6, r / 2); x.drawImage(glow(p.z > .6 ? c2 : c1), px - h, py - h, h * 2, h * 2); continue; }
+      x.fillStyle = p.z > .6 ? f2 : f1; x.beginPath(); x.arc(px, py, r, 0, 6.283); x.fill();
     }
-    requestAnimationFrame(frame);
   })();
 })();
 
@@ -2830,7 +2841,7 @@ function fx(kind, ms, word){
     const l = document.createElement('i'); l.className = 'dustl'; l.setAttribute('aria-hidden', 'true');
     l.style.setProperty('--fx', (Math.random() * 100).toFixed(0) + '%'); l.style.setProperty('--fd', (5 + Math.random() * 5).toFixed(1) + 's');
     l.style.setProperty('--dl', (-Math.random() * 6).toFixed(1) + 's'); l.innerHTML = '<i class="fog"></i>';
-    el.appendChild(l); el.classList.add('dcard'); el.dataset.dk = keyOf(el); dusty.push(el);
+    el.appendChild(l); el.classList.add('dcard'); el.dataset.dk = keyOf(el); dusty.push(el); if (sleepIO) sleepIO.observe(l);
   }
   // найти карточки, решить, какие пылить
   function scan(){
@@ -2862,7 +2873,7 @@ function fx(kind, ms, word){
         p.style.setProperty('--tx', ((Math.random() - .5) * 90 + (byHand ? byHand.vx * 6 : 0)).toFixed(0) + 'px');
         p.style.setProperty('--ty', (-20 - Math.random() * 60 + (byHand ? byHand.vy * 4 : 0)).toFixed(0) + 'px');
         p.style.animationDelay = (Math.random() * .25).toFixed(2) + 's'; l.appendChild(p); }
-      setTimeout(() => { l.remove(); el.classList.remove('dpos'); }, 1700);
+      setTimeout(() => { if (sleepIO) sleepIO.unobserve(l); l.remove(); el.classList.remove('dpos'); }, 1700);
     }, delay || 0);
     if (byHand){ store.set('dustSwept', ++swept); if (swept >= 8) secret('dust'); }
   }
