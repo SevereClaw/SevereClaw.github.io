@@ -1056,7 +1056,7 @@ footer{color:var(--dim)}
   clip-path:polygon(14% 0,100% 0,86% 100%,0 100%);box-shadow:inset -4px -4px 0 color-mix(in srgb,var(--acc) 70%,transparent)}
 .secn{font:500 12px Rubik,sans-serif;letter-spacing:.05em;color:var(--acc);text-transform:none}
 #shinri h2{white-space:nowrap}
-#shN .wide{all:unset;white-space:pre}
+#shN .wide{font-style:normal;white-space:pre}
 @media (max-width:640px){#shN .wide{display:none}}
 .secs .bd.lk{opacity:.6}
 .secs .bd.lk small{white-space:normal}

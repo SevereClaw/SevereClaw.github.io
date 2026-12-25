@@ -1461,7 +1461,7 @@ function renderShinri(){
       ${a.done ? `<em class="tl">${TIER[a.tier][1]}${a.at ? " · " + new Date(a.at).toLocaleDateString("ru-RU", { day: "numeric", month: "short" }) : ""}</em>`
         : `<i class="pg"><u style="width:${Math.round(a.progress[0] / a.progress[1] * 100)}%"></u></i><em class="pn">${a.progress[0]} / ${a.progress[1]}${near(a) ? " · почти!" : ""}</em>`}</div></div>`).join("")}</div>${foldBtn("ach", achIn.length, 6, "все достижения")}` : "";
   const tot = S.total || {};
-  $('shN').innerHTML = tot.matches ? `${nMatch(tot.matches)} · ${hrs(tot.min || 0)}<span class="wide"> за ${esc(S.days || 30)} дней</span>` : "";
+  $('shN').innerHTML = tot.matches ? `${nMatch(tot.matches)} · ${hrs(tot.min || 0)}<em class="wide"> за ${esc(S.days || 30)} дней</em>` : "";
   const html = `${last}${hist}${hero}${grid}${homies}${trials}${mates}${lobbies}${badges}${prof}`;
   if (box.dataset.h === html) return;          // ничего не изменилось — не трогаем (под курсором может играть музыка «Домашних»)
   box.dataset.h = html; box.innerHTML = html; shFold(box); trialAnim(box); shwAnim(box); chgAnim(box);
