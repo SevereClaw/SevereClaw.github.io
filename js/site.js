@@ -1809,8 +1809,10 @@ function renderSteam(){
 
 
 /* лента изменений: последние коммиты из публичных репозиториев */
+// сам сайт и CyberSite здесь не показываем: про сайт — Update log
+const ownRepo = r => ['cybersite', `${GH_USER}.github.io`.toLowerCase()].includes(String(r || '').toLowerCase());
 function renderCommits(){
-  const list = (ACT && ACT.commits) || [];
+  const list = ((ACT && ACT.commits) || []).filter(c => c && c.repo && !ownRepo(c.repo));
   $('changes').style.display = list.length ? '' : 'none';
   if (!list.length) return;
   const colors = {};
@@ -2617,9 +2619,9 @@ const Bell = (() => {
   function collect(){
     const out = [], add = (kind, id, at, g, x) => { at = +new Date(at || 0); if (at && at <= Date.now() + 6e5 && Date.now() - at < KEEP) out.push({ kind, id, at, g, x }); };
     const A = ACT || {}, S = A.shinri || {}, an = A.anime || {};
-    Object.entries(A.programs || {}).forEach(([repo, r]) => r && r.tag && add('prog', `p:${repo}:${r.tag}`, r.at, '', { repo, ...r }));
+    Object.entries(A.programs || {}).forEach(([repo, r]) => r && r.tag && !ownRepo(repo) && add('prog', `p:${repo}:${r.tag}`, r.at, '', { repo, ...r }));
     (A.commits || []).forEach(c => { if (!c || !c.repo || /^merge\b/i.test(c.msg || '')) return;
-      if (!/\.github\.io$/i.test(c.repo)) add('git', 'c:' + c.sha, c.time, 'git:' + c.repo, c); });      // правки самого сайта — из журнала, а не из коммитов
+      if (!ownRepo(c.repo)) add('git', 'c:' + c.sha, c.time, 'git:' + c.repo, c); });      // правки самого сайта — из журнала, а не из коммитов
     UPDATES.forEach(u => add('site', 'u:' + u.v, u.at, '', u));
     (A.clips || []).forEach(c => c && c.url && clipAlive(c) && add('clip', 'v:' + c.id, c.posted || c.time, 'clip', c));
     ((A.youtube || {}).videos || []).forEach(v => add('yt', 'y:' + v.id, v.published, '', v));
