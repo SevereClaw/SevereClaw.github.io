@@ -1948,3 +1948,32 @@ html.rc-on .toast{z-index:9900}
 .shp-b:is(:hover,:focus-visible){background:#f2fbff;color:#0a1a4a;outline:none}
 .shp-b[hidden]{display:none}
 @media (max-width:640px){.shots{grid-template-columns:1fr 1fr;gap:8px}}
+
+/* ================= текст песни под «Сейчас слушаю» ================= */
+.lyr{position:relative;overflow:hidden;isolation:isolate;border:1px solid var(--line);border-top:0;background:#070b16;animation:lyrIn .6s cubic-bezier(.2,.8,.2,1)}
+.lyr[hidden]{display:none}
+@keyframes lyrIn{from{opacity:0;transform:translateY(-10px)}}
+.lyr .lbg{position:absolute;inset:-60px;z-index:-1;background:radial-gradient(60% 90% at 15% 0,color-mix(in srgb,var(--acc) 55%,#070b16),transparent),radial-gradient(60% 90% at 90% 100%,color-mix(in srgb,var(--acc2) 60%,#070b16),transparent);background-position:center;background-size:cover;filter:blur(38px) saturate(1.5) brightness(.42)}
+.lyr .lh{display:flex;align-items:center;gap:12px;padding:12px 18px 0;font-size:13px;color:#b9c6d8}
+.lyr .lh b{font-weight:500}
+.lyr .lh small{font-size:12px}
+.lyr .lh button{margin-left:auto;padding:4px 0;border:0;background:none;color:#b9c6d8;font:400 13px Rubik,sans-serif;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.lyr .lh button:hover{color:#fff}
+.lyr .lv{position:relative;height:270px;overflow:hidden;margin-top:4px;-webkit-mask-image:linear-gradient(transparent,#000 26%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 26%,#000 70%,transparent)}
+.lyr .lv[hidden]{display:block;height:12px;visibility:hidden}
+.lyr .ll{position:relative;padding:0 18px;transition:transform .7s cubic-bezier(.22,.8,.25,1)}
+.lyr .ll.jump,.lyr .ll.jump p{transition:none}
+.lyr p{margin:0;padding:7px 0;font:600 25px/1.28 Rubik,sans-serif;letter-spacing:-.01em;color:#fff;opacity:.34;transform:scale(.93);transform-origin:0 50%;overflow-wrap:anywhere;text-wrap:balance;transition:opacity .45s,transform .55s cubic-bezier(.2,.9,.3,1.15)}
+.lyr p.past{opacity:.2}
+.lyr p.on{opacity:1;transform:none;text-shadow:0 0 28px color-mix(in srgb,var(--acc) 65%,transparent)}
+.lyr.pause p.on{opacity:.6;text-shadow:none}
+.lyr .gap{display:flex;gap:9px;height:46px;align-items:center}
+.lyr .gap i{width:9px;height:9px;background:currentColor;transform:rotate(45deg)}
+.lyr .gap.on i{animation:lyrGap 1.5s ease-in-out infinite}.lyr .gap i:nth-child(2){animation-delay:.2s}.lyr .gap i:nth-child(3){animation-delay:.4s}
+.lyr.pause .gap i{animation-play-state:paused}
+@keyframes lyrGap{0%,100%{opacity:.35}40%{opacity:1}}
+/* времени строк нет — обычный текст, листается */
+.lyr.plain .lv{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;-webkit-mask-image:linear-gradient(transparent,#000 10%,#000 88%,transparent);mask-image:linear-gradient(transparent,#000 10%,#000 88%,transparent)}
+.lyr.plain .ll{padding:22px 18px 30px}
+.lyr.plain p{padding:2px 0;font:400 17px/1.55 Rubik,sans-serif;letter-spacing:0;opacity:.9;transform:none}
+@media (max-width:640px){.lyr .lv{height:230px}.lyr p{font-size:21px}}

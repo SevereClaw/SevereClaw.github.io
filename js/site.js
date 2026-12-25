@@ -1132,6 +1132,113 @@ const isVideoFile = (...ts) => ts.some(t => typeof t === 'string' && VIDEO_RE.te
 const PAUSE_RE = /⏸|на паузе|paused|пауза/i;
 const isPaused = a => !!a && [a.details, a.state].some(t => typeof t === 'string' && PAUSE_RE.test(t));
 const unpause = t => typeof t === 'string' ? t.replace(/^\s*(⏸\uFE0F?\s*)?(на паузе|paused|пауза)\s*[•·:|—-]?\s*/i, '').replace(/^\s*⏸\uFE0F?\s*/, '').trim() || null : t;
+/* ===== текст песни под «Сейчас слушаю» =====
+   Берётся в браузере гостя из открытой базы LRCLIB (у нас не хранится). Со временем строк — караоке: текущая строка
+   подсвечена и держится посередине; без времени — просто текст, его можно листать. Текста нет — блока нет. */
+const Lyrics = (() => {
+  const API = 'https://lrclib.net/api/search?', LEAD = 200;             // строка загорается чуть раньше голоса
+  const el = document.createElement('div'); el.className = 'lyr'; el.hidden = true; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Текст песни');
+  el.innerHTML = `<div class="lbg"></div><div class="lh"><b>Текст песни</b><small></small><button type="button" aria-expanded="true"></button></div><div class="lv"><div class="ll"></div></div>`;
+  const bg = el.querySelector('.lbg'), view = el.querySelector('.lv'), list = el.querySelector('.ll'), note = el.querySelector('small'), btn = el.querySelector('button');
+  const cache = new Map();
+  let key = '', data = null, cur = null, idx = null, timer = 0, skew = 0, shut = store.get('lyrOff') === '1';
+
+  const norm = x => String(x || '').toLowerCase().replace(/ё/g, 'е').replace(/[’'`"«»]/g, '').replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  // «Песня (Official Video)», «Песня feat. Кто-то» → «Песня»
+  const clean = t => String(t || '').replace(/\s*[([](?:official|lyrics?|audio|video|mv|m\/v|hd|hq|4k|visuali[sz]er|клип|премьера|текст|feat\.?|ft\.?|prod\.?)(?![\p{L}])[^)\]]*[)\]]/giu, '').replace(/\s+(?:feat|ft)\.?\s.+$/i, '').trim();
+  const people = a => String(a || '').replace(/\s+-\s+topic$/i, '').split(/\s*(?:,|;|&|\/|\bfeat\.?|\bft\.?|\s[xх]\s)\s*/i).map(norm).filter(Boolean);
+  function parse(lrc){
+    const out = [];
+    for (const row of String(lrc || '').split(/\r?\n/)){
+      const tags = [...row.matchAll(/\[(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)\]/g)]; if (!tags.length) continue;
+      const text = row.replace(/\[[^\]]*\]/g, '').replace(/<\d[\d:.]*>/g, '').trim();
+      for (const m of tags) out.push({ t: (+m[1] * 60 + parseFloat(m[2].replace(':', '.'))) * 1000, s: text });
+    }
+    out.sort((a, b) => a.t - b.t);
+    const l = out.filter((x, i) => x.s || (i && out[i - 1].s));             // подряд идущие проигрыши — один
+    if (!l.some(x => x.s)) return null;
+    if (l[0].t > 3000) l.unshift({ t: 0, s: '' });
+    return l;
+  }
+  function pick(found, title, artists, dur){
+    const nt = norm(title), best = { sync: null, plain: null };
+    for (const r of Array.isArray(found) ? found : []){
+      if (!r || norm(clean(r.trackName)) !== nt) continue;
+      const ra = people(r.artistName); if (artists.length && !artists.some(a => ra.some(b => a === b || (a.length > 3 && b.length > 3 && (a.includes(b) || b.includes(a)))))) continue;
+      if (r.instrumental) continue;
+      const off = dur && r.duration ? Math.abs(r.duration * 1000 - dur) : 0;
+      if (r.syncedLyrics && off <= 3500 && (!best.sync || off < best.sync.off)){ const lines = parse(r.syncedLyrics); if (lines) best.sync = { off, lines }; }   // другая версия песни — время строк не сойдётся
+      if (!best.plain && (r.plainLyrics || r.syncedLyrics)) best.plain = { text: String(r.plainLyrics || r.syncedLyrics.replace(/\[[^\]]*\]/g, '')).trim() };
+    }
+    return best.sync || (best.plain && best.plain.text ? best.plain : null);
+  }
+  async function find(t){
+    let title = clean(t.title), artist = t.artist;
+    const m = !artist && /^(.+?)\s+[—–-]\s+(.+)$/.exec(title); if (m){ artist = m[1]; title = m[2]; }
+    const arts = people(artist), dur = t.start && t.end ? t.end - t.start : 0;
+    if (!title || !arts.length) return null;                             // без исполнителя легко показать чужой текст
+    const ask = async p => { const r = await fetch(API + new URLSearchParams(p), { signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined }); if (!r.ok) throw new Error('LRCLIB ' + r.status); return pick(await r.json(), title, arts, dur); };
+    const one = await ask({ track_name: title, artist_name: String(artist).split(/,|;|&/)[0].trim() });
+    return one && one.lines ? one : (await ask({ q: `${arts[0]} ${title}` }).catch(() => null)) || one;
+  }
+  // часы гостя могут спешить: сверяемся с сервером сайта, иначе строки не попадут в песню
+  let clock = null;
+  const syncClock = () => clock = clock || (async () => { try { const a = Date.now(), r = await fetch('robots.txt?t=' + a, { method: 'HEAD', cache: 'no-store' }), b = Date.now(), d = Date.parse(r.headers.get('date'));
+    if (d){ const s = d + 500 - (a + b) / 2; if (Math.abs(s) > 1500) skew = s; } } catch(e){} })();
+
+  function build(){
+    idx = null; note.textContent = data.lines ? '' : 'без синхронизации'; el.classList.toggle('plain', !data.lines);
+    list.style.transform = '';
+    list.innerHTML = data.lines ? data.lines.map(x => x.s ? `<p>${esc(x.s)}</p>` : '<p class="gap" aria-hidden="true"><i></i><i></i><i></i></p>').join('')
+      : data.text.split(/\n/).map(s => s.trim() ? `<p>${esc(s.trim())}</p>` : '<br>').join('');
+    view.scrollTop = 0;
+  }
+  function place(force){
+    clearTimeout(timer);
+    if (!data || !cur || el.hidden) return;
+    el.classList.toggle('pause', !!cur.paused);
+    if (!data.lines || shut) return;
+    const L = data.lines, rows = list.children;
+    let i = idx == null ? 0 : idx, pos = null;
+    if (!cur.paused && cur.start){
+      pos = Date.now() + skew - cur.start + LEAD;
+      if (cur.end && pos > cur.end - cur.start + 4000){ el.hidden = true; return; }     // песня кончилась, следующую ещё не прислали
+      i = 0; while (i + 1 < L.length && L[i + 1].t <= pos) i++;
+    }
+    if (i !== idx || force === true){
+      for (let k = 0; k < rows.length; k++){ rows[k].classList.toggle('on', k === i); rows[k].classList.toggle('past', k < i); }
+      const r = rows[i]; list.style.transform = `translateY(${Math.round(view.clientHeight / 2 - r.offsetTop - r.offsetHeight / 2)}px)`;
+      idx = i;
+    }
+    if (pos != null) timer = setTimeout(place, Math.max(60, Math.min(5000, (L[i + 1] ? L[i + 1].t : pos + 5000) - pos)));
+  }
+  function show(){
+    btn.textContent = shut ? 'Показать' : 'Скрыть'; btn.setAttribute('aria-expanded', !shut); view.hidden = shut;
+    if (el.hidden || !data) return;
+    list.classList.add('jump'); place(true); void list.offsetHeight; list.classList.remove('jump');      // без пролёта через всю песню
+  }
+  btn.onclick = () => { shut = !shut; store.set('lyrOff', shut ? '1' : '0'); show(); };
+  addEventListener('resize', () => place(true));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) place(); });
+  let next = 0;
+  function update(t, after){
+    clearTimeout(next);
+    if (!t){ cur = null; key = ''; data = null; clearTimeout(timer); el.hidden = true; return; }
+    cur = t;
+    if (after && el.previousElementSibling !== after){ const y = view.scrollTop; after.after(el); view.scrollTop = y; }
+    // песня кончается — сразу спросить, что дальше, а не ждать очередной проверки
+    if (t.end && !t.paused){ const w = t.end - Date.now() - skew + 5000; if (w > 0 && w < 36e5) next = setTimeout(() => { if (!document.hidden) loadGist(); }, w); }
+    const k = [norm(t.title), norm(t.artist)].join('|');
+    if (k === key){ if (data){ if (el.hidden && !(t.end && Date.now() + skew > t.end + 4000)){ el.hidden = false; show(); } else place(); } return; }
+    key = k; data = null; el.hidden = true; clearTimeout(timer);
+    if (!cache.has(k)){ if (cache.size > 30) cache.clear(); cache.set(k, find(t).catch(e => { cache.delete(k); if (key === k) key = ''; console.warn('текст песни:', e.message); return null; })); }   // сеть подвела — спросим в следующий раз
+    Promise.all([cache.get(k), syncClock()]).then(([d]) => { if (key !== k || !d || !cur) return;
+      data = d; bg.style.backgroundImage = https(cur.cover) ? `url("${cur.cover.replace(/["\\\n]/g, encodeURIComponent)}")` : '';
+      build(); el.hidden = false; show(); });
+  }
+  const https = u => /^https:\/\//.test(u || '');
+  return { update, _test: { parse, pick, clean, people } };
+})();
 function renderMusic(){
   const box = $('music'); if (!box) return;
   let now = P && P.discord_status !== 'offline' ? (P.activities||[]).find(a => a.type === 2) : null;
@@ -1169,8 +1276,10 @@ function renderMusic(){
   }
   const list = now ? tracks.filter((t,i) => !(i === 0 && t.title === (now.details || now.state))) : tracks.slice(1);   // в списке — то, что было до трека в карточке
   const hist = list.length ? `<div class="hist">${list.slice(0,10).map(t => `<a class="hi" href="${musicUrl(t.title, t.artist)}" target="_blank" rel="noopener" title="Открыть в YouTube Music">${cover(t.cover)}<div class="t"><b>${esc(t.title)}</b>${t.artist?`<small>${esc(t.artist)}</small>`:''}</div><time>${new Date(t.time).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</time></a>`).join('')}</div>` : '';
-  if (!card && !hist){ box.innerHTML = ''; return; }
-  box.innerHTML = `<div class="sub">Музыка${tracks.length ? `<small>сегодня ${tracks.length >= 10 ? '10+' : tracks.length} ${tracks.length === 1 ? 'трек' : tracks.length < 5 ? 'трека' : 'треков'}</small>` : ''}</div>${card}${hist}`;
+  if (!card && !hist){ box.innerHTML = ''; box._h = ''; Lyrics.update(null); return; }
+  const html = `<div class="sub">Музыка${tracks.length ? `<small>сегодня ${tracks.length >= 10 ? '10+' : tracks.length} ${tracks.length === 1 ? 'трек' : tracks.length < 5 ? 'трека' : 'треков'}</small>` : ''}</div>${card}${hist}`;
+  if (box._h !== html){ box._h = html; box.innerHTML = html; }          // тот же трек — не трогаем: текст песни не дёргается
+  Lyrics.update(now && now.details ? { title: now.details, artist: now.state || '', cover: asset(now, now.assets && now.assets.large_image), start: now.timestamps && now.timestamps.start, end: now.timestamps && now.timestamps.end, paused: now.paused } : null, box.querySelector('.track'));
   tickNow();
 }
 function renderGames(){
