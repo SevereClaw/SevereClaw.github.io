@@ -58,6 +58,13 @@ nav .wrap::-webkit-scrollbar{display:none}
 .clampbox.clamped{max-height:var(--clamp,560px);overflow:hidden}
 .clampbox.clamped::after{content:"";position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(transparent,var(--bg));pointer-events:none}
 .clampbtn{display:flex;width:100%;justify-content:center;margin-top:10px}
+/* то же для списков Shinri (достижения, «Домашние», «С кем играю»): первые карточки видны, остальные — по кнопке */
+.btn.foldbtn{display:none}
+@media (max-width:640px){
+  .btn.foldbtn{display:flex;width:100%;justify-content:center;margin-top:10px}
+  .homies .btn.foldbtn{position:relative;width:calc(100% - 36px);margin:8px 18px 4px}
+  .shach.fold > :nth-child(n+7),.shm8.fold > :nth-child(n+5),.hm-list.fold > :nth-child(n+4):not(.mine){display:none}
+}
 @media (max-width:640px){
   nav .wrap{gap:18px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 28px),transparent)}
   nav a{padding:14px 0}

@@ -1217,6 +1217,23 @@ const shFb = () => (ownArt("Shinri Trial") || {}).header || "";
 const shImg = (id, cls="") => `<img${cls} src="${esc(shAvatar(id) || shFb())}" alt="" data-fb="${esc(shFb())}" onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute('data-fb')}else this.remove()">`;
 const nMatch = n => n + " " + (n%10===1 && n%100!==11 ? "матч" : [2,3,4].includes(n%10) && ![12,13,14].includes(n%100) ? "матча" : "матчей");
 let achTab = store.get('achTab') || 'all';
+/* телефоны: у длинных списков Shinri видны первые карточки, остальное — под кнопкой (прячет css, класс fold).
+   Раскрытое помним до перезагрузки: блок перерисовывается сам, когда бот приносит новое */
+const shOpen = new Set();
+const foldBtn = (key, n, keep, what, total = n) => n > keep + 1 ? `<button class="btn foldbtn" type="button" data-foldb="${key}" data-more="Показать ${what} · ${total} ↓"></button>` : "";
+function shFold(box){
+  box.querySelectorAll('[data-foldb]').forEach(b => {
+    const list = b.previousElementSibling, key = b.dataset.foldb;
+    const set = () => { const on = shOpen.has(key); list.classList.toggle('fold', !on);
+      b.textContent = on ? "Свернуть ↑" : b.dataset.more; b.setAttribute('aria-expanded', on); };
+    set();
+    b.onclick = () => {
+      const open = !shOpen.has(key), y = b.getBoundingClientRect().top;
+      open ? shOpen.add(key) : shOpen.delete(key); set();
+      if (!open) scrollBy({ top: b.getBoundingClientRect().top - y, behavior: 'instant' });   // свернул — кнопка остаётся под пальцем
+    };
+  });
+}
 let shPeriod = store.get('shPeriod') === 'week' ? 'week' : 'month';
 const starsHTML = r => `<span class="stars">${[1,2,3,4,5].map(i => `<i class="${i <= Math.round(r) ? 'on' : ''}">★</i>`).join('')}</span>`;
 function shProfileHTML(p){
@@ -1302,7 +1319,7 @@ function renderShinri(){
       <small>${esc([v.char ? "был " + v.char : "", shWeapon(v.weapon)].filter(Boolean).join(" · "))}</small>
       <small class="hm-when">${v.last ? esc(ago(v.last)) : ""}${v.as ? ` · я был ${esc(v.as)}` : ""}</small>`)).join("")}</div>
     ${rest.length ? `<div class="hm-list">${rest.map((v, i) => hmTag(v, "hm-r", `<span class="hm-n">#${i + 4}</span>${hmPh(v)}
-      <div class="t"><b>${esc(v.nick)}</b><small>${esc([v.char ? "был " + v.char : "", shWeapon(v.weapon), v.last ? ago(v.last) : ""].filter(Boolean).join(" · "))}</small></div><em>×${esc(v.n)}</em>`)).join("")}</div>` : ""}
+      <div class="t"><b>${esc(v.nick)}</b><small>${esc([v.char ? "был " + v.char : "", shWeapon(v.weapon), v.last ? ago(v.last) : ""].filter(Boolean).join(" · "))}</small></div><em>×${esc(v.n)}</em>`)).join("")}</div>${foldBtn("homies", rest.length, 3, "всех", top3.length + rest.length)}` : ""}
     <div class="hm-hint">♪ наведи на список — тихо заиграет музыка · выключить звук — ромб внизу слева</div>
   </div>` : "";
   // Суды: как часто я был убийцей и вычисляли ли меня (по хроникам Shinri Reviews)
@@ -1343,7 +1360,7 @@ function renderShinri(){
   const ml = (K && K.mates) || [];
   const mates = ml.length ? `<div class="sub" style="margin-top:26px">С кем играю<small>чаще всего в одном матче</small></div>
     <div class="shc shk shm8">${ml.slice(0, 8).map(v => `<a class="c" href="${esc(SHINRI_URL + "/p/" + encodeURIComponent(v.id))}" target="_blank" rel="noopener" title="Профиль ${esc(v.nick)} на Shinri Reviews">${mateImg(v)}
-      <div class="t"><b>${esc(v.nick)}</b><small>${esc([nMatch(v.n) + " вместе", v.char ? "был " + v.char : "", v.last ? ago(v.last) : ""].filter(Boolean).join(" · "))}</small></div><em>×${esc(v.n)}</em><i style="width:${v.n / ml[0].n * 100}%"></i></a>`).join("")}</div>` : "";
+      <div class="t"><b>${esc(v.nick)}</b><small>${esc([nMatch(v.n) + " вместе", v.char ? "был " + v.char : "", v.last ? ago(v.last) : ""].filter(Boolean).join(" · "))}</small></div><em>×${esc(v.n)}</em><i style="width:${v.n / ml[0].n * 100}%"></i></a>`).join("")}</div>${foldBtn("mates", Math.min(ml.length, 8), 4, "всех")}` : "";
   // персонаж недели — крупно, с портретом во весь блок
   const wk = S.week && (S.week.chars || []).find(c => c.matches > 0 && isCh(c));
   let hero = "";
@@ -1436,11 +1453,11 @@ function renderShinri(){
     <div class="shach">${achIn.map((a, i) => `<div class="bd t${a.tier}${a.done ? " on" : ""}${near(a) ? " near" : ""}" style="--i:${Math.min(i, 30)}" title="${esc(a.desc + (a.done && a.at ? " · получено " + new Date(a.at).toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) : ` · ${a.progress[0]} из ${a.progress[1]}`))}">
       <span class="ic"><i>${a.icon}</i></span><div class="t"><b>${esc(a.title)}</b><small>${esc(a.desc)}</small>
       ${a.done ? `<em class="tl">${TIER[a.tier][1]}${a.at ? " · " + new Date(a.at).toLocaleDateString("ru-RU", { day: "numeric", month: "short" }) : ""}</em>`
-        : `<i class="pg"><u style="width:${Math.round(a.progress[0] / a.progress[1] * 100)}%"></u></i><em class="pn">${a.progress[0]} / ${a.progress[1]}${near(a) ? " · почти!" : ""}</em>`}</div></div>`).join("")}</div>` : "";
+        : `<i class="pg"><u style="width:${Math.round(a.progress[0] / a.progress[1] * 100)}%"></u></i><em class="pn">${a.progress[0]} / ${a.progress[1]}${near(a) ? " · почти!" : ""}</em>`}</div></div>`).join("")}</div>${foldBtn("ach", achIn.length, 6, "все достижения")}` : "";
   const tot = S.total || {};
   const html = `<div class="sub">Shinri Trial${tot.matches ? `<small>${nMatch(tot.matches)} · ${hrs(tot.min || 0)} за ${S.days || 30} дней</small>` : ""}</div>${last}${hist}${hero}${grid}${homies}${trials}${mates}${lobbies}${badges}${prof}`;
   if (box.dataset.h === html) return;          // ничего не изменилось — не трогаем (под курсором может играть музыка «Домашних»)
-  box.dataset.h = html; box.innerHTML = html; trialAnim(box); shwAnim(box); chgAnim(box);
+  box.dataset.h = html; box.innerHTML = html; shFold(box); trialAnim(box); shwAnim(box); chgAnim(box);
   box.querySelectorAll('[data-shp]').forEach(b => b.onclick = () => { shPeriod = b.dataset.shp; store.set('shPeriod', shPeriod); renderShinri(); });
   box.querySelectorAll('[data-acht]').forEach(b => b.onclick = () => { achTab = b.dataset.acht; store.set('achTab', achTab); renderShinri(); });
 }
@@ -2154,7 +2171,7 @@ const HomieTune = (() => {
   document.addEventListener('pointerdown', e => {
     const a = ctx(); if (a && a.state === 'suspended') a.resume().catch(() => {});
     const h = e.target.closest && e.target.closest('.homies');
-    if (e.pointerType === 'touch'){ if (h && !e.target.closest('a')){ touchOn = !cur; touchOn ? play() : stop(); } return; }
+    if (e.pointerType === 'touch'){ if (h && !e.target.closest('a,.foldbtn')){ touchOn = !cur; touchOn ? play() : stop(); } return; }
     if (h) setTimeout(recheck, 30);                               // первое нажатие разрешило звук — сразу заиграть
   }, { passive: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden){ touchOn = false; stop(); } });
