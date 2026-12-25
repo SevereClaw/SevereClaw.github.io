@@ -2664,7 +2664,14 @@ const Bell = (() => {
     if (add.length && !isOpen()){ ring(); const t = document.createElement('i'); t.innerHTML = view(group(add)[0]).html.split('<i')[0]; toast('🔔 ' + cut(t.textContent, 110)); }
     else if (first && !num.hidden) ring();
   }
-  function open(){ setup = false; hot = new Set(); btn.setAttribute('aria-expanded', 'true'); if (mem) read(); pan.hidden = false; draw(); box.scrollTop = 0; requestAnimationFrame(() => pan.classList.add('on')); }
+  // панель — под колокольчиком; меню ещё внизу экрана и места мало — над ним
+  function place(){
+    const r = btn.getBoundingClientRect(), H = innerHeight, below = H - r.bottom - 20, up = below < 300 && r.top > below, h = Math.min(560, up ? r.top - 20 : below);
+    pan.style.setProperty('--bh', h + 'px'); pan.style.setProperty('--br', Math.max(8, document.documentElement.clientWidth - r.right) + 'px');
+    pan.style.setProperty('--bt', (up ? Math.max(8, r.top - 8 - Math.min(h, pan.offsetHeight)) : r.bottom + 8) + 'px');
+  }
+  ['scroll', 'resize'].forEach(t => addEventListener(t, () => { if (isOpen()) place(); }, { passive: true }));
+  function open(){ setup = false; hot = new Set(); btn.setAttribute('aria-expanded', 'true'); if (mem) read(); pan.hidden = false; draw(); place(); box.scrollTop = 0; requestAnimationFrame(() => pan.classList.add('on')); }
   function close(){ if (!isOpen()) return; btn.setAttribute('aria-expanded', 'false'); pan.classList.remove('on'); setTimeout(() => { if (!isOpen()) pan.hidden = true; }, 200); }
   function follow(v){
     close(); if (v.run) return v.run();
@@ -2676,7 +2683,7 @@ const Bell = (() => {
       el.classList.remove('bhl'); void el.offsetWidth; el.classList.add('bhl'); setTimeout(() => el.classList.remove('bhl'), 1900); }, 460);
   }
   btn.onclick = () => isOpen() ? close() : open();
-  $('bellS').onclick = () => { setup = !setup; if (!setup && mem) read(); draw(); box.scrollTop = 0; };
+  $('bellS').onclick = () => { setup = !setup; if (!setup && mem) read(); draw(); place(); box.scrollTop = 0; };
   box.addEventListener('click', e => { const b = e.target.closest('.bi'); if (b) follow(pan._go[+b.dataset.i]); });
   box.addEventListener('change', e => { const k = e.target.dataset.k; if (!k) return; e.target.checked ? off.delete(k) : off.add(k); store.set('bellOff', JSON.stringify([...off])); box._h = null; draw();
     const again = box.querySelector(`[data-k="${k}"]`); if (again) again.focus(); });

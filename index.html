@@ -28,7 +28,7 @@
 <link rel="preload" href="fonts/oswald-600.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="fonts/rubik-400.woff" as="font" type="font/woff" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%2305070d'/%3E%3Ctext x='32' y='46' font-family='Arial' font-weight='700' font-size='38' text-anchor='middle' fill='%2366e0ff'%3ES%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/site.css?v=2f6586ef">
+<link rel="stylesheet" href="css/site.css?v=d2cdabdc">
 </head>
 <body>
 <!-- ты читаешь исходник. Напечатай на сайте слово «memento» — это секрет. -->
@@ -54,7 +54,7 @@
 
 <nav><div class="wrap">
   <a href="#now">Сейчас</a><a href="#projects">Проекты</a><a href="#shinri">Shinri</a><a href="#moments">Моменты</a><a href="#links">Связь</a><a href="#qa">Вопросы</a><a href="#youtube">YouTube</a><a href="#tiktok">TikTok</a><a href="#telegram">Telegram</a><a href="#friends">Друзья</a><a href="#guests">Гости</a><a href="#changes">Изменения</a><a href="#secrets">Секреты</a>
-</div></nav>
+</div><button id="bell" type="button" aria-label="Уведомления" aria-haspopup="dialog" aria-expanded="false" aria-controls="bellp" title="Что нового на сайте"><span class="dm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg></span><b id="bellN" hidden></b></button></nav>
 
 <main class="wrap">
   <section id="now">
@@ -193,7 +193,6 @@
 <div class="toast" id="toast"></div>
 <div id="compat" role="dialog" aria-live="polite" hidden></div>
 <div id="p5w" aria-hidden="true"><i class="w1"></i><i class="w2"></i><i class="w3"></i><div class="ptt"><small></small><b></b></div></div>
-<button id="bell" type="button" aria-label="Уведомления" aria-haspopup="dialog" aria-expanded="false" aria-controls="bellp" title="Что нового на сайте"><span class="dm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg></span><b id="bellN" hidden></b></button>
 <div class="bellp" id="bellp" role="dialog" aria-label="Уведомления" hidden>
   <div class="bh"><b id="bellT">Уведомления</b><button type="button" id="bellS" aria-label="О чём уведомлять" title="О чём уведомлять" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M5.5 18.5l2.1-2.1M16.4 7.6l2.1-2.1"/></svg></button></div>
   <div class="bb-l" id="bellL"></div>
@@ -201,6 +200,6 @@
 <button id="snd" type="button" aria-label="Звук" title="Звук интерфейса"></button>
 <div class="tip" id="tip"></div>
 
-<script src="js/site.js?v=fe886326"></script>
+<script src="js/site.js?v=803b21dd"></script>
 </body>
 </html>
