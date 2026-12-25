@@ -1186,6 +1186,42 @@ const Lyrics = (() => {
   const syncClock = () => clock = clock || (async () => { try { const a = Date.now(), r = await fetch('robots.txt?t=' + a, { method: 'HEAD', cache: 'no-store' }), b = Date.now(), d = Date.parse(r.headers.get('date'));
     if (d){ const s = d + 500 - (a + b) / 2; if (Math.abs(s) > 1500) skew = s; } } catch(e){} })();
 
+  /* Гость пролистал ниже панели — строки летают по сайту: сама строка — по свободному полю сбоку (на узком экране —
+     ближе к низу), а за содержимым крупным контуром плывёт она же. Нажатиям не мешает; «Скрыть» в панели выключает и это. */
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mkLayer = c => { const d = document.createElement('div'); d.className = 'lfly ' + c; d.setAttribute('aria-hidden', 'true'); document.body.appendChild(d); return d; };
+  const front = mkLayer('front'), back = mkLayer('back');
+  let side = 1, lastY = .5;
+  const away = () => !el.hidden && el.isConnected && el.getBoundingClientRect().bottom < 50;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const gone = d => { if (d.classList.contains('bye')) return; d.classList.add('bye'); setTimeout(() => d.remove(), 900); };
+  const land = () => [front, back].forEach(l => [...l.children].forEach(gone));
+  function fly(text, ms){
+    if (still || shut || document.hidden || !text || !away()) return;
+    const W = document.documentElement.clientWidth, H = innerHeight, life = Math.max(1600, Math.min(7000, ms));
+    [...front.children].forEach(gone);                                   // прежняя строка улетает
+    const f = document.createElement('div'), gap = (W - 832) / 2 - 34, wide = gap >= 170;
+    side = -side;
+    let y; do y = rnd(.16, .7); while (Math.abs(y - lastY) < .16); lastY = y;
+    f.className = 'lf' + (wide ? '' : ' low');
+    f.style.cssText = wide ? `width:${Math.min(side < 0 ? gap : gap - 40, 380)}px;top:${Math.round(y * H)}px;${side < 0 ? 'left:22px' : 'right:70px;text-align:right'};--dx:${side * -14}px;--rt:${(side * rnd(1, 4)).toFixed(1)}deg`
+      : `bottom:${Math.round(rnd(74, 74 + H * .06))}px;--dx:${side * 22}px;--rt:${(side * rnd(.5, 2)).toFixed(1)}deg`;
+    f.style.setProperty('--life', life + 900 + 'ms');
+    // буквы слетаются по одной; длинную строку собираем словами
+    const long = text.length > 44; let n = 0;
+    text.split(/\s+/).forEach((w, i) => { if (i) f.append(' ');
+      const ws = document.createElement('span'); ws.className = 'w';
+      (long ? [w] : Array.from(w)).forEach(c => { const s = document.createElement('i'); s.textContent = c;
+        s.style.cssText = `--x:${rnd(-46, 46).toFixed(0)}px;--y:${rnd(-34, 46).toFixed(0)}px;--r:${rnd(-50, 50).toFixed(0)}deg;--d:${Math.min(n++ * (long ? 70 : 22), 900)}ms`; ws.append(s); });
+      f.append(ws); });
+    front.append(f); setTimeout(() => gone(f), life + 500);
+    if (back.children.length > 1) gone(back.firstElementChild);
+    const g = document.createElement('div'); g.className = 'lg'; g.textContent = text;
+    g.style.cssText = `top:${Math.round(rnd(.12, .72) * 100)}%;--from:${side < 0 ? '18vw' : '-30vw'};--to:${side < 0 ? '-30vw' : '18vw'};--rt:${rnd(-5, 5).toFixed(1)}deg;--life:${life + 3500}ms`;
+    back.append(g); setTimeout(() => g.remove(), life + 3500);
+  }
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => { if (es[es.length - 1].isIntersecting) land(); }).observe(el);     // вернулся к панели
+
   function build(){
     idx = null; note.textContent = data.lines ? '' : 'без синхронизации'; el.classList.toggle('plain', !data.lines);
     list.style.transform = '';
@@ -1208,6 +1244,7 @@ const Lyrics = (() => {
     if (i !== idx || force === true){
       for (let k = 0; k < rows.length; k++){ rows[k].classList.toggle('on', k === i); rows[k].classList.toggle('past', k < i); }
       const r = rows[i]; list.style.transform = `translateY(${Math.round(view.clientHeight / 2 - r.offsetTop - r.offsetHeight / 2)}px)`;
+      if (i !== idx && idx !== null && pos != null) fly(L[i].s, L[i + 1] ? L[i + 1].t - pos : 5000);
       idx = i;
     }
     if (pos != null) timer = setTimeout(place, Math.max(60, Math.min(5000, (L[i + 1] ? L[i + 1].t : pos + 5000) - pos)));
@@ -1217,20 +1254,20 @@ const Lyrics = (() => {
     if (el.hidden || !data) return;
     list.classList.add('jump'); place(true); void list.offsetHeight; list.classList.remove('jump');      // без пролёта через всю песню
   }
-  btn.onclick = () => { shut = !shut; store.set('lyrOff', shut ? '1' : '0'); show(); };
+  btn.onclick = () => { shut = !shut; store.set('lyrOff', shut ? '1' : '0'); if (shut) land(); show(); };
   addEventListener('resize', () => place(true));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) place(); });
   let next = 0;
   function update(t, after){
     clearTimeout(next);
-    if (!t){ cur = null; key = ''; data = null; clearTimeout(timer); el.hidden = true; return; }
-    cur = t;
+    if (!t){ cur = null; key = ''; data = null; clearTimeout(timer); el.hidden = true; land(); return; }
+    cur = t; if (t.paused) land();
     if (after && el.previousElementSibling !== after){ const y = view.scrollTop; after.after(el); view.scrollTop = y; }
     // песня кончается — сразу спросить, что дальше, а не ждать очередной проверки
     if (t.end && !t.paused){ const w = t.end - Date.now() - skew + 5000; if (w > 0 && w < 36e5) next = setTimeout(() => { if (!document.hidden) loadGist(); }, w); }
     const k = [norm(t.title), norm(t.artist)].join('|');
     if (k === key){ if (data){ if (el.hidden && !(t.end && Date.now() + skew > t.end + 4000)){ el.hidden = false; show(); } else place(); } return; }
-    key = k; data = null; el.hidden = true; clearTimeout(timer);
+    key = k; data = null; el.hidden = true; clearTimeout(timer); land();
     if (!cache.has(k)){ if (cache.size > 30) cache.clear(); cache.set(k, find(t).catch(e => { cache.delete(k); if (key === k) key = ''; console.warn('текст песни:', e.message); return null; })); }   // сеть подвела — спросим в следующий раз
     Promise.all([cache.get(k), syncClock()]).then(([d]) => { if (key !== k || !d || !cur) return;
       data = d; bg.style.backgroundImage = https(cur.cover) ? `url("${cur.cover.replace(/["\\\n]/g, encodeURIComponent)}")` : '';

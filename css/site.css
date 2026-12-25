@@ -1220,7 +1220,7 @@ html.fx-persona :is(header,main){animation:fxShatter .5s steps(2,end)}
 .mine{box-shadow:0 0 0 1px #ff2e88,0 0 24px rgba(255,46,136,.35)}
 @media (hover:none){.hm-me{opacity:.8}}
 /* сцена жертвы */
-body.kgone :is(header,nav,main,footer,#sbar,#snd,#bell,#bellp,#dusthint,#wander,#saber,#peekr,.toast){opacity:0!important;transition:opacity .7s;pointer-events:none}
+body.kgone :is(header,nav,main,footer,.lfly,#sbar,#snd,#bell,#bellp,#dusthint,#wander,#saber,#peekr,.toast){opacity:0!important;transition:opacity .7s;pointer-events:none}
 #kscene{position:fixed;inset:0;z-index:9700;visibility:hidden;background:#000;opacity:0;transition:opacity .8s}
 #kscene.on{visibility:visible;opacity:1;transition:none}   /* появление — резкой склейкой, без затемнения */
 #kscene.out{opacity:0;pointer-events:none;transition:opacity .8s}
@@ -1977,3 +1977,23 @@ html.rc-on .toast{z-index:9900}
 .lyr.plain .ll{padding:22px 18px 30px}
 .lyr.plain p{padding:2px 0;font:400 17px/1.55 Rubik,sans-serif;letter-spacing:0;opacity:.9;transform:none}
 @media (max-width:640px){.lyr .lv{height:230px}.lyr p{font-size:21px}}
+/* строки летают по сайту, когда панель с текстом осталась выше экрана */
+.lfly{position:fixed;inset:0;overflow:hidden;pointer-events:none;user-select:none}
+.lfly.front{z-index:4}.lfly.back{z-index:-1}
+.lf{position:absolute;font:600 clamp(21px,1.75vw,31px)/1.24 Rubik,sans-serif;letter-spacing:-.01em;color:#fff;text-wrap:balance;
+  text-shadow:0 0 22px color-mix(in srgb,var(--acc) 80%,transparent),0 1px 10px rgba(5,7,13,.9);animation:lfDrift var(--life) linear both}
+.lf.low{left:18px;right:18px;text-align:center;font-size:clamp(20px,5.6vw,27px);text-shadow:0 0 20px color-mix(in srgb,var(--acc) 70%,transparent),0 0 4px #05070d,0 0 14px #05070d,0 0 26px #05070d}
+.lf.low::before{content:"";position:absolute;inset:-34px -18px;z-index:-1;background:radial-gradient(closest-side,rgba(5,7,13,.94) 35%,rgba(5,7,13,.7) 65%,transparent);animation:lfVeil .5s backwards;transition:opacity .7s}
+.lf.low.bye::before{opacity:0}
+@keyframes lfVeil{from{opacity:0}}
+.lf .w{display:inline-block;max-width:100%}
+.lf i{display:inline-block;font-style:normal;animation:lfIn .75s var(--d) cubic-bezier(.2,.9,.25,1) backwards}
+.lf.bye i{animation:lfOut .8s calc(var(--d) * .3) cubic-bezier(.5,0,.8,.4) forwards}
+@keyframes lfDrift{from{transform:translate(0,26px) rotate(var(--rt))}to{transform:translate(var(--dx),-46px) rotate(0)}}
+@keyframes lfIn{from{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(.5)}}
+@keyframes lfOut{to{opacity:0;transform:translate(calc(var(--x) * .8),calc(var(--y) * -1 - 26px)) rotate(calc(var(--r) * -.6)) scale(.75)}}
+.lg{position:absolute;left:0;white-space:nowrap;font:700 clamp(72px,11vw,170px)/1.1 Oswald,sans-serif;text-transform:uppercase;color:transparent;-webkit-text-stroke:1.5px color-mix(in srgb,var(--acc) 80%,#fff);
+  opacity:0;animation:lgFly var(--life) linear both;transition:opacity .8s}
+.lg.bye{animation-play-state:paused;visibility:hidden}
+@keyframes lgFly{0%{opacity:0;transform:translateX(var(--from)) rotate(var(--rt))}15%,75%{opacity:.17}100%{opacity:0;transform:translateX(var(--to)) rotate(var(--rt))}}
+@media print{.lfly{display:none}}
