@@ -2961,7 +2961,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
 })();
 
 /* ===== Новый год: с 1 декабря по 31 января, по часам посетителя =====
-   Включается и убирается само. Посмотреть в любой день: открыть сайт с ?newyear */
+   Включается и убирается само. 1 января — салют: в полночь на открытой странице или при первом заходе в этот день.
+   Посмотреть всё это в любой день: открыть сайт с ?newyear */
 let XMAS = false;
 (() => {
   const root = document.documentElement, test = /[?&]newyear\b/.test(location.search), COL = ['#ff5a6e','#ffd36b','#4ade80','#66e0ff'], STEP = 132;
@@ -2975,6 +2976,40 @@ let XMAS = false;
     }
     $('garland').innerHTML = `<path d="${wire}"/>${lamps}`;
   }
+  /* салют: один раз за год в этом браузере; нажатиям не мешает */
+  let shown = false;
+  function salute(year){
+    if (shown || document.hidden) return;       // вкладка в фоне — подождём, пока её откроют
+    if (!store.get('whoAsked')) return;         // новый гость: сначала ответит на «Кто ты мне?»
+    shown = true;
+    if (!test) try { if (localStorage.getItem('nySalute') === String(year)) return; localStorage.setItem('nySalute', year); } catch(e){}
+    const box = document.createElement('div'), LEN = 18000; box.id = 'nyfw'; box.setAttribute('role', 'status');
+    box.innerHTML = `<canvas aria-hidden="true"></canvas><p>С Новым<b>${year}</b>годом!</p>`;
+    document.body.appendChild(box); requestAnimationFrame(() => box.classList.add('on'));
+    setTimeout(() => box.classList.add('sky'), 7000);                  // надпись уходит раньше салюта
+    setTimeout(() => box.classList.remove('on'), LEN); setTimeout(() => box.remove(), LEN + 1200);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const c = box.firstChild, x = c.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), t0 = performance.now();
+    let W, H, last = t0, next = 0, rockets = [], sparks = [];
+    const size = () => { W = innerWidth; H = innerHeight; c.width = W * dpr; c.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); x.lineCap = 'round'; };
+    const boom = r => { const n = W < 600 ? 45 : 80, pw = 130 + Math.random() * 130, c2 = COL[Math.random() * 4 | 0];
+      for (let i = 0; i < n; i++){ const a = i / n * 6.283, v = pw * (.35 + Math.random() * .65);
+        sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 1.1 + Math.random() * .9, col: i % 3 ? r.col : c2 }); } };
+    size(); addEventListener('resize', size);
+    (function frame(now){
+      if (!box.isConnected){ removeEventListener('resize', size); return; }
+      requestAnimationFrame(frame);
+      const dt = Math.min(.04, Math.max(0, now - last) / 1000), T = now - t0; last = now;
+      x.globalCompositeOperation = 'destination-out'; x.globalAlpha = Math.min(1, dt * 7); x.fillRect(0, 0, W, H);   // хвосты тают, страница под ними видна
+      x.globalCompositeOperation = 'lighter'; x.lineWidth = 2.2;
+      if (T > next && T < LEN - 2500){ next = T + 280 + Math.random() * 520;
+        rockets.push({ x: W * (.12 + Math.random() * .76), y: H, top: H * (.12 + Math.random() * .38), col: COL[Math.random() * 4 | 0] }); }
+      const line = (p, nx, ny, a) => { x.globalAlpha = a; x.strokeStyle = p.col; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(nx, ny); x.stroke(); p.x = nx; p.y = ny; };
+      rockets = rockets.filter(r => { line(r, r.x, r.y - Math.max(120, (r.y - r.top) * 2.6) * dt, .8); if (r.y > r.top + 4) return true; boom(r); return false; });
+      sparks = sparks.filter(p => { p.t += dt; const k = 1 - 1.5 * dt; p.vx *= k; p.vy = p.vy * k + 70 * dt;
+        line(p, p.x + p.vx * dt, p.y + p.vy * dt, Math.max(0, 1 - p.t / p.life)); return p.t < p.life; });
+    })(t0);
+  }
   function tick(){
     const d = new Date(), m = d.getMonth(), on = test || m === 11 || m === 0;
     if (on !== XMAS){ XMAS = on; root.classList.toggle('xmas', on); if (on) garland(); }
@@ -2986,6 +3021,7 @@ let XMAS = false;
       left = (s >= 86400 ? Math.floor(s / 86400) + ' д ' : '') + [Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60].map(p).join(':');
     } else text = d.getDate() === 7 ? 'С Рождеством!' : `С Новым ${d.getFullYear()} годом!`;
     $('nyText').textContent = text; $('nyLeft').textContent = left;
+    if (test || (m === 0 && d.getDate() === 1)) salute(d.getFullYear() + (m ? 1 : 0));
   }
   addEventListener('resize', () => { if (XMAS) garland(); });
   tick(); setInterval(tick, 1000);
