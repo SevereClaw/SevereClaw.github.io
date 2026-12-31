@@ -2006,8 +2006,13 @@ html.rc-on .toast{z-index:9900}
 .garland ellipse{fill:currentColor;filter:drop-shadow(0 0 6px currentColor);animation:nyLamp 2.4s ease-in-out infinite}
 @keyframes nyLamp{50%{opacity:.35}}
 .xmas .wrap>header{position:relative}
-.xmas .nytree{display:block;position:absolute;right:0;top:78px;width:150px;pointer-events:none}
-.nytree circle{animation:nyLamp 2.4s ease-in-out infinite}
+.xmas .nytree{display:block;position:absolute;right:0;top:78px;width:150px;overflow:visible;pointer-events:none}
+/* прозрачная обводка — чтобы по шару было легко попасть, особенно пальцем */
+.nytree circle{animation:nyLamp 2.4s ease-in-out infinite;stroke:transparent;stroke-width:10;pointer-events:all;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nytree circle.lit{animation:none;stroke:#fff;stroke-opacity:.28;stroke-width:3;cursor:default}
+.nytree.done{filter:drop-shadow(0 0 14px rgba(255,211,107,.6)) drop-shadow(0 0 40px rgba(47,174,114,.55))}
+.nytree.flash{animation:nyFlash 1.4s ease-out}
+@keyframes nyFlash{25%{filter:brightness(1.7) drop-shadow(0 0 34px #ffd36b);transform:scale(1.07)}}
 .xmas .nyhat{display:block;position:absolute;left:-10px;top:-22px;width:50px;z-index:2;transform:rotate(-16deg);pointer-events:none}
 .xmas .ny{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;width:fit-content;margin-top:22px;padding:11px 18px;border-left:3px solid #ffd36b;background:linear-gradient(90deg,rgba(214,48,72,.34),rgba(34,160,94,.24))}
 .ny b{font:600 20px/1.3 Oswald,sans-serif}
@@ -2019,5 +2024,5 @@ html.rc-on .toast{z-index:9900}
 #nyfw p{position:relative;padding:40px 80px;text-align:center;font:600 clamp(28px,6vw,60px)/1.1 Oswald,sans-serif;text-transform:uppercase;background:radial-gradient(closest-side,rgba(5,7,13,.92) 40%,transparent);transition:opacity 1.2s}
 #nyfw b{display:block;font-size:2.6em;line-height:1;color:#ffd36b}
 #nyfw.sky p{opacity:0}
-@media (max-width:860px){.xmas .nytree{display:none}}
-@media (prefers-reduced-motion:reduce){.garland ellipse,.nytree circle{animation:none}}
+@media (max-width:860px){.xmas .nytree{position:static;width:170px;margin-top:22px}}
+@media (prefers-reduced-motion:reduce){.garland ellipse,.nytree circle,.nytree.flash{animation:none}}
