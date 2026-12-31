@@ -1459,15 +1459,19 @@ body.kgone :is(header,nav,main,footer,.lfly,#sbar,#snd,#bell,#bellp,#dusthint,#w
 .tr-rank em{display:block;font:500 11px Rubik,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#c79aa8;font-style:normal}
 .tr-rank b{display:block;font:700 22px/1.15 Oswald,sans-serif;color:#ffd0da;letter-spacing:.03em}
 .tr-rank q{display:block;margin-top:3px;font-size:13px;color:#e6c3cd;font-style:italic;quotes:"«" "»"}
-.tr-bar{position:relative;height:34px;margin:4px 0 18px;background:linear-gradient(90deg,#1d5c38 0 var(--p),#6b1426 var(--p) 100%);clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
-.trial:not(.go):not(.done) .tr-bar{background:#2a1520}
-.trial.go .tr-bar{animation:trBar 1.2s cubic-bezier(.2,.8,.2,1) both}
-@keyframes trBar{from{clip-path:polygon(10px 0,10px 0,0 100%,0 100%)}}
-.tr-bar span{position:absolute;top:50%;transform:translateY(-50%);font:600 12px Rubik,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#fff;text-shadow:0 1px 3px #000}
-.tr-bar .l{left:18px}.tr-bar .r{right:18px}
-.tr-bar i{position:absolute;top:-4px;bottom:-4px;left:var(--p);width:3px;background:#fff;box-shadow:0 0 10px #fff}
-.tr-bar u{position:absolute;left:var(--p);top:50%;transform:translate(-50%,-50%);padding:2px 8px;background:#0c0710;border:1px solid #fff;text-decoration:none;font:500 11px Rubik,sans-serif;color:#ddd;white-space:nowrap}
-.tr-bar u b{font:700 15px Oswald,sans-serif;color:#fff;margin-right:4px}
+/* шкала: слева — ушёл, справа — вычислили, ромб — доля побегов. --n от 0 до 1; ромб не выезжает за края, подпись остаётся в блоке, а стрелка всегда под ромбом */
+.tr-bar{--x:calc(12px + (100% - 24px)*var(--n));position:relative;margin:6px 0 24px;padding-bottom:42px}
+.tr-ends{display:flex;justify-content:space-between;gap:12px;margin-bottom:12px;font:500 12px/1 Rubik,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#c79aa8}
+.tr-ends b{font:600 20px/1 Oswald,sans-serif;margin-right:7px;color:#ff6b7d}
+.tr-ends .l b{color:#4ade80}
+.tr-line{position:relative;height:12px;background:linear-gradient(90deg,#7d1a30,#c22a49);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.tr-line s{position:absolute;left:0;top:0;bottom:0;width:calc(100%*var(--n));background:linear-gradient(90deg,#1f7a46,#4ade80);transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.tr-line::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:rgba(255,255,255,.35)}   /* середина: дальше неё — «невиновен» */
+.tr-line i{position:absolute;z-index:1;left:var(--x);top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;background:#fff;border:4px solid #14090f;outline:2px solid #fff;transform:rotate(45deg);box-shadow:0 0 16px rgba(255,255,255,.55);transition:left 1.2s cubic-bezier(.2,.8,.2,1)}
+.tr-bar u{position:absolute;bottom:0;left:clamp(56px,var(--x),calc(100% - 56px));width:112px;margin-left:-56px;padding:4px 0;text-align:center;background:#f2fbff;color:#14090f;text-decoration:none;font:500 12px/1.2 Rubik,sans-serif;transition:left 1.2s cubic-bezier(.2,.8,.2,1)}
+.tr-bar u b{font:700 15px/1.2 Oswald,sans-serif;margin-right:5px}
+.tr-bar>i{position:absolute;bottom:26px;left:var(--x);margin-left:-6px;border:6px solid transparent;border-top:0;border-bottom-color:#f2fbff;transition:left 1.2s cubic-bezier(.2,.8,.2,1)}
+.trial:not(.go):not(.done) .tr-bar{--n:.5!important}
 .tr-stand{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end}
 .tr-k{padding:12px 8px 10px;text-align:center;background:linear-gradient(#1a0d14,#120910);border:1px solid rgba(255,70,100,.25);border-top:3px solid rgba(255,70,100,.55)}
 .tr-k:nth-child(1),.tr-k:nth-child(6){margin-bottom:0}
@@ -1479,16 +1483,6 @@ body.kgone :is(header,nav,main,footer,.lfly,#sbar,#snd,#bell,#bellp,#dusthint,#w
 @keyframes trHit{0%{transform:scale(1.35)}100%{transform:none}}
 .tr-k small{display:block;font-size:11px;line-height:1.3;color:#c79aa8;margin-top:3px}
 @media (max-width:760px){.tr-stand{grid-template-columns:repeat(3,1fr)}.tr-k{margin-bottom:0!important}.tr-head{flex-direction:column}}
-@media (max-width:760px){.tr-bar{margin-bottom:40px;clip-path:none}.tr-bar u{top:auto;bottom:-28px;transform:translateX(-50%)}.tr-bar u{left:clamp(48px,var(--p),calc(100% - 48px))}}
-/* шкала вердикта: фон с косыми краями — отдельным слоем, чтобы подпись с процентом не обрезалась; подпись всегда под шкалой и не вылезает за края */
-.tr-bar{clip-path:none!important;background:none!important;margin-bottom:44px}
-.tr-bar::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#1d5c38 0 var(--p),#6b1426 var(--p) 100%);clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
-.trial:not(.go):not(.done) .tr-bar::before{background:#2a1520}
-.trial.go .tr-bar{animation:none}
-.trial.go .tr-bar::before{animation:trBar 1.2s cubic-bezier(.2,.8,.2,1) both}
-.tr-bar span{z-index:1}
-.tr-bar i{z-index:1;left:clamp(2px,var(--p),calc(100% - 5px))}
-.tr-bar u{z-index:1;top:auto!important;bottom:-30px;transform:translateX(-50%)!important;left:clamp(56px,var(--p),calc(100% - 56px))!important}
 /* Персонаж недели: подвижная версия */
 .shw{--mx:0;--my:0;isolation:isolate;border:0;padding:1px;background:none;
   transform:perspective(900px) rotateY(calc(var(--mx) * 5deg)) rotateX(calc(var(--my) * -5deg));transition:transform .35s ease-out}

@@ -1529,7 +1529,7 @@ function renderShinri(){
     trials = `<div class="trial">
       <div class="tr-head"><div class="tr-title"><b>Классный суд</b><small>${pl(T.rounds, "суд", "суда", "судов")} в ${nMatch(T.matches)} · по хроникам Shinri Reviews</small></div>${verdict}</div>
       <div class="tr-rank"><span class="ic">${rk[1]}</span><div><em>звание</em><b>${rk[2]}</b><q>${rk[3]}</q></div></div>
-      ${ak ? `<div class="tr-bar" style="--p:${pct}%"><span class="l">ушёл · ${esc_}</span><span class="r">вычислили · ${cau}</span><i></i><u><b>${pct}%</b>побегов</u></div>` : ""}
+      ${ak ? `<div class="tr-bar" style="--n:${pct / 100}"><div class="tr-ends"><span class="l"><b>${esc_}</b>ушёл</span><span class="r"><b>${cau}</b>вычислили</span></div><div class="tr-line"><s></s><i></i></div><i></i><u><b>${pct}%</b>побегов</u></div>` : ""}
       <div class="tr-stand">
         ${slot(ak, "", "раз был убийцей")}
         ${slot(esc_, "ok", "ушёл безнаказанным")}
