@@ -2960,7 +2960,38 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
   addEventListener('scroll', () => { if (!q){ q = true; requestAnimationFrame(upd); } }, { passive: true }); upd();
 })();
 
-/* ================= частички ================= */
+/* ===== Новый год: с 1 декабря по 31 января, по часам посетителя =====
+   Включается и убирается само. Посмотреть в любой день: открыть сайт с ?newyear */
+let XMAS = false;
+(() => {
+  const root = document.documentElement, test = /[?&]newyear\b/.test(location.search), COL = ['#ff5a6e','#ffd36b','#4ade80','#66e0ff'], STEP = 132;
+  function garland(){
+    let wire = 'M0 2', lamps = '';
+    for (let x = 0, n = 0; x < innerWidth; x += STEP){
+      wire += `q${STEP/2} 26 ${STEP} 0`;
+      for (const t of [1/6, 1/2, 5/6]){ // точки на той же дуге, что и провод
+        lamps += `<ellipse cx="${x + STEP*t}" cy="${2 + 52*t*(1-t) + 6}" rx="3.8" ry="6" style="color:${COL[n % 4]};animation-delay:${-(n % 4)*.6}s"/>`; n++;
+      }
+    }
+    $('garland').innerHTML = `<path d="${wire}"/>${lamps}`;
+  }
+  function tick(){
+    const d = new Date(), m = d.getMonth(), on = test || m === 11 || m === 0;
+    if (on !== XMAS){ XMAS = on; root.classList.toggle('xmas', on); if (on) garland(); }
+    if (!on) return;
+    let text, left = '';
+    if (m !== 0){
+      const y = d.getFullYear() + 1, s = Math.max(0, Math.ceil((new Date(y, 0, 1) - d) / 1000)), p = n => String(n).padStart(2, '0');
+      text = `До Нового ${y} года`;
+      left = (s >= 86400 ? Math.floor(s / 86400) + ' д ' : '') + [Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60].map(p).join(':');
+    } else text = d.getDate() === 7 ? 'С Рождеством!' : `С Новым ${d.getFullYear()} годом!`;
+    $('nyText').textContent = text; $('nyLeft').textContent = left;
+  }
+  addEventListener('resize', () => { if (XMAS) garland(); });
+  tick(); setInterval(tick, 1000);
+})();
+
+/* ================= частички, зимой — снег ================= */
 (function dust(){
   const c = $('dust'), x = c.getContext('2d');
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -3003,6 +3034,12 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
     x.globalAlpha = 1; x.clearRect(0,0,W,H); x.lineWidth = 1;
     const s1 = `rgb(${c1})`, f1 = `rgb(${lighter(c1)})`, f2 = `rgb(${lighter(c2)})`;
     for (const p of ps){
+      if (XMAS){
+        p.y += .3 + p.z * .9; p.x += Math.sin(p.tw) * .3; p.tw += p.ts;
+        if (p.y > H + 20){ p.y = -20; p.x = Math.random() * W; }
+        x.globalAlpha = Math.min(.9, p.a + .15); x.fillStyle = '#fff'; x.beginPath(); x.arc(p.x - mx*30*p.z, p.y - my*30*p.z, .8 + p.z * 2, 0, 6.283); x.fill();
+        continue;
+      }
       p.y += p.vy; p.x += p.vx; p.tw += p.ts;
       if (p.y < -10 || p.x < -10 || p.x > W+10) Object.assign(p, mk(false));
       const px = p.x - mx*30*p.z + (p.bub ? Math.sin(p.tw * 3) * 3 : 0), py = p.y - my*30*p.z;
