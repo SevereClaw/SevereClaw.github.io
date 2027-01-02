@@ -2191,7 +2191,7 @@ async function loadGist(){
     } else STALE_P = null;
     FRIENDS.forEach((f,i) => renderFriend(f, i, users[f.id] ? (alive ? users[f.id] : off(users[f.id])) : null));
     if (vTxt) renderGuests(JSON.parse(vTxt));
-    if (rTxt){ try { const rj = JSON.parse(rTxt); REVIEWS = (rj.reviews || []).filter(r => r && r.repo && r.stars >= 1 && r.stars <= 5); ASKS = rj.asks || []; } catch(e){} renderRatings(); renderQA(); }
+    if (rTxt){ try { const rj = JSON.parse(rTxt); REVIEWS = (rj.reviews || []).filter(r => r && r.repo && r.stars >= 1 && r.stars <= 5); ASKS = rj.asks || []; rxTake(rj.reacts); } catch(e){} renderRatings(); renderQA(); }
     if (aTxt){ const first = !ACT; ACT = JSON.parse(aTxt); if (first && P) renderNow(); renderMusic(); renderGames(); renderShinri(); renderMoments(); renderAnime(); renderAnimePanel(); renderYouTube(); renderTelegram(); renderSteam(); renderCommits(); }
     renderPrograms(); renderRunning(); renderYear();
     if (STALE_P) renderLastSeen();
@@ -2661,59 +2661,128 @@ function renderMoments(){
     const face = c.char ? shImg(c.charId || (info && info.id)) : "";
     const th = clipThumb(c);
     return `<button class="mc" type="button" data-clip="${i}"><div class="pv">${th ? `<img class="th" src="${esc(th)}" alt="" loading="lazy" decoding="async" data-v="${esc(c.url)}" onerror="clipThumbFail(this)">` : `<video data-src="${esc(c.url)}#t=1" muted playsinline preload="none"></video>`}<span class="play"></span>
-      ${face ? `<span class="chr">${face}</span>` : ""}${c.hub ? `<span class="hub" title="Хаб, в котором я сидел">${esc(c.hub)}</span>` : ""}</div><div class="t"><b>${esc(clipTitle(c))}</b><small>${esc(clipSub(c))}</small></div></button>`;
+      ${face ? `<span class="chr">${face}</span>` : ""}${c.hub ? `<span class="hub" title="Хаб, в котором я сидел">${esc(c.hub)}</span>` : ""}<span class="rx" data-rx="c:${esc(c.id)}" hidden></span></div><div class="t"><b>${esc(clipTitle(c))}</b><small>${esc(clipSub(c))}</small></div></button>`;
   }).join('');
-  $('mom').querySelectorAll('video[data-src]').forEach(clipLazy);
+  $('mom').querySelectorAll('video[data-src]').forEach(clipLazy); paintReacts();
   $('mom').onclick = e => { const b = e.target.closest('[data-clip]'); if (b) openClip(list[+b.dataset.clip]); };
 }
+/* ===== «Моменты»: реакции гостей =====
+   Ключ — «s:<снимок>» или «c:<клип>». Счётчики приходят в reviews.json, своё нажатие уходит боту (ntfy) и видно сразу:
+   пока бот не назвал его среди принятых (seen), прибавляем сами. Не принял за 10 минут — больше не прибавляем. */
+const RX = [['fire', '🔥', 'Огонь'], ['lol', '😂', 'Смешно'], ['dead', '💀', 'Умер']];
+let REACTS = null, rxMine = {};
+try { rxMine = JSON.parse(store.get('rx')) || {}; } catch(e){}
+const rxTimers = new Map(), rxNow = k => (rxMine[k] && rxMine[k].r) || '';
+function rxSave(){ const ks = Object.keys(rxMine); if (ks.length > 500) ks.sort((a, b) => rxMine[a].at - rxMine[b].at).slice(0, ks.length - 500).forEach(k => delete rxMine[k]); store.set('rx', JSON.stringify(rxMine)); }
+// r — что стоит сейчас, base — что уже учёл бот, sent — что отправлено и ещё не принято
+function rxTake(data){
+  REACTS = data && data.counts && typeof data.counts === 'object' ? { counts: data.counts, seen: Array.isArray(data.seen) ? data.seen : [] } : null;
+  if (REACTS) Object.entries(rxMine).forEach(([k, m]) => {
+    const i = (m.sent || []).findLastIndex(x => REACTS.seen.includes(x.e));
+    if (i >= 0){ m.base = m.sent[i].r; m.sent = m.sent.slice(i + 1); }
+    if ((m.sent || []).length && Date.now() - m.at > 600000){ m.base = m.r; m.sent = []; }
+  });
+  rxSave(); paintReacts();
+}
+function rxCount(k){
+  const c = (REACTS && Object.hasOwn(REACTS.counts, k) && REACTS.counts[k]) || {}, m = rxMine[k], out = {};
+  RX.forEach(([r]) => { const n = (+c[r] || 0) + (m ? (m.r === r) - (m.base === r) : 0); out[r] = Math.max(m && m.r === r ? 1 : 0, n); });
+  return out;
+}
+function setReact(k, r){
+  const m = rxMine[k] || (rxMine[k] = { r: '', base: '', sent: [], at: 0 });
+  m.r = m.r === r ? '' : r; m.at = Date.now(); rxSave(); paintReacts();
+  clearTimeout(rxTimers.get(k));                       // передумал — уйдёт только последнее
+  rxTimers.set(k, setTimeout(() => rxSend(k), 700));
+}
+function rxSend(k, beacon){
+  clearTimeout(rxTimers.get(k)); rxTimers.delete(k);
+  const m = rxMine[k]; if (!m || m.r === (m.sent.length ? m.sent.at(-1).r : m.base)) return;
+  let vid = store.get('vid'); if (!vid){ vid = Math.random().toString(36).slice(2, 12); store.set('vid', vid); }
+  const e = evId(); m.sent.push({ e, r: m.r }); m.at = Date.now(); rxSave();
+  ntfy({ t: 'react', k, r: m.r, vid, e }, beacon);
+}
+addEventListener('pagehide', () => [...rxTimers.keys()].forEach(k => rxSend(k, true)));
+// [data-rx] на карточке — только счётчики, в открытом снимке или клипе — кнопки
+function paintReacts(){
+  document.querySelectorAll('[data-rx]').forEach(el => {
+    const k = el.dataset.rx, c = REACTS && k ? rxCount(k) : null, btn = el.classList.contains('rxs');
+    const list = c ? RX.filter(([r]) => btn || c[r]) : []; el.hidden = !list.length;
+    const html = list.map(([r, ic, t]) => btn ? `<button type="button" data-r="${r}" class="${rxNow(k) === r ? 'on' : ''}" aria-pressed="${rxNow(k) === r}" aria-label="${t}: ${c[r]}" title="${t}"><i>${ic}</i>${c[r] || ''}</button>` : `<span>${ic} ${c[r]}</span>`).join('');
+    if (el._h === html) return;
+    const f = btn && el.contains(document.activeElement) && document.activeElement.dataset.r;   // фокус с клавиатуры не теряем
+    el._h = html; el.innerHTML = html; if (f) el.querySelector(`[data-r="${f}"]`).focus();
+  });
+}
+['shotR', 'vidR'].forEach(id => { $(id).onclick = e => { const b = e.target.closest('[data-r]'); if (b) setReact($(id).dataset.rx, b.dataset.r); }; });
+
 /* ===== «Моменты»: скриншоты, отправленные на сайт из LunaShot =====
-   Список приходит в activity.json, картинки лежат в своём gist: превью — в shots.json, большие — по одной (shot-<id>.txt).
-   Превью грузим, когда раздел рядом с экраном, большую — когда её открыли. */
+   Список приходит в activity.json, картинки лежат пачками в отдельных gist: превью — в shots.json, большие — по одной (shot-<id>.txt).
+   Превью грузим, когда раздел рядом с экраном, и только для показанных снимков; большую — когда её открыли. */
 const gameName = g => /^shinri\s*(tracker|trial)$/i.test(g) ? 'Shinri Trial' : g;   // статус трекера называется «Shinri Tracker»
-const shotList = () => { const s = ACT && ACT.shots; return s && /^[\da-f]{8,64}$/i.test(s.gist || '') ? (s.list || []).filter(x => x && /^[\da-f]{6,64}$/.test(x.id)).map(x => ({ ...x, game: gameName(x.game) })) : []; };
+const shotPacks = () => { const s = ACT && ACT.shots; return s ? s.packs || [{ gist: s.gist, v: s.v }] : []; };   // раньше gist был один
+const shotList = () => { const packs = shotPacks().map(p => p && /^[\da-f]{8,64}$/i.test(p.gist || '') ? p : null);
+  return ((ACT && ACT.shots && ACT.shots.list) || []).filter(x => x && /^[\da-f]{6,64}$/.test(x.id) && packs[x.p || 0]).map(x => ({ ...x, game: gameName(x.game), pack: packs[x.p || 0] })); };
+const SHOT_STEP = 12, NO_GAME = 'Остальное';
+let shotGame = '', shotShow = SHOT_STEP;
+const shotKind = s => s.game || NO_GAME, shotPick = () => shotList().filter(s => !shotGame || shotKind(s) === shotGame);
 const shotWho = s => s.char ? 'За ' + s.char : s.game || '', shotName = s => s.text || shotWho(s) || 'Скриншот';   // text — подпись из LunaShot
 const jpg = u => /^data:image\/(jpeg|png|webp);base64,[\w+/=\s]+$/.test(u || '') ? u : '';
-let shotThumbs = {}, shotV = null, shotBusy = false, shotNear = false, shotCur = null;
-const shotFull = new Map();
+let shotBusy = false, shotNear = false, shotCur = null;
+const shotFull = new Map(), shotThumbs = {}, shotV = new Map();      // shotV: gist → версия, превью из которой уже загружены
 async function loadShotThumbs(){
-  const s = ACT && ACT.shots; if (!shotNear || shotBusy || !shotList().length || shotV === s.v) return;
+  if (!shotNear || shotBusy) return;
   shotBusy = true;
-  try { const t = await rawFile(s.gist, 'shots.json'); if (t){ shotThumbs = JSON.parse(t).m || {}; shotV = s.v; paintShots(); } } catch(e){ console.warn('shots', e); }
+  const need = [...new Map(shotPick().slice(0, shotShow).map(s => [s.pack.gist, s.pack])).values()].filter(p => shotV.get(p.gist) !== p.v);
+  await Promise.all(need.map(async p => { try { const t = await rawFile(p.gist, 'shots.json'); if (t){ Object.assign(shotThumbs, JSON.parse(t).m); shotV.set(p.gist, p.v); paintShots(); } } catch(e){ console.warn('shots', e); } }));
   shotBusy = false;
+  if (need.length && need.every(p => shotV.get(p.gist) === p.v)) loadShotThumbs();      // пока грузили, могли открыть ещё
 }
 function paintShots(){ $('shots').querySelectorAll('.sc').forEach(b => { const u = jpg(shotThumbs[b.dataset.shot]), i = b.querySelector('img'); if (u && !i.src){ i.onload = () => i.classList.add('ok'); i.src = u; } }); }
 function renderShots(){
-  const l = shotList(), box = $('shotsBox'); box.hidden = !l.length; if (!l.length) return;
-  $('shotsN').textContent = l.length;
-  const html = l.map(s => `<button type="button" class="sc" data-shot="${s.id}" aria-label="${esc('Открыть снимок: ' + shotName(s))}"><img alt=""><span><b>${esc(shotName(s))}</b><small>${esc([s.text && shotWho(s), s.time && ago(s.time)].filter(Boolean).join(' · '))}</small></span></button>`).join('');
-  if (box._h !== html){ box._h = html; $('shots').innerHTML = html; paintShots(); }
+  const all = shotList(), box = $('shotsBox'); box.hidden = !all.length; if (!all.length) return;
+  $('shotsN').textContent = all.length;
+  // вкладки по играм, у которых снимков больше — раньше; «Остальное» в конце
+  const n = new Map(); all.forEach(s => n.set(shotKind(s), (n.get(shotKind(s)) || 0) + 1));
+  if (!n.has(shotGame) || n.size < 2) shotGame = '';
+  const games = [...n].sort((a, b) => (a[0] === NO_GAME) - (b[0] === NO_GAME) || b[1] - a[1]);
+  const tabs = n.size > 1 ? [['', all.length, 'Все'], ...games.map(([g, k]) => [g, k, g])].map(([g, k, t]) => `<button type="button" role="tab" data-g="${esc(g)}" class="${g === shotGame ? 'on' : ''}" aria-selected="${g === shotGame}">${esc(t)}<small>${k}</small></button>`).join('') : '';
+  if (box._t !== tabs){ box._t = tabs; $('shotTabs').innerHTML = tabs; }
+  const l = shotPick(), left = l.length - shotShow;
+  const html = l.slice(0, shotShow).map(s => `<button type="button" class="sc" data-shot="${s.id}" aria-label="${esc('Открыть снимок: ' + shotName(s))}"><img alt=""><span class="rx" data-rx="s:${s.id}" hidden></span><span class="cap"><b>${esc(shotName(s))}</b><small>${esc([s.text && shotWho(s), s.time && ago(s.time)].filter(Boolean).join(' · '))}</small></span></button>`).join('');
+  if (box._h !== html){ box._h = html; $('shots').innerHTML = html; paintShots(); paintReacts(); }
+  $('shotMore').hidden = left <= 0; $('shotMore').textContent = `Показать ещё ${Math.min(left, SHOT_STEP)}`;
   if (!box._io){ box._io = true; const near = () => { shotNear = true; loadShotThumbs(); };
     'IntersectionObserver' in window ? new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)){ o.disconnect(); near(); } }, { rootMargin: '600px' }).observe(box) : near(); }
   loadShotThumbs();
 }
+$('shotTabs').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; shotGame = b.dataset.g; shotShow = SHOT_STEP; renderShots(); [...$('shotTabs').children].find(x => x.dataset.g === shotGame).focus({ preventScroll: true }); };
+$('shotMore').onclick = () => { const was = shotShow; shotShow += SHOT_STEP; renderShots(); const c = $('shots').children[was]; if (c) c.focus({ preventScroll: true }); };
+// листаем в пределах выбранной игры; из уведомления мог открыться снимок другой
+const shotRow = id => { const l = shotPick(); return l.some(s => s.id === id) ? l : shotList(); };
 async function openShot(id){
-  const l = shotList(), k = l.findIndex(s => s.id === id), s = l[k]; if (!s) return;
+  const l = shotRow(id), k = l.findIndex(s => s.id === id), s = l[k]; if (!s) return;
   shotCur = id; const v = $('shotV'), t = jpg(shotThumbs[id]);
-  $('shotT').textContent = shotName(s);
+  $('shotT').textContent = shotName(s); $('shotR').dataset.rx = 's:' + id; paintReacts();
   const when = s.time ? new Date(s.time).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
   const cap = [s.text && shotWho(s), s.char && s.game, when].filter(Boolean).join(' · '); $('shotS').textContent = cap;
   $('shotP').hidden = k <= 0; $('shotNx').hidden = k >= l.length - 1;
   v.alt = 'Скриншот: ' + shotName(s); $('shotm').classList.add('on');
   if (shotFull.has(id)){ v.classList.remove('wait'); v.src = shotFull.get(id); return; }
   v.classList.add('wait'); if (t) v.src = t; else v.removeAttribute('src');
-  const u = jpg(await rawFile(ACT.shots.gist, `shot-${id}.txt`)); if (shotCur !== id) return;
+  const u = jpg(await rawFile(s.pack.gist, `shot-${id}.txt`)); if (shotCur !== id) return;
   if (!u){ $('shotS').textContent = cap + ' · большая картинка не загрузилась'; v.classList.remove('wait'); return; }
   shotFull.set(id, u); v.classList.remove('wait'); v.src = u;
 }
 function closeShot(){ shotCur = null; $('shotm').classList.remove('on'); }
-function stepShot(d){ const l = shotList(), n = l[l.findIndex(s => s.id === shotCur) + d]; if (n) openShot(n.id); }
+function stepShot(d){ const l = shotRow(shotCur), n = l[l.findIndex(s => s.id === shotCur) + d]; if (n) openShot(n.id); }
 $('shots').addEventListener('click', e => { const b = e.target.closest('[data-shot]'); if (b) openShot(b.dataset.shot); });
 $('shotX').onclick = closeShot; $('shotP').onclick = () => stepShot(-1); $('shotNx').onclick = () => stepShot(1);
 $('shotm').addEventListener('click', e => { if (e.target === $('shotm')) closeShot(); });
 addEventListener('keydown', e => { if (!shotCur) return; if (e.key === 'Escape') closeShot(); else if (e.key === 'ArrowLeft') stepShot(-1); else if (e.key === 'ArrowRight') stepShot(1); });
 function openClip(c){
   if (!c) return;
-  $('vidT').textContent = clipTitle(c);
+  $('vidT').textContent = clipTitle(c); $('vidR').dataset.rx = 'c:' + c.id; paintReacts();
   const info = c.char ? shinriChar(c.charId || c.char) || shinriChar(c.char) : null;
   $('vidS').textContent = clipSub(c) + (info ? ' — «' + shQuote(info, c.stage) + '»' : '');
   const v = $('vidV'); v.poster = clipThumb(c) || ''; v.preload = 'auto'; v.src = c.url; v.play().catch(() => {});

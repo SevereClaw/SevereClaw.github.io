@@ -28,7 +28,7 @@
 <link rel="preload" href="fonts/oswald-600.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="fonts/rubik-400.woff" as="font" type="font/woff" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%2305070d'/%3E%3Ctext x='32' y='46' font-family='Arial' font-weight='700' font-size='38' text-anchor='middle' fill='%2366e0ff'%3ES%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/site.css?v=c97f8d22">
+<link rel="stylesheet" href="css/site.css?v=8992a42d">
 </head>
 <body>
 <!-- ты читаешь исходник. Напечатай на сайте слово «memento» — это секрет. -->
@@ -99,7 +99,9 @@
     <p class="note" id="momNote">Клипы записаны моей программой <a href="https://github.com/SevereClaw/MidnightClips" target="_blank" rel="noopener">MidnightClips</a>.</p>
     <div id="shotsBox" hidden>
       <div class="sub">Скриншоты<small id="shotsN"></small></div>
+      <div class="momtabs" id="shotTabs" role="tablist" aria-label="Игра"></div>
       <div class="shots" id="shots"></div>
+      <button class="btn" id="shotMore" type="button" hidden></button>
       <p class="note">Сняты моей программой <a href="lunashot/">LunaShot</a>.</p>
     </div>
   </section>
@@ -209,12 +211,12 @@
 <div class="rwm vidm" id="vidm" role="dialog" aria-modal="true"><div class="box">
   <h3><span id="vidT"></span><button class="x" id="vidX" aria-label="Закрыть">×</button></h3>
   <video id="vidV" controls playsinline preload="metadata"></video>
-  <div class="avg" id="vidS"></div>
+  <div class="vbar"><div class="avg" id="vidS"></div><div class="rxs" id="vidR" data-rx="" role="group" aria-label="Реакции" hidden></div></div>
 </div></div>
 <div class="rwm vidm shotm" id="shotm" role="dialog" aria-modal="true" aria-labelledby="shotT"><div class="box">
   <h3><span id="shotT"></span><button class="x" id="shotX" aria-label="Закрыть">×</button></h3>
   <div class="shv"><img id="shotV" alt=""><button type="button" class="shp-b" id="shotP" aria-label="Предыдущий снимок">‹</button><button type="button" class="shp-b nx" id="shotNx" aria-label="Следующий снимок">›</button></div>
-  <div class="avg" id="shotS"></div>
+  <div class="vbar"><div class="avg" id="shotS"></div><div class="rxs" id="shotR" data-rx="" role="group" aria-label="Реакции" hidden></div></div>
 </div></div>
 <div class="toast" id="toast"></div>
 <div id="compat" role="dialog" aria-live="polite" hidden></div>
@@ -226,6 +228,6 @@
 <button id="snd" type="button" aria-label="Звук" title="Звук интерфейса"></button>
 <div class="tip" id="tip"></div>
 
-<script src="js/site.js?v=40997917"></script>
+<script src="js/site.js?v=a234b48b"></script>
 </body>
 </html>
