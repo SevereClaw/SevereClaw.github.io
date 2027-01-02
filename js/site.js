@@ -1360,9 +1360,8 @@ function renderGames(){
     const src = ownArt(g)?.bar || ownArt(g)?.header || art[g] || (st && (st.img || (st.appid && steamHeader(st.appid)))) || fb;
     return src ? `<img src="${esc(src)}" alt=""${fb && src !== fb ? ` data-fb="${fb}"` : ""} onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute('data-fb')}else this.remove()">` : "";
   };
-  const alias = g => /^shinri\s*(tracker|trial)$/i.test(g) ? "Shinri Trial" : g;   // статус трекера называется «Shinri Tracker»
   const days = (ACT.games.days || []).map(d => { const games = {};
-    Object.entries(d.games || {}).forEach(([g, m]) => { const k = alias(g); games[k] = Math.round(((games[k] || 0) + m) * 10) / 10; });
+    Object.entries(d.games || {}).forEach(([g, m]) => { const k = gameName(g); games[k] = Math.round(((games[k] || 0) + m) * 10) / 10; });
     return Object.assign({}, d, { games }); }), art = ACT.games.art || {};
   const tot = {}; let all = 0;
   days.forEach(d => Object.entries(d.games).forEach(([g, m]) => { tot[g] = (tot[g]||0) + m; all += m; }));
@@ -2670,7 +2669,8 @@ function renderMoments(){
 /* ===== «Моменты»: скриншоты, отправленные на сайт из LunaShot =====
    Список приходит в activity.json, картинки лежат в своём gist: превью — в shots.json, большие — по одной (shot-<id>.txt).
    Превью грузим, когда раздел рядом с экраном, большую — когда её открыли. */
-const shotList = () => { const s = ACT && ACT.shots; return s && /^[\da-f]{8,64}$/i.test(s.gist || '') ? (s.list || []).filter(x => x && /^[\da-f]{6,64}$/.test(x.id)) : []; };
+const gameName = g => /^shinri\s*(tracker|trial)$/i.test(g) ? 'Shinri Trial' : g;   // статус трекера называется «Shinri Tracker»
+const shotList = () => { const s = ACT && ACT.shots; return s && /^[\da-f]{8,64}$/i.test(s.gist || '') ? (s.list || []).filter(x => x && /^[\da-f]{6,64}$/.test(x.id)).map(x => ({ ...x, game: gameName(x.game) })) : []; };
 const shotName = s => s.char ? 'За ' + s.char : s.game || 'Скриншот';
 const jpg = u => /^data:image\/(jpeg|png|webp);base64,[\w+/=\s]+$/.test(u || '') ? u : '';
 let shotThumbs = {}, shotV = null, shotBusy = false, shotNear = false, shotCur = null;
@@ -2886,6 +2886,19 @@ const Bell = (() => {
     if (kind === 'anime') return { ic: '▶', img: https(x.img), html: x.ep ? `Смотрю ${B(x.title)}: ${esc(x.ep)} серия${x.total ? ' из ' + esc(x.total) : ''}` : `Начинаю смотреть ${B(x.title)}`, sec: 'anime', el: () => $('anList') };
     return { ic: '🏆', img: https(x.icon), html: `${n > 1 ? `${n} ${pl(n, 'новое достижение', 'новых достижения', 'новых достижений')}` : 'Новое достижение'} в Steam: ${names(xs.map(a => a.name))} · ${esc([...new Set(xs.map(a => a.game))].slice(0, 2).join(', '))}`, sec: 'steam', el: () => $('steam') };
   }
+  const pic = v => `<span class="av">${v.ic}${v.img ? `<img src="${esc(v.img)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`;
+  // новость при госте — карточкой под колокольчиком: не закрывает страницу, нажатие ведёт туда же, куда строка в списке
+  const pop = document.createElement('div'); pop.id = 'bellt'; pop.className = 'bellp'; pop.setAttribute('role', 'status'); document.body.append(pop);
+  let popH = 0, popG = null;
+  const hush = () => { clearTimeout(popH); pop.classList.remove('on'); };
+  const later = () => { clearTimeout(popH); popH = setTimeout(hush, 7000); };
+  function say(g){
+    const v = view(g); popG = g;
+    pop.innerHTML = `<button type="button" class="bi new">${pic(v)}<span class="tx">${v.html.split('<i')[0]}</span></button>`;
+    place(pop); pop.classList.add('on'); later();
+  }
+  pop.onmouseenter = () => clearTimeout(popH); pop.onmouseleave = later;
+  pop.onclick = e => { if (!e.target.closest('.bi')) return; hush(); popG.forEach(x => seen.add(x.id)); save(); draw(); follow(view(popG)); };
   function draw(){
     const evs = list.filter(e => !off.has(e.kind)), n = group(evs.filter(fresh)).length;
     num.hidden = !n; num.textContent = n > 9 ? '9+' : n;
@@ -2898,7 +2911,7 @@ const Bell = (() => {
     else {
       const gs = group(evs); pan._go = gs.map(view);
       html = gs.map((g, i) => { const v = pan._go[i];
-        return `<button type="button" class="bi${g.some(e => hot.has(e.id)) ? ' new' : ''}" data-i="${i}"><span class="av">${v.ic}${v.img ? `<img src="${esc(v.img)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span><span class="tx">${v.html}<time>${agoLong(g[0].at)}</time></span></button>`; }).join('')
+        return `<button type="button" class="bi${g.some(e => hot.has(e.id)) ? ' new' : ''}" data-i="${i}">${pic(v)}<span class="tx">${v.html}<time>${agoLong(g[0].at)}</time></span></button>`; }).join('')
         || `<div class="bempty">${ACT ? 'Пока ничего нового. Загляни позже.' : 'Загружаю новости…'}</div>`;
     }
     if (box._h !== html){ box._h = html; box.innerHTML = html; }
@@ -2914,17 +2927,17 @@ const Bell = (() => {
     const first = !known; known = new Set([...(known || []), ...list.map(e => e.id)]);
     if (isOpen() && !setup) read();
     draw();
-    if (add.length && !isOpen()){ ring(); const t = document.createElement('i'); t.innerHTML = view(group(add)[0]).html.split('<i')[0]; toast('🔔 ' + cut(t.textContent, 110)); }
+    if (add.length && !isOpen()){ ring(); say(group(add)[0]); }
     else if (first && !num.hidden) ring();
   }
   // панель — под колокольчиком; меню ещё внизу экрана и места мало — над ним
-  function place(){
+  function place(pan){
     const r = btn.getBoundingClientRect(), H = innerHeight, below = H - r.bottom - 20, up = below < 300 && r.top > below, h = Math.min(560, up ? r.top - 20 : below);
     pan.style.setProperty('--bh', h + 'px'); pan.style.setProperty('--br', Math.max(8, document.documentElement.clientWidth - r.right) + 'px');
     pan.style.setProperty('--bt', (up ? Math.max(8, r.top - 8 - Math.min(h, pan.offsetHeight)) : r.bottom + 8) + 'px');
   }
-  ['scroll', 'resize'].forEach(t => addEventListener(t, () => { if (isOpen()) place(); }, { passive: true }));
-  function open(){ setup = false; hot = new Set(); btn.setAttribute('aria-expanded', 'true'); if (mem) read(); pan.hidden = false; draw(); place(); box.scrollTop = 0; requestAnimationFrame(() => pan.classList.add('on')); }
+  ['scroll', 'resize'].forEach(t => addEventListener(t, () => { if (isOpen()) place(pan); if (pop.classList.contains('on')) place(pop); }, { passive: true }));
+  function open(){ hush(); setup = false; hot = new Set(); btn.setAttribute('aria-expanded', 'true'); if (mem) read(); pan.hidden = false; draw(); place(pan); box.scrollTop = 0; requestAnimationFrame(() => pan.classList.add('on')); }
   function close(){ if (!isOpen()) return; btn.setAttribute('aria-expanded', 'false'); pan.classList.remove('on'); setTimeout(() => { if (!isOpen()) pan.hidden = true; }, 200); }
   function follow(v){
     close(); if (v.run) return v.run();
@@ -2936,7 +2949,7 @@ const Bell = (() => {
       el.classList.remove('bhl'); void el.offsetWidth; el.classList.add('bhl'); setTimeout(() => el.classList.remove('bhl'), 1900); }, 460);
   }
   btn.onclick = () => isOpen() ? close() : open();
-  $('bellS').onclick = () => { setup = !setup; if (!setup && mem) read(); draw(); place(); box.scrollTop = 0; };
+  $('bellS').onclick = () => { setup = !setup; if (!setup && mem) read(); draw(); place(pan); box.scrollTop = 0; };
   box.addEventListener('click', e => { const b = e.target.closest('.bi'); if (b) follow(pan._go[+b.dataset.i]); });
   box.addEventListener('change', e => { const k = e.target.dataset.k; if (!k) return; e.target.checked ? off.delete(k) : off.add(k); store.set('bellOff', JSON.stringify([...off])); box._h = null; draw();
     const again = box.querySelector(`[data-k="${k}"]`); if (again) again.focus(); });

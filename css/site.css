@@ -251,6 +251,7 @@ a.shm:hover{border-color:var(--k)}
 .note{font-size:12px;color:var(--faint);margin-top:10px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:#0f1626;border:1px solid var(--acc);padding:12px 18px;font-size:14px;transition:.3s;z-index:9500}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+body:has(.toast.on) #dusthint{opacity:0!important}   /* на том же месте внизу экрана */
 
 /* музыка */
 .sub{display:flex;align-items:baseline;gap:10px;margin:34px 0 14px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
@@ -1220,7 +1221,7 @@ html.fx-persona :is(header,main){animation:fxShatter .5s steps(2,end)}
 .mine{box-shadow:0 0 0 1px #ff2e88,0 0 24px rgba(255,46,136,.35)}
 @media (hover:none){.hm-me{opacity:.8}}
 /* сцена жертвы */
-body.kgone :is(header,nav,main,footer,.lfly,#sbar,#snd,#bell,#bellp,#dusthint,#wander,#saber,#peekr,.toast){opacity:0!important;transition:opacity .7s;pointer-events:none}
+body.kgone :is(header,nav,main,footer,.lfly,#sbar,#snd,#bell,.bellp,#dusthint,#wander,#saber,#peekr,.toast){opacity:0!important;transition:opacity .7s;pointer-events:none}
 #kscene{position:fixed;inset:0;z-index:9700;visibility:hidden;background:#000;opacity:0;transition:opacity .8s}
 #kscene.on{visibility:visible;opacity:1;transition:none}   /* появление — резкой склейкой, без затемнения */
 #kscene.out{opacity:0;pointer-events:none;transition:opacity .8s}
@@ -1866,6 +1867,8 @@ html.rc-on .toast{z-index:9900}
   background:#0a0e1a;border:1px solid var(--line2);box-shadow:0 18px 60px rgba(0,0,0,.6);opacity:0;transform:translateY(-8px);transition:opacity .18s,transform .18s}
 .bellp[hidden]{display:none}
 .bellp.on{opacity:1;transform:none}
+#bellt{width:330px;border-color:var(--acc);overflow:hidden}
+#bellt:not(.on){visibility:hidden;transition:opacity .18s,transform .18s,visibility 0s .18s}
 .bh{display:flex;align-items:center;gap:10px;padding:13px 12px 13px 18px;border-bottom:1px solid var(--line)}
 .bh b{font:600 18px/1.2 Oswald,sans-serif;letter-spacing:.03em}
 .bh button{margin-left:auto;width:36px;height:36px;display:grid;place-items:center;padding:0;border:0;background:none;color:var(--dim);cursor:pointer;transition:color .2s}
@@ -1897,7 +1900,7 @@ html.rc-on .toast{z-index:9900}
 .bhl{animation:bhl 1.8s ease}
 @keyframes bhl{0%,50%{outline:2px solid var(--acc);outline-offset:4px}100%{outline:2px solid transparent;outline-offset:4px}}
 @media (max-width:1010px){nav{padding-right:56px}.anTab{top:calc(50% + 140px)}}   /* «Аниме» — ниже, чтобы не закрывала колокольчик */
-@media (max-width:640px){.bellp{left:8px;right:8px;width:auto}}
+@media (max-width:640px){.bellp,#bellt{left:8px;right:8px;width:auto}}
 
 /* ================= Update log: журнал обновлений сайта (updates.json) ================= */
 .upl{position:relative;display:grid;gap:10px}
