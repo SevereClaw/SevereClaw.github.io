@@ -18,6 +18,8 @@ const PROJECTS = [
     text:"Входящий звонок Discord в киберпанк-стиле: панель с глитч-анимацией поверх игр, свой рингтон, кнопки «Принять / Отклонить» и горячие клавиши. Плагин для Vencord." },
   { repo:"DiscordPhoenixP3R", title:"Discord Phoenix P3R", style:"p3", tags:"Discord · мод · Persona 3",
     text:"Мод для Discord Phoenix в цветах Persona 3 Reload: «Тёмный час», заставка с луной при запуске и обновления вместе с самим Discord. Форк Discord Phoenix Patcher." },
+  { repo:"ShinriTrackerP3R", title:"Shinri Tracker P3R", style:"p3", tags:"Windows · Shinri Trial · Persona 3",
+    text:"Тема для Shinri Tracker в стиле Persona 3 Reload: лунные часы при запуске, переходы между страницами и панель в игре, похожая на меню паузы. Обновляется сама." },
   { repo:"NekoBoxP3R", title:"NekoBox P3R", style:"p3", tags:"Windows · VPN · Persona 3",
     text:"Сборка VPN-клиента NekoBox в стиле Persona 3: своя тема, значок, большая кнопка «Подключиться» и упрощённый режим." },
   { repo:"StealYourVoice", title:"Steal Your Voice", style:"p5", tags:"Windows · звук · Persona 5",
@@ -187,7 +189,7 @@ $('social').innerHTML = SOCIAL.map(s => `<a class="row" href="${esc(s.url)}" tar
   ${ICONS[s.icon]||''}<div class="t"><b>${esc(s.name)}</b><small>${esc(s.note)}</small></div><span class="ar">→</span></a>`).join('');
 
 /* у этих программ есть своя страница (/<адрес>/), собирается из tools/programs.js */
-const PAGES = { "MidnightClips":"midnightclips", "CyberCall":"cybercall", "StealYourVoice":"stealyourvoice", "AttackOnShadow":"attackonshadow", "Doulander":"doulander", "MP3-Player":"mp3-player", "DiscordMonitror":"music-discord", "TVPhone":"tvphone", "CyberDirStart":"cyberdirstat", "DarkHourLogin":"darkhourlogin", "DiscordPhoenixP3R":"discord-phoenix", "LunaShot":"lunashot", "AntiDoubleClick":"antidoubleclick", "Hello-CleanUp":"hello-cleanup" };
+const PAGES = { "MidnightClips":"midnightclips", "CyberCall":"cybercall", "StealYourVoice":"stealyourvoice", "AttackOnShadow":"attackonshadow", "Doulander":"doulander", "MP3-Player":"mp3-player", "DiscordMonitror":"music-discord", "TVPhone":"tvphone", "CyberDirStart":"cyberdirstat", "DarkHourLogin":"darkhourlogin", "DiscordPhoenixP3R":"discord-phoenix", "ShinriTrackerP3R":"shinri-tracker", "LunaShot":"lunashot", "AntiDoubleClick":"antidoubleclick", "Hello-CleanUp":"hello-cleanup" };
 function cardHTML(p){
   const page = PAGES[p.repo];
   const dl = p.auto ? `<a href="${GH+esc(p.repo)}/releases" target="_blank" rel="noopener">Релизы</a>`
