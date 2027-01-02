@@ -2671,7 +2671,7 @@ function renderMoments(){
    Превью грузим, когда раздел рядом с экраном, большую — когда её открыли. */
 const gameName = g => /^shinri\s*(tracker|trial)$/i.test(g) ? 'Shinri Trial' : g;   // статус трекера называется «Shinri Tracker»
 const shotList = () => { const s = ACT && ACT.shots; return s && /^[\da-f]{8,64}$/i.test(s.gist || '') ? (s.list || []).filter(x => x && /^[\da-f]{6,64}$/.test(x.id)).map(x => ({ ...x, game: gameName(x.game) })) : []; };
-const shotName = s => s.char ? 'За ' + s.char : s.game || 'Скриншот';
+const shotWho = s => s.char ? 'За ' + s.char : s.game || '', shotName = s => s.text || shotWho(s) || 'Скриншот';   // text — подпись из LunaShot
 const jpg = u => /^data:image\/(jpeg|png|webp);base64,[\w+/=\s]+$/.test(u || '') ? u : '';
 let shotThumbs = {}, shotV = null, shotBusy = false, shotNear = false, shotCur = null;
 const shotFull = new Map();
@@ -2685,7 +2685,7 @@ function paintShots(){ $('shots').querySelectorAll('.sc').forEach(b => { const u
 function renderShots(){
   const l = shotList(), box = $('shotsBox'); box.hidden = !l.length; if (!l.length) return;
   $('shotsN').textContent = l.length;
-  const html = l.map(s => `<button type="button" class="sc" data-shot="${s.id}" aria-label="${esc('Открыть снимок: ' + shotName(s))}"><img alt=""><span><b>${esc(shotName(s))}</b><small>${s.time ? esc(ago(s.time)) : ''}</small></span></button>`).join('');
+  const html = l.map(s => `<button type="button" class="sc" data-shot="${s.id}" aria-label="${esc('Открыть снимок: ' + shotName(s))}"><img alt=""><span><b>${esc(shotName(s))}</b><small>${esc([s.text && shotWho(s), s.time && ago(s.time)].filter(Boolean).join(' · '))}</small></span></button>`).join('');
   if (box._h !== html){ box._h = html; $('shots').innerHTML = html; paintShots(); }
   if (!box._io){ box._io = true; const near = () => { shotNear = true; loadShotThumbs(); };
     'IntersectionObserver' in window ? new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)){ o.disconnect(); near(); } }, { rootMargin: '600px' }).observe(box) : near(); }
@@ -2696,7 +2696,7 @@ async function openShot(id){
   shotCur = id; const v = $('shotV'), t = jpg(shotThumbs[id]);
   $('shotT').textContent = shotName(s);
   const when = s.time ? new Date(s.time).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
-  const cap = [s.char && s.game, when].filter(Boolean).join(' · '); $('shotS').textContent = cap;
+  const cap = [s.text && shotWho(s), s.char && s.game, when].filter(Boolean).join(' · '); $('shotS').textContent = cap;
   $('shotP').hidden = k <= 0; $('shotNx').hidden = k >= l.length - 1;
   v.alt = 'Скриншот: ' + shotName(s); $('shotm').classList.add('on');
   if (shotFull.has(id)){ v.classList.remove('wait'); v.src = shotFull.get(id); return; }
@@ -2870,7 +2870,7 @@ const Bell = (() => {
     if (kind === 'site') return { ic: '✦', html: `Обновление сайта ${esc(x.v)}: ${B(x.title)}${li(x.items.map(i => i.t))}`, sec: 'updates',
       el: () => { const i = UPDATES.indexOf(x); if (i >= UP_SHOW && !upAll){ upAll = true; renderUpdates(); } const d = [...document.querySelectorAll('#upl .up')].find(q => q.dataset.v === String(x.v)); if (d) d.open = true; return d; } };
     if (kind === 'git') return { ic: '⌨', html: `${n} ${pl(n, 'правка', 'правки', 'правок')} в коде ${B(title(x.repo))}${li(xs.map(c => c.msg))}`, sec: 'changes', el: () => $('cm') };
-    if (gk === 'shot') return { ic: '📷', img: face(x), html: (n > 1 ? `${n} ${pl(n, 'новый скриншот', 'новых скриншота', 'новых скриншотов')} в «Моментах»` : 'Новый скриншот в «Моментах»') + (xs.some(s => s.char || s.game) ? ': ' + names(xs.map(s => s.char || s.game)) : ''),
+    if (gk === 'shot') return { ic: '📷', img: face(x), html: (n > 1 ? `${n} ${pl(n, 'новый скриншот', 'новых скриншота', 'новых скриншотов')} в «Моментах»` : 'Новый скриншот в «Моментах»') + (n === 1 && x.text ? ': ' + B(x.text) : xs.some(s => s.char || s.game) ? ': ' + names(xs.map(s => s.char || s.game)) : ''),
       sec: 'moments', el: () => $('shots'), run: n === 1 ? () => openShot(x.id) : null };
     if (kind === 'clip') return { ic: '🎬', img: face(x), html: (n > 1 ? `${n} ${pl(n, 'новый клип', 'новых клипа', 'новых клипов')} в «Моментах»: ` : 'Новый клип в «Моментах»: ') + names(xs.map(c => clipTitle(c))) + (xs.some(c => c.char) ? ` · за ${esc([...new Set(xs.map(c => c.char).filter(Boolean))].slice(0, 3).join(', '))}` : ''),
       sec: 'moments', el: () => $('mom'), run: n === 1 ? () => openClip(x) : null };
